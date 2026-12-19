@@ -1,0 +1,26 @@
+# Use with compose.yaml on a dedicated Linux host.
+services:
+  db:
+    restart: unless-stopped
+  s3:
+    restart: unless-stopped
+  mailpit:
+    profiles: [development]
+  api:
+    restart: unless-stopped
+    depends_on:
+      mailpit: !reset null
+    environment:
+      SITE_URL: https://eduvix.ru
+      COOKIE_SECURE: "true"
+      SMTP_HOST: ${SMTP_HOST:?Set a production SMTP host}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      MAIL_FROM: ${MAIL_FROM:?Set a verified sender}
+  web:
+    restart: unless-stopped
+    build:
+      args:
+        SITE_URL: https://eduvix.ru
+    environment:
+      SITE_URL: https://eduvix.ru
+    ports: !override ["127.0.0.1:3001:3000"]
