@@ -97,7 +97,7 @@ export function Calendar(props: Tools & { now: number; list: boolean }) {
   }
   const add = (date: string) =>
     open({ type: "lesson", p: pupil(data, id), date });
-  const monthName = new Date(day).toLocaleDateString("ru-RU", {
+  const monthName = new Date(day).toLocaleDateString("en-GB", {
     month: "long",
     year: "numeric",
     timeZone: "UTC",
@@ -105,7 +105,7 @@ export function Calendar(props: Tools & { now: number; list: boolean }) {
   return (
     <>
       <Heading
-        title={list ? "Занятия" : "Расписание"}
+        title={list ? "Lessons" : "Schedule"}
         subtitle={z}
         action={
           <button
@@ -113,7 +113,7 @@ export function Calendar(props: Tools & { now: number; list: boolean }) {
             onClick={() => add(day + "T" + clock(s.day_start * 60))}
           >
             <Plus size={18} />
-            Добавить занятие
+            Add lesson
           </button>
         }
       />
@@ -122,17 +122,17 @@ export function Calendar(props: Tools & { now: number; list: boolean }) {
           <>
             <button
               className="icon-btn"
-              aria-label="Назад"
+              aria-label="Back"
               onClick={() => change(-1)}
             >
               <ChevronLeft size={18} />
             </button>
             <button className="button" onClick={() => set(today)}>
-              Сегодня
+              Today
             </button>
             <button
               className="icon-btn"
-              aria-label="Вперёд"
+              aria-label="Next"
               onClick={() => change(1)}
             >
               <ChevronRight size={18} />
@@ -141,22 +141,22 @@ export function Calendar(props: Tools & { now: number; list: boolean }) {
           </>
         )}
         <Select
-          aria-label="Режим календаря"
+          aria-label="Calendar view"
           value={mode}
           onChange={(e) => choose(e.target.value)}
         >
-          <option value="day">День</option>
-          <option value="week">Неделя</option>
-          <option value="work">Будни</option>
-          <option value="month">Месяц</option>
-          <option value="list">Список</option>
+          <option value="day">Day</option>
+          <option value="week">Week</option>
+          <option value="work">Weekdays</option>
+          <option value="month">Month</option>
+          <option value="list">List</option>
         </Select>
         <Select searchable
-          aria-label="Выбрать ученика"
+          aria-label="Choose student"
           value={id}
           onChange={(e) => select(+e.target.value)}
         >
-          <option value={0}>Все ученики</option>
+          <option value={0}>All students</option>
           {data.pupils.map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}
@@ -164,22 +164,22 @@ export function Calendar(props: Tools & { now: number; list: boolean }) {
           ))}
         </Select>
         <Select
-          aria-label="Предмет"
+          aria-label="Subject"
           value={subject}
           onChange={(e) => filter(e.target.value)}
         >
-          <option value="">Все предметы</option>
+          <option value="">All subjects</option>
           {Array.from(new Set(data.lessons.map((l) => l.subject))).map((v) => (
             <option key={v}>{v}</option>
           ))}
         </Select>
         {agenda && (
           <Select
-            aria-label="Статус занятия"
+            aria-label="Lesson status"
             value={status}
             onChange={(e) => statusSet(e.target.value)}
           >
-            <option value="">Все статусы</option>
+            <option value="">All statuses</option>
             {Object.entries(states).map(([v, n]) => (
               <option key={v} value={v}>
                 {n}
@@ -196,7 +196,7 @@ export function Calendar(props: Tools & { now: number; list: boolean }) {
               setUndo(undefined);
             }}
           >
-            Отменить перенос
+            Undo move
           </button>
         )}
       </div>
@@ -291,7 +291,7 @@ export function Calendar(props: Tools & { now: number; list: boolean }) {
                     <button
                       className="slot"
                       key={t}
-                      aria-label={"Добавить " + d + " " + clock(t)}
+                      aria-label={"Add " + d + " " + clock(t)}
                       style={{ height }}
                       onClick={() => add(d + "T" + clock(t))}
                     />
@@ -333,7 +333,7 @@ export function Calendar(props: Tools & { now: number; list: boolean }) {
                             <i
                               draggable
                               onDragStart={() => dragging({ l, resize: true })}
-                              title="Изменить длительность"
+                              title="Change duration"
                             />
                           )}
                         </button>

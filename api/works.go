@@ -92,7 +92,7 @@ func (s server) saveTask(c *fiber.Ctx) error {
 		t.Media = []string{}
 	}
 	if !validFormat(t.Format) || len(t.Media) > 12 || len([]rune(t.Solution)) > 5000 {
-		return fiber.NewError(400, "Проверьте формат, решение и вложения")
+		return fiber.NewError(400, "Check format, solution and attachments")
 	}
 	for _, key := range t.Media {
 		var owned bool
@@ -100,7 +100,7 @@ func (s server) saveTask(c *fiber.Ctx) error {
 			return err
 		}
 		if !owned {
-			return fiber.NewError(400, "Изображение недоступно")
+			return fiber.NewError(400, "Image unavailable")
 		}
 	}
 	if t.Difficulty == "" {
@@ -113,11 +113,11 @@ func (s server) saveTask(c *fiber.Ctx) error {
 		t.Comparison = "auto"
 	}
 	if len([]rune(t.Topic)) > 80 || (t.Difficulty != "basic" && t.Difficulty != "medium" && t.Difficulty != "hard") || t.Estimate < 1 || t.Estimate > 120 || (t.Comparison != "auto" && t.Comparison != "exact") {
-		return fiber.NewError(400, "Проверьте тему, сложность, время и тип сравнения")
+		return fiber.NewError(400, "Check topic, difficulty, time and matching mode")
 	}
 	mediaJSON, _ := json.Marshal(t.Media)
 	if !subject(t.Subject) || t.Number < 1 || t.Number > 99 || t.Points < 1 || t.Points > 10 || !validText(t.Title, 100) || !validText(t.Prompt, 5000) || (t.Format != "extended" && !validText(t.Answer, 2000)) || len([]rune(t.Answer)) > 2000 {
-		return fiber.NewError(400, "Проверьте поля задания")
+		return fiber.NewError(400, "Check task fields")
 	}
 	if c.Method() == "POST" {
 		err := s.db.QueryRowContext(c.UserContext(), "INSERT INTO tasks(teacher_id,subject,number,title,prompt,answer,points,format,solution,media,topic,difficulty,estimate,comparison) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb,$11,$12,$13,$14) RETURNING id", current(c).ID, t.Subject, t.Number, t.Title, t.Prompt, t.Answer, t.Points, t.Format, t.Solution, string(mediaJSON), t.Topic, t.Difficulty, t.Estimate, t.Comparison).Scan(&t.ID)
@@ -143,7 +143,7 @@ func (s server) assign(c *fiber.Ctx) error {
 	}
 	in.Title = strings.TrimSpace(in.Title)
 	if len([]rune(in.Instructions)) > 2000 {
-		return fiber.NewError(400, "Инструкция слишком длинная")
+		return fiber.NewError(400, "Instructions too long")
 	}
 	if in.MaxAttempts == 0 {
 		in.MaxAttempts = 1
@@ -152,14 +152,14 @@ func (s server) assign(c *fiber.Ctx) error {
 		in.Feedback = "each"
 	}
 	if in.MaxAttempts < 1 || in.MaxAttempts > 10 || (in.Feedback != "each" && in.Feedback != "last" && in.Feedback != "never") {
-		return fiber.NewError(400, "Проверьте число попыток и показ ответов")
+		return fiber.NewError(400, "Check attempts and answer visibility")
 	}
 	if !subject(in.Subject) || !validText(in.Title, 100) || len(in.Tasks) == 0 || len(in.Tasks) > 50 || in.Student < 0 || in.Minutes < 0 || in.Minutes > 600 || (in.Student == 0 && in.Kind != "set" && in.Kind != "exam") || (in.Kind == "exam" && in.Minutes == 0) {
-		return fiber.NewError(400, "Укажите название, формат, время и от 1 до 50 заданий")
+		return fiber.NewError(400, "Enter title, format, duration and 1 to 50 tasks")
 	}
 	if in.Due != "" {
 		if _, err := time.Parse("2006-01-02", in.Due); err != nil {
-			return fiber.NewError(400, "Проверьте срок")
+			return fiber.NewError(400, "Check deadline")
 		}
 	}
 	ids, err := json.Marshal(in.Tasks)
@@ -173,7 +173,7 @@ func (s server) assign(c *fiber.Ctx) error {
 	var id int64
 	err = s.db.QueryRowContext(c.UserContext(), query, current(c).ID, in.Student, in.Subject, in.Title, string(ids), len(in.Tasks), in.Due, in.Minutes, in.MaxAttempts, in.Feedback, in.Instructions).Scan(&id)
 	if errors.Is(err, sql.ErrNoRows) {
-		return fiber.NewError(400, "Ученик или задания недоступны")
+		return fiber.NewError(400, "Student or tasks unavailable")
 	}
 	if err != nil {
 		return err
@@ -222,24 +222,24 @@ func (s server) submit(c *fiber.Ctx) error {
 	var validTime bool
 	err = tx.QueryRowContext(ctx, "SELECT tasks,current_attempt,COALESCE(minutes=0 OR started_at + minutes*interval '1 minute' >= clock_timestamp(),false) FROM works WHERE id=$1 AND student_id=$2 FOR UPDATE", id, current(c).ID).Scan(&raw, &attempt, &validTime)
 	if errors.Is(err, sql.ErrNoRows) {
-		return fiber.NewError(404, "Работа не найдена")
+		return fiber.NewError(404, "Assignment not found")
 	}
 	if err != nil {
 		return err
 	}
 	if !validTime || (in.Attempt == 0 && attempt > 1) || (in.Attempt != 0 && in.Attempt != attempt) {
-		return fiber.NewError(409, "Попытка изменилась, не начата или время истекло")
+		return fiber.NewError(409, "Attempt changed, not started or expired")
 	}
 	var tasks []task
 	if err = json.Unmarshal(raw, &tasks); err != nil {
 		return err
 	}
 	if len(in.Answers) != len(tasks) {
-		return fiber.NewError(400, "Число ответов не совпадает с числом заданий")
+		return fiber.NewError(400, "Answer count must match task count")
 	}
 	for _, v := range in.Answers {
 		if len([]rune(v)) > 5000 {
-			return fiber.NewError(400, "Ответ слишком длинный")
+			return fiber.NewError(400, "Answer too long")
 		}
 	}
 	score, total, marks := grade(tasks, in.Answers)
@@ -260,7 +260,7 @@ func (s server) submit(c *fiber.Ctx) error {
 		return err
 	}
 	if n == 0 {
-		return fiber.NewError(409, "Попытка уже сдана")
+		return fiber.NewError(409, "Attempt already submitted")
 	}
 	if err = tx.Commit(); err != nil {
 		return err
@@ -284,13 +284,13 @@ func (s server) retryWork(c *fiber.Ctx) error {
 	var raw []byte
 	err = tx.QueryRowContext(ctx, "SELECT current_attempt,max_attempts,tasks,EXISTS(SELECT 1 FROM attempts WHERE work_id=w.id AND attempt_no=w.current_attempt),COALESCE(minutes>0 AND started_at+minutes*interval '1 minute'<clock_timestamp(),false) FROM works w WHERE id=$1 AND student_id=$2 FOR UPDATE", id, current(c).ID).Scan(&number, &limit, &raw, &submitted, &expired)
 	if errors.Is(err, sql.ErrNoRows) {
-		return fiber.NewError(404, "Работа не найдена")
+		return fiber.NewError(404, "Assignment not found")
 	}
 	if err != nil {
 		return err
 	}
 	if in.Attempt != number || number >= limit || (!submitted && !expired) {
-		return fiber.NewError(409, "Новая попытка недоступна. Обновите страницу.")
+		return fiber.NewError(409, "Retry unavailable. Refresh the page.")
 	}
 	if !submitted {
 		var tasks []task
@@ -323,7 +323,7 @@ func (s server) analytics(c *fiber.Ctx) error {
 	args := []any{u.ID}
 	if c.Query("subject") != "" {
 		if !subject(c.Query("subject")) {
-			return fiber.NewError(400, "Неизвестный предмет")
+			return fiber.NewError(400, "Unknown subject")
 		}
 		args = append(args, c.Query("subject"))
 		filter += " AND w.subject=$2"

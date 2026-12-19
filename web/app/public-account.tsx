@@ -9,6 +9,6 @@ export function PublicAccount(){
   fetch('/api/me',{signal:controller.signal}).then(async response=>{if(response.ok){const data:User=await response.json();if(!controller.signal.aborted)setUser(data)}}).catch(()=>{});
   return ()=>controller.abort();
  },[]);
- return <Link className="button" href={user?'/'+user.role:'/login'}>{user?'Мой кабинет':'Войти'}</Link>;
+ return <Link className="button" href={user?'/'+user.role:'/login'}>{user?'Dashboard':'Sign in'}</Link>;
 }
 

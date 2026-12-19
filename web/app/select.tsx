@@ -28,8 +28,8 @@ export function Select({ searchable, ...props }: Props) {
   const hasSearch = searchable ?? items.length > 8;
   const matches = items.filter((o) =>
     o.label
-      .toLocaleLowerCase("ru")
-      .includes(query.trim().toLocaleLowerCase("ru")),
+      .toLocaleLowerCase("en")
+      .includes(query.trim().toLocaleLowerCase("en")),
   );
   const enabled = matches.filter((o) => !o.disabled);
   const selected = control.current?.selectedIndex;
@@ -38,7 +38,7 @@ export function Select({ searchable, ...props }: Props) {
     : enabled[0]?.index;
   const target =
     control.current?.closest("dialog") ?? control.current?.ownerDocument.body;
-  const label = props["aria-label"] || "Выберите вариант";
+  const label = props["aria-label"] || "Select an option";
   function close(focus = false) {
     setItems([]);
     filter("");
@@ -228,9 +228,9 @@ export function Select({ searchable, ...props }: Props) {
                   aria-expanded="true"
                   aria-controls={id}
                   aria-activedescendant={activeID}
-                  aria-label="Поиск по списку"
+                  aria-label="Search options"
                   autoComplete="off"
-                  placeholder="Поиск…"
+                  placeholder="Search…"
                   value={query}
                   onChange={(e) => {
                     filter(e.target.value);
@@ -260,7 +260,7 @@ export function Select({ searchable, ...props }: Props) {
                   {selected === o.index && <Check size={16} />}
                 </div>
               ))}
-              {!matches.length && <p role="status">Ничего не найдено</p>}
+              {!matches.length && <p role="status">No results</p>}
             </div>
           </div>,
           target,

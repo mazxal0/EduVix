@@ -1,24 +1,24 @@
-# PostgreSQL и резервирование
+# PostgreSQL and backups
 
-Стартовая схема api/schema.sql применяется в транзакции с advisory lock. При обновлении создаются таблицы и недостающие столбцы. Существующие связи roster становятся карточками pupils с account. Имена пользователей, работы и снимки наборов сохранены. До изменения схемы создавайте отдельную копию.
+Startup applies api/schema.sql inside a transaction protected by an advisory lock. Back up before upgrading. Existing roster links become student records. The english-v1 migration replaces only seed text matching the original fingerprint. Edited tasks, deleted tasks, published snapshots and student data are preserved.
 
-| Таблица | Назначение |
+| Table | Responsibility |
 |---|---|
-| users, sessions, account_links | Роль, хеш пароля, повторно непригодные токены почты со сроком 30 минут и сессии на 7 дней |
-| studios | Владелец, часовой пояс, тариф урока, пробный и оплаченный срок, версия |
-| pupils | Карточки, включая контакты и заметки в info. Связанный аккаунт необязателен и уникален внутри студии |
-| pupil_invitations | Одно приглашение на карточку, уникальный хеш токена, время выдачи, истечения и использования. Составной внешний ключ на владельца и карточку |
-| lessons, lesson_history | Встречи с timestamptz, группа series, снимки до изменений |
-| ledger | Операции в копейках. Уникальный lesson для начисления и составная ссылка на занятие владельца |
-| changes | Ключ команды, хеш входа, результат, автор и время |
-| product_events | Тип события, время и идентификатор аккаунта, если он известен |
-| roster, sets, tasks, works, attempts, media, demo_imports | Учебный контур, снимки работ, попытки и идентификаторы файлов |
+| users, sessions, account_links | Identity, password hashes, seven-day sessions and 30-minute single-use email links |
+| studios | Owner, time zone, lesson rate, trial, subscription and revision |
+| pupils | Contacts, notes and optional account unique within each studio |
+| pupil_invitations | Unique digest, issue, expiry and redemption times, composite foreign key to owner and pupil |
+| lessons, lesson_history | Instants, series and previous versions |
+| ledger | Integer kopecks, one lesson charge per lesson and ownership references |
+| changes | Command key, request hash, response, actor and timestamp |
+| product_events | Event name, time and optional account |
+| roster, sets, tasks, works, attempts, media, demo_imports | Learning relationships, snapshots, submissions, object identifiers and import versions |
 
-Сальдо ученика равно сумме всех его операций. Оплата и положительная корректировка увеличивают сальдо, начисление, возврат и отрицательная корректировка уменьшают. Возвращать можно не больше суммы фактических платежей за вычетом возвратов. Базовый учёт распределяет доступный баланс на ранние начисления в порядке создания. Выписка CSV содержит копейки. Начисленный доход определяется датой урока, движение денег датой записи. Прогноз складывает цены запланированных и перенесённых занятий периода.
+Payments and credits increase balance. Charges, refunds and debits reduce it. Refunds cannot exceed net payments. Credits cover earlier charges first. Cash flow uses transaction dates. Earnings use lesson dates. Forecasts include scheduled and rescheduled lessons. CSV exports use kopecks.
 
-## Контрольное восстановление
+## Restore drill
 
-Команды для PowerShell 7.4+ выполняются из корня проекта. Выберите новое имя копии и свободное имя базы. Не используйте рабочую базу как цель восстановления.
+Use PowerShell 7.4 or newer. Choose a new backup file and an unused database name. Never restore over a live database.
 
 ```powershell
 docker compose -f compose.yaml exec -T db pg_dump -U vektor -Fc vektor > backup.dump
@@ -27,4 +27,4 @@ Get-Content -AsByteStream -Raw backup.dump | docker compose -f compose.yaml exec
 docker compose -f compose.yaml exec -T db psql -U vektor -d restore_check -c "select count(*) from users"
 ```
 
-Защищайте копии как рабочую базу. Дамп не включает изображения. Перед внешним пилотом требуется отдельное резервирование S3, проверка чтения восстановленных файлов и регламент удаления временных копий.
+Protect backups like live data. Back up S3 separately and verify restored images before external deployment.

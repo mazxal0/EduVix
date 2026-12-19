@@ -21,11 +21,11 @@ var mediaKey = regexp.MustCompile("^[a-f0-9]{48}$")
 
 func (s server) uploadImage(c *fiber.Ctx) error {
 	if s.storage == nil {
-		return fiber.NewError(503, "Хранилище изображений не настроено")
+		return fiber.NewError(503, "Image storage is not configured")
 	}
 	header, err := c.FormFile("image")
 	if err != nil || header.Size > 5<<20 {
-		return fiber.NewError(400, "Выберите изображение до 5 МБ")
+		return fiber.NewError(400, "Choose an image up to 5 MB")
 	}
 	file, err := header.Open()
 	if err != nil {
@@ -38,7 +38,7 @@ func (s server) uploadImage(c *fiber.Ctx) error {
 	}
 	kind := http.DetectContentType(data)
 	if kind != "image/jpeg" && kind != "image/png" && kind != "image/webp" && kind != "image/gif" {
-		return fiber.NewError(400, "Поддерживаются JPEG, PNG, WebP и GIF")
+		return fiber.NewError(400, "Supported formats include JPEG, PNG, WebP and GIF")
 	}
 	key, err := publicToken()
 	if err != nil {
@@ -57,7 +57,7 @@ func (s server) uploadImage(c *fiber.Ctx) error {
 func (s server) getImage(c *fiber.Ctx) error {
 	key := c.Params("key")
 	if s.storage == nil || !mediaKey.MatchString(key) {
-		return fiber.NewError(404, "Изображение недоступно")
+		return fiber.NewError(404, "Image unavailable")
 	}
 	u := current(c)
 	var allowed bool
@@ -66,7 +66,7 @@ func (s server) getImage(c *fiber.Ctx) error {
 		return err
 	}
 	if !allowed {
-		return fiber.NewError(404, "Изображение недоступно")
+		return fiber.NewError(404, "Image unavailable")
 	}
 	object, err := s.storage.GetObject(c.UserContext(), s.bucket, key, minio.GetObjectOptions{})
 	if err != nil {
@@ -75,7 +75,7 @@ func (s server) getImage(c *fiber.Ctx) error {
 	info, err := object.Stat()
 	if err != nil {
 		object.Close()
-		return fiber.NewError(404, "Изображение недоступно")
+		return fiber.NewError(404, "Image unavailable")
 	}
 	c.Set("Content-Type", info.ContentType)
 	c.Set("X-Content-Type-Options", "nosniff")
@@ -121,7 +121,7 @@ func initStorage() (*minio.Client, error) {
 func (s server) generateTask(c *fiber.Ctx) error {
 	key := os.Getenv("DEEPSEEK_API_KEY")
 	if key == "" {
-		return fiber.NewError(503, "Генерация недоступна: задайте DEEPSEEK_API_KEY")
+		return fiber.NewError(503, "To enable generation, set DEEPSEEK_API_KEY")
 	}
 	var in struct {
 		Subject, Format, Topic string
@@ -132,15 +132,15 @@ func (s server) generateTask(c *fiber.Ctx) error {
 	}
 	in.Topic = strings.TrimSpace(in.Topic)
 	if !subject(in.Subject) || !validFormat(in.Format) || in.Number < 1 || in.Number > 99 || !validText(in.Topic, 250) {
-		return fiber.NewError(400, "Укажите тему, номер и формат")
+		return fiber.NewError(400, "Choose a topic, number and format")
 	}
 	model := os.Getenv("DEEPSEEK_MODEL")
 	if model == "" {
 		model = "deepseek-flash"
 	}
 	body, _ := json.Marshal(fiber.Map{"model": model, "thinking": fiber.Map{"type": "disabled"}, "max_tokens": 2400, "response_format": fiber.Map{"type": "json_object"}, "messages": []fiber.Map{
-		{"role": "system", "content": "Составь оригинальную учебную задачу в стиле ЕГЭ на русском. Верни только JSON с ключами title, prompt, answer, solution (строки). Используй $…$ и $$…$$ для формул, только самодостаточное условие без внешних файлов. Проверь вычисления. Для extended дай критерии проверки в solution. Для short дай один короткий ответ; для sequence — упорядоченные поля через точку с запятой."},
-		{"role": "user", "content": fmt.Sprintf("Предмет: %s. Номер: %d. Формат: %s. Тема: %s", map[string]string{"cs": "информатика", "math": "математика"}[in.Subject], in.Number, in.Format, in.Topic)},
+		{"role": "system", "content": "Create an original EGE practice problem in English. Return only JSON with keys title, prompt, answer, solution (strings). Use $…$ and $$…$$ for math. Make the question self-contained without external files. Verify calculations. For extended give grading criteria in solution. For short give one short answer; for sequence — separate ordered fields with semicolons."},
+		{"role": "user", "content": fmt.Sprintf("Subject: %s. Number: %d. Format: %s. Topic: %s", map[string]string{"cs": "computer science", "math": "mathematics"}[in.Subject], in.Number, in.Format, in.Topic)},
 	}})
 	req, err := http.NewRequestWithContext(c.UserContext(), http.MethodPost, "https://api.deepseek.com/chat/completions", bytes.NewReader(body))
 	if err != nil {
@@ -150,11 +150,11 @@ func (s server) generateTask(c *fiber.Ctx) error {
 	req.Header.Set("Authorization", "Bearer "+key)
 	response, err := (&http.Client{Timeout: 30 * time.Second}).Do(req)
 	if err != nil {
-		return fiber.NewError(502, "DeepSeek временно недоступен")
+		return fiber.NewError(502, "DeepSeek is temporarily unavailable")
 	}
 	defer response.Body.Close()
 	if response.StatusCode != 200 {
-		return fiber.NewError(502, "DeepSeek отклонил запрос. Проверьте настройки API.")
+		return fiber.NewError(502, "DeepSeek rejected the request. Check settings API.")
 	}
 	var output struct {
 		Choices []struct {
@@ -163,11 +163,11 @@ func (s server) generateTask(c *fiber.Ctx) error {
 		}
 	}
 	if err = json.NewDecoder(io.LimitReader(response.Body, 128<<10)).Decode(&output); err != nil || len(output.Choices) == 0 || output.Choices[0].FinishReason != "stop" {
-		return fiber.NewError(502, "DeepSeek вернул неполный черновик")
+		return fiber.NewError(502, "DeepSeek returned an incomplete draft")
 	}
 	var t task
 	if err = json.Unmarshal([]byte(output.Choices[0].Message.Content), &t); err != nil || !validText(t.Title, 100) || !validText(t.Prompt, 5000) || !validText(t.Answer, 2000) || !validText(t.Solution, 5000) {
-		return fiber.NewError(502, "DeepSeek вернул черновик вне формата")
+		return fiber.NewError(502, "DeepSeek returned an invalid draft")
 	}
 	t.ID = 0
 	t.Subject = in.Subject

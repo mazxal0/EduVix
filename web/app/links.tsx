@@ -61,14 +61,14 @@ export function LinkLanding({
       <main className="gate join-screen">
         {invitation.error ? (
           <>
-            <h1>Ссылка недоступна</h1>
+            <h1>Link unavailable</h1>
             <p>
               {invitation.status === 404
-                ? "Попросите преподавателя прислать новое приглашение."
+                ? "Ask your teacher for a new invitation."
                 : invitation.error}
             </p>
             <Link className="button" href="/login">
-              Войти в кабинет
+              Sign in
             </Link>
           </>
         ) : (
@@ -83,15 +83,15 @@ export function LinkLanding({
         EduVix
       </Link>
       <Heading
-        tag="EduVix / ЕГЭ"
+        tag="EduVix / EGE"
         title={
           mode === "join"
             ? joined
-              ? "Кабинет подключён"
+              ? "Account linked"
               : invitation.data?.personal
-                ? "Личное приглашение"
-                : "Приглашение к преподавателю"
-            : (info?.title ?? "Работа по ссылке")
+                ? "Personal invitation"
+                : "Teacher invitation"
+            : (info?.title ?? "Shared assignment")
         }
         subtitle={
           info
@@ -100,13 +100,13 @@ export function LinkLanding({
               info.teacher +
               " · " +
               info.count +
-              " заданий" +
-              (info.minutes ? " · " + info.minutes + " мин." : "")
+              " tasks" +
+              (info.minutes ? " · " + info.minutes + " min." : "")
             : mode === "join"
               ? invitation.data
-                ? "Преподаватель · " + invitation.data.teacher
+                ? "Teacher · " + invitation.data.teacher
                 : ""
-              : "Откройте работу в кабинете ученика."
+              : "Open this assignment as a student."
         }
       />
       <ErrorLine
@@ -123,18 +123,18 @@ export function LinkLanding({
             className="button primary"
             href={"/login?next=" + next + "&register=1"}
           >
-            Зарегистрироваться
+            Register
           </Link>
           <Link className="button" href={"/login?next=" + next}>
-            Уже есть аккаунт
+            Already registered
           </Link>
         </div>
       )}
       {role && role !== "student" && (
         <div className="form">
           <p>
-            Ссылка предназначена для ученика. Выйдите, чтобы войти в другой
-            аккаунт.
+            This link is for students. Sign out to switch
+            accounts.
           </p>
           <button
             className="button"
@@ -146,7 +146,7 @@ export function LinkLanding({
               })
             }
           >
-            Сменить аккаунт
+            Switch account
           </button>
         </div>
       )}
@@ -154,14 +154,14 @@ export function LinkLanding({
         mode === "join" &&
         (joined ? (
           <div className="form">
-            <p role="status">Вы прикреплены к преподавателю.</p>
+            <p role="status">You are connected to your teacher.</p>
             <Link className="button primary" href="/student">
-              Открыть кабинет
+              Open dashboard
             </Link>
           </div>
         ) : joinError ? (
           <Link className="button" href="/student">
-            В кабинет
+            Dashboard
           </Link>
         ) : (
           <Loading />
@@ -180,7 +180,7 @@ export function LinkLanding({
             })
           }
         >
-          Открыть работу
+          Open assignment
         </button>
       )}
       {!session.data && !session.error && <Loading />}
@@ -202,14 +202,14 @@ export function InvitePanel() {
     });
   return (
     <section className="form invite">
-      <h2>Общая ссылка</h2>
+      <h2>General link</h2>
       <p className="muted">
-        Для новых учеников. Если карточка уже есть, отправьте персональную
-        ссылку из неё.
+        For new students. If a record exists, use its personal
+        invitation link.
       </p>
       {link && (
         <label>
-          Ссылка для приглашения
+          Invitation link
           <input
             readOnly
             value={link}
@@ -230,19 +230,19 @@ export function InvitePanel() {
                 })
               }
             >
-              {copied ? "Скопировано" : "Скопировать"}
+              {copied ? "Copied" : "Copy"}
             </button>
             <button
               className="button"
               disabled={action.busy}
               onClick={() => {
                 if (
-                  confirm("Старая ссылка перестанет работать. Выпустить новую?")
+                  confirm("This will invalidate the old link. Continue?")
                 )
                   invite(true);
               }}
             >
-              Обновить ссылку
+              Renew link
             </button>
           </>
         ) : (
@@ -251,7 +251,7 @@ export function InvitePanel() {
             disabled={action.busy}
             onClick={() => invite(false)}
           >
-            Показать ссылку
+            Show link
           </button>
         )}
       </div>
@@ -288,7 +288,7 @@ export function PersonalInvite({
   function issue() {
     if (
       active &&
-      !confirm("Предыдущая ссылка перестанет работать. Выпустить новую?")
+      !confirm("This will invalidate the previous link. Continue?")
     )
       return;
     void action.run(async () => {
@@ -302,7 +302,7 @@ export function PersonalInvite({
     });
   }
   function revoke() {
-    if (!confirm("Отозвать приглашение для " + p.name + "?")) return;
+    if (!confirm("Revoke invitation for " + p.name + "?")) return;
     void action.run(async () => {
       await api(url, "DELETE");
       until(null);
@@ -316,30 +316,30 @@ export function PersonalInvite({
       <div className="bound">
         <UserRoundCheck size={18} />
         <span>
-          Кабинет подключён
+          Account linked
           {p.account_name && p.account_name !== p.name
             ? " · " + p.account_name
             : ""}
         </span>
-        <Link href={"/teacher/analytics?student=" + p.account}>Аналитика</Link>
+        <Link href={"/teacher/analytics?student=" + p.account}>Analytics</Link>
       </div>
     );
   if (p.archived)
     return (
       <p className="muted">
-        Чтобы пригласить ученика, верните карточку из архива.
+        Restore this student before inviting them.
       </p>
     );
   return (
     <section className="personal">
       <h3>
         <Link2 size={18} />
-        Личная ссылка
+        Personal link
       </h3>
       <p>
         {active
-          ? "Действует до " +
-            new Date(expires!).toLocaleString("ru-RU", {
+          ? "Valid until " +
+            new Date(expires!).toLocaleString("en-GB", {
               timeZone: zone,
               day: "numeric",
               month: "long",
@@ -347,14 +347,14 @@ export function PersonalInvite({
               minute: "2-digit",
             }) +
             (link
-              ? ". Отправьте только этому ученику."
-              : ". Чтобы скопировать ссылку заново, замените её.")
-          : "После входа или регистрации ученик подключится к этой карточке. Ссылка действует 7 дней."}
+              ? ". Share only with this student."
+              : ". Replace this link to copy a new one.")
+          : "Signing in or registering will link the student to this record. The link expires in 7 days."}
       </p>
       {active && link && (
         <div className="copy-link">
           <input
-            aria-label="Личная ссылка ученика"
+            aria-label="Personal student link"
             readOnly
             value={link}
             onFocus={(e) => e.target.select()}
@@ -375,11 +375,11 @@ export function PersonalInvite({
             }}
           >
             {copied ? <Check size={16} /> : <Copy size={16} />}
-            {copied ? "Скопировано" : "Копировать"}
+            {copied ? "Copied" : "Copy"}
           </button>
         </div>
       )}
-      {manual && active && <small>Скопируйте выделенную ссылку вручную.</small>}
+      {manual && active && <small>Copy the selected link manually.</small>}
       <div className="actions">
         <button
           className={active ? "text-action" : "button"}
@@ -389,10 +389,10 @@ export function PersonalInvite({
           {active ? (
             <>
               <RefreshCw size={15} />
-              Заменить ссылку
+              Replace link
             </>
           ) : (
-            <>Создать ссылку</>
+            <>Create link</>
           )}
         </button>
         {active && (
@@ -402,11 +402,11 @@ export function PersonalInvite({
             disabled={action.busy}
           >
             <Unlink size={15} />
-            Отозвать
+            Revoke
           </button>
         )}
       </div>
-      {revoked && <small role="status">Приглашение отозвано</small>}
+      {revoked && <small role="status">Invitation revoked</small>}
       <ErrorLine message={action.error} />
     </section>
   );

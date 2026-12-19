@@ -97,6 +97,9 @@ func main() {
 			}
 		}
 	}
+	if err = upgradeDemoLanguage(ctx, migration); err != nil {
+		log.Fatal(err)
+	}
 	if err = migration.Commit(); err != nil {
 		log.Fatal(err)
 	}
@@ -113,7 +116,7 @@ func main() {
 		if err != nil {
 			log.Fatal(err)
 		}
-		if _, err = db.ExecContext(ctx, "INSERT INTO users(email,name,role,password_hash) VALUES($1,'Администратор','admin',$2) ON CONFLICT(email) DO NOTHING", email, string(hash)); err != nil {
+		if _, err = db.ExecContext(ctx, "INSERT INTO users(email,name,role,password_hash) VALUES($1,'Administrator','admin',$2) ON CONFLICT(email) DO NOTHING", email, string(hash)); err != nil {
 			log.Fatal(err)
 		}
 	}
@@ -139,13 +142,13 @@ func (s server) app() *fiber.App {
 			return c.Status(problem.Code).JSON(fiber.Map{"error": problem.Message})
 		}
 		log.Printf("API error: %T", err)
-		return c.Status(500).JSON(fiber.Map{"error": "Не удалось выполнить запрос"})
+		return c.Status(500).JSON(fiber.Map{"error": "Request failed"})
 	}})
 	api := app.Group("/api", func(c *fiber.Ctx) error {
 		c.Set("Cache-Control", "no-store")
 		kind := strings.ToLower(c.Get("Content-Type"))
 		if c.Method() != "GET" && !strings.HasPrefix(kind, "application/json") && !(c.Path() == "/api/teacher/media" && c.Method() == "POST" && strings.HasPrefix(kind, "multipart/form-data;")) {
-			return fiber.NewError(415, "Ожидается JSON")
+			return fiber.NewError(415, "Expected JSON")
 		}
 		return c.Next()
 	})
@@ -153,7 +156,7 @@ func (s server) app() *fiber.App {
 		ctx, cancel := context.WithTimeout(c.UserContext(), 2*time.Second)
 		defer cancel()
 		if s.db.PingContext(ctx) != nil {
-			return fiber.NewError(503, "База данных недоступна")
+			return fiber.NewError(503, "Database unavailable")
 		}
 		return c.JSON(fiber.Map{"ok": true})
 	})
@@ -217,7 +220,7 @@ func allow(roles ...string) fiber.Handler {
 				return c.Next()
 			}
 		}
-		return fiber.NewError(403, "Недостаточно прав")
+		return fiber.NewError(403, "Permission denied")
 	}
 }
 func sessionToken() (string, error) {
@@ -229,12 +232,12 @@ func digest(raw string) string { h := sha256.Sum256([]byte(raw)); return hex.Enc
 func (s server) authenticate(c *fiber.Ctx) error {
 	token := c.Cookies("vektor_session")
 	if len(token) != 64 {
-		return fiber.NewError(401, "Войдите в аккаунт")
+		return fiber.NewError(401, "Sign in")
 	}
 	var u user
 	err := s.db.QueryRowContext(c.UserContext(), "SELECT u.id,u.name,u.email,u.role,u.theme,u.verified FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=$1 AND s.expires_at>now() AND u.active", digest(token)).Scan(&u.ID, &u.Name, &u.Email, &u.Role, &u.Theme, &u.Verified)
 	if errors.Is(err, sql.ErrNoRows) {
-		return fiber.NewError(401, "Войдите в аккаунт")
+		return fiber.NewError(401, "Sign in")
 	}
 	if err != nil {
 		return err
@@ -247,7 +250,7 @@ func (s server) authenticate(c *fiber.Ctx) error {
 }
 func decode(c *fiber.Ctx, dst any) error {
 	if json.Unmarshal(c.Body(), dst) != nil {
-		return fiber.NewError(400, "Некорректные данные")
+		return fiber.NewError(400, "Invalid data")
 	}
 	return nil
 }
@@ -275,7 +278,7 @@ func (s server) login(c *fiber.Ctx) error {
 		return err
 	}
 	if err != nil || !passwordOK(hash, in.Password) {
-		return fiber.NewError(401, "Неверная почта или пароль")
+		return fiber.NewError(401, "Incorrect email or password")
 	}
 	b := make([]byte, 32)
 	if _, err = rand.Read(b); err != nil {
@@ -310,7 +313,7 @@ func (s server) profile(c *fiber.Ctx) error {
 	}
 	in.Name = strings.TrimSpace(in.Name)
 	if !validText(in.Name, 80) || (in.Theme != "dark" && in.Theme != "light" && in.Theme != "system") {
-		return fiber.NewError(400, "Проверьте имя и тему")
+		return fiber.NewError(400, "Check your name and theme")
 	}
 	u := current(c)
 	if _, err := s.db.ExecContext(c.UserContext(), "UPDATE users SET name=$1,theme=$2 WHERE id=$3", in.Name, in.Theme, u.ID); err != nil {
@@ -326,7 +329,7 @@ func (s server) jsonQuery(c *fiber.Ctx, query string, args ...any) error {
 	var raw []byte
 	err := s.db.QueryRowContext(c.UserContext(), query, args...).Scan(&raw)
 	if errors.Is(err, sql.ErrNoRows) {
-		return fiber.NewError(404, "Запись не найдена")
+		return fiber.NewError(404, "Record not found")
 	}
 	if err != nil {
 		return err
@@ -343,7 +346,7 @@ func affected(c *fiber.Ctx, result sql.Result, err error) error {
 		return err
 	}
 	if n == 0 {
-		return fiber.NewError(404, "Запись не найдена")
+		return fiber.NewError(404, "Record not found")
 	}
 	return c.SendStatus(204)
 }

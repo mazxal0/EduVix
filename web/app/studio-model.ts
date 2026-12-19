@@ -64,40 +64,40 @@ export type Tools = {
   error: string;
 };
 export const states: Info = {
-  planned: "Запланировано",
-  moved: "Перенесено",
-  done: "Проведено",
-  cancelled: "Отмена преподавателем",
-  student_cancelled: "Отмена учеником",
-  missed: "Пропуск",
+  planned: "Scheduled",
+  moved: "Rescheduled",
+  done: "Completed",
+  cancelled: "Teacher cancellation",
+  student_cancelled: "Student cancellation",
+  missed: "Absent",
 };
 export const kinds: Info = {
-  payment: "Оплата",
-  refund: "Возврат",
-  charge: "Начисление",
-  credit: "Корректировка +",
-  debit: "Корректировка −",
+  payment: "Payment",
+  refund: "Refund",
+  charge: "Charge",
+  credit: "Adjustment +",
+  debit: "Adjustment −",
 };
 export const methods: Info = {
-  cash: "Наличные",
-  transfer: "Перевод",
-  sbp: "СБП",
-  card: "Карта",
-  other: "Другое",
+  cash: "Cash",
+  transfer: "Transfer",
+  sbp: "SBP",
+  card: "Card",
+  other: "Other",
 };
 export function cents(value: string) {
   const [a, b = ""] = value.trim().replace(",", ".").split(".");
   if (!/^\d{1,9}([.,]\d{1,2})?$/.test(value.trim()))
-    throw Error("Введите сумму в рублях, например 1500,50");
+    throw Error("Enter amount in rubles, for example 1500.50");
   return Number(a) * 100 + Number(b.padEnd(2, "0"));
 }
 export const rub = (n: number) =>
-  new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 }).format(n / 100) +
+  new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 }).format(n / 100) +
   " ₽";
 export const balance = (e: Entry[], id: number) =>
   e.reduce((a, b) => a + (b.pupil === id ? b.amount : 0), 0);
 export const balanceLabel = (n: number) =>
-  n < 0 ? "Долг " + rub(-n) : n > 0 ? "Аванс " + rub(n) : "Расчёт закрыт";
+  n < 0 ? "Due " + rub(-n) : n > 0 ? "Credit " + rub(n) : "Settled";
 export const pending = (l: Lesson) => ["moved", "planned"].includes(l.state);
 export const pupil = (d: Studio, id: number) =>
   d.pupils.find((p) => p.id === id)!;
@@ -120,7 +120,7 @@ export function local(t: string | number, zone: string) {
   return cache.get(zone)!.format(new Date(t)).replace(" ", "T");
 }
 export const dateLabel = (day: string, year = false) =>
-  new Date(day.slice(0, 10) + "T12:00").toLocaleDateString("ru-RU", {
+  new Date(day.slice(0, 10) + "T12:00").toLocaleDateString("en-GB", {
     weekday: "short",
     day: "numeric",
     month: "short",
@@ -196,14 +196,14 @@ export function exportPeople(d: Studio) {
   csv(
     [
       [
-        "Имя",
-        "Предмет",
-        "Контакт",
-        "Класс",
-        "Тариф, коп.",
-        "Минуты",
-        "Баланс, коп.",
-        "Архив",
+        "Name",
+        "Subject",
+        "Contact",
+        "Grade",
+        "Rate in kopecks.",
+        "Minutes",
+        "Balance in kopecks.",
+        "Archive",
       ],
       ...d.pupils.map((p) => [
         p.name,
@@ -213,7 +213,7 @@ export function exportPeople(d: Studio) {
         p.rate,
         p.duration,
         balance(d.ledger, p.id),
-        p.archived ? "Да" : "Нет",
+        p.archived ? "Yes" : "No",
       ]),
     ],
     "students",
@@ -223,13 +223,13 @@ export function exportMoney(d: Studio, rows: Entry[]) {
   csv(
     [
       [
-        "Дата · " + d.settings.zone,
-        "Ученик",
-        "Операция",
-        "Изменение баланса, коп.",
-        "Способ",
-        "№ занятия",
-        "Комментарий",
+        "Date · " + d.settings.zone,
+        "Student",
+        "Transaction",
+        "Balance change in kopecks.",
+        "Method",
+        "№ lessons",
+        "Comment",
       ],
       ...rows.map((e) => [
         local(e.created_at, d.settings.zone),

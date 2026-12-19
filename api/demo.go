@@ -11,6 +11,23 @@ import (
 //go:embed demo_tasks.json
 var demoTasksJSON string
 
+//go:embed legacy_demo_hashes.json
+var legacyDemoHashes string
+
+// Only replace unedited seed text. Keep IDs, teacher metadata and published snapshots.
+func upgradeDemoLanguage(ctx context.Context, tx *sql.Tx) error {
+	_, err := tx.ExecContext(ctx, `UPDATE tasks t SET topic=d.topic,title=d.title,prompt=d.prompt,answer=d.answer,solution=d.solution
+ FROM jsonb_to_recordset($1::jsonb) d(key text,topic text,title text,prompt text,answer text,solution text),
+ demo_imports i
+ WHERE i.teacher_id=t.teacher_id AND i.version='2026-11-demo-1' AND t.demo_key=d.key
+ AND encode(sha256(convert_to(concat_ws(chr(31),t.topic,t.title,t.prompt,t.answer,t.solution),'UTF8')),'hex')=($2::jsonb ->> d.key)`, demoTasksJSON, legacyDemoHashes)
+	if err != nil {
+		return err
+	}
+	_, err = tx.ExecContext(ctx, "UPDATE demo_imports SET version='english-v1' WHERE version='2026-11-demo-1'")
+	return err
+}
+
 func seedDemoTasks(ctx context.Context, tx *sql.Tx, teacher int64) error {
 	var id int64
 	if err := tx.QueryRowContext(ctx, "SELECT id FROM users WHERE id=$1 FOR UPDATE", teacher).Scan(&id); err != nil {
@@ -27,7 +44,7 @@ func seedDemoTasks(ctx context.Context, tx *sql.Tx, teacher int64) error {
 	if err != nil {
 		return err
 	}
-	_, err = tx.ExecContext(ctx, "INSERT INTO demo_imports VALUES($1,'2026-11-demo-1')", teacher)
+	_, err = tx.ExecContext(ctx, "INSERT INTO demo_imports VALUES($1,'english-v1')", teacher)
 	return err
 }
 func seedExistingTeachers(ctx context.Context, db *sql.DB) error {
@@ -84,7 +101,7 @@ func (s server) commentAttempt(c *fiber.Ctx) error {
 		return err
 	}
 	if len([]rune(in.Comment)) > 4000 {
-		return fiber.NewError(400, "Комментарий слишком длинный")
+		return fiber.NewError(400, "Comment is too long")
 	}
 	result, err := s.db.ExecContext(c.UserContext(), "UPDATE attempts a SET teacher_comment=$3 FROM works w WHERE w.id=a.work_id AND w.id=$1 AND w.teacher_id=$2 AND a.attempt_no=COALESCE(NULLIF($4,0),w.current_attempt)", parseID(c.Params("id")), current(c).ID, in.Comment, parseID(c.Query("attempt")))
 	return affected(c, result, err)

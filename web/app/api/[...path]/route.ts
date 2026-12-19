@@ -12,13 +12,13 @@ async function forward(request: NextRequest, { params }: { params: Promise<{ pat
   const origin = request.headers.get('origin');
   const originURL = origin ? URL.parse(origin) : null;
   if (request.method !== 'GET' && origin && originURL?.host !== request.headers.get('host')) {
-    return Response.json({ error: 'Запрос с другого сайта запрещён' }, { status: 403 });
+    return Response.json({ error: 'Cross-site request denied' }, { status: 403 });
   }
   const limit = 6 * 1024 * 1024;
-  if (Number(request.headers.get('content-length')) > limit) return Response.json({ error: 'Файл слишком большой' }, { status: 413 });
+  if (Number(request.headers.get('content-length')) > limit) return Response.json({ error: 'File too large' }, { status: 413 });
   try {
     const body = request.method === 'GET' ? undefined : await request.arrayBuffer();
-    if (body && body.byteLength > limit) return Response.json({ error: 'Файл слишком большой' }, { status: 413 });
+    if (body && body.byteLength > limit) return Response.json({ error: 'File too large' }, { status: 413 });
     const upstream = await fetch(target, {
       method: request.method, headers, cache: 'no-store',
       body,
@@ -31,7 +31,7 @@ async function forward(request: NextRequest, { params }: { params: Promise<{ pat
     for (const cookie of upstream.headers.getSetCookie()) responseHeaders.append('set-cookie', cookie);
     return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });
   } catch {
-    return Response.json({ error: 'Сервер временно недоступен' }, { status: 502 });
+    return Response.json({ error: 'Server temporarily unavailable' }, { status: 502 });
   }
 }
 

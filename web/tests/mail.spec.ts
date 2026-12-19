@@ -1,14 +1,14 @@
 import { test, expect } from "@playwright/test";
-test("одноразовые ссылки, подтверждение email и отзыв сессии", async ({
+test("single-use links, verification email and session revocation", async ({
   page,
   request,
 }) => {
   const host = process.env.E2E_MAIL;
-  test.skip(!host, "Нужен изолированный Mailpit");
+  test.skip(!host, "Requires isolated Mailpit");
   const email = crypto.randomUUID() + "@example.test",
     password = "mail-test-12345";
   await page.request.post("/api/register", {
-    data: { email, password, name: "Ирина", role: "teacher" },
+    data: { email, password, name: "Irina", role: "teacher" },
   });
   async function link(kind: string) {
     let hash = "";
@@ -33,11 +33,11 @@ test("одноразовые ссылки, подтверждение email и �
     return hash;
   }
   await page.goto("/teacher/profile");
-  await page.getByText("Подтвердить почту").click();
+  await page.getByText("Verify email").click();
   const verify = await link("verify");
   await page.goto("/login" + verify);
-  await page.getByText("Подтвердить адрес").click();
-  await expect(page.getByText("Почта подтверждена.")).toBeVisible();
+  await page.getByText("Verify address").click();
+  await expect(page.getByText("Email verified.")).toBeVisible();
   expect((await (await page.request.get("/api/me")).json()).verified).toBe(
     true,
   );
@@ -49,15 +49,15 @@ test("одноразовые ссылки, подтверждение email и �
     ).status(),
   ).toBe(400);
   await page.goto("/login");
-  await page.getByText("Забыли пароль?").click();
-  await page.getByLabel("Ваша почта").fill(email);
-  await page.getByText("Запросить ссылку").click();
+  await page.getByText("Forgot password?").click();
+  await page.getByLabel("Your email").fill(email);
+  await page.getByText("Request link").click();
   const reset = await link("reset");
   await page.goto("/login" + reset);
   await page.reload();
-  await page.getByLabel("Новый пароль").fill(password + "new");
-  await page.getByText("Обновить пароль").click();
-  await expect(page.getByText(/Пароль обновлён/)).toBeVisible();
+  await page.getByLabel("New password").fill(password + "new");
+  await page.getByText("Update password").click();
+  await expect(page.getByText(/Password updated/)).toBeVisible();
   expect((await page.request.get("/api/me")).status()).toBe(401);
   expect(
     (

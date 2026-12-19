@@ -1,34 +1,32 @@
-# API EduVix
+# EduVix API
 
-Базовый путь /api. Формат JSON, кроме загрузки media. Авторизация через cookie vektor_session. Стандартные ошибки содержат поле error. 400 означает ошибку полей, 401 требует входа, 402 сообщает об истечении доступа, 403 ограничивает роль, 404 скрывает чужой объект, 409 обозначает конфликт.
+All paths use /api. Send JSON except for media uploads. The vektor_session cookie authenticates requests. Error bodies contain error. Status 400 indicates validation failure, 401 requires login, 402 indicates expired access, 403 denies a role, 404 hides unavailable resources, 409 signals a conflict and 410 signals an invalid invitation.
 
-## Журнал преподавателя
+## Teacher journal
 
-GET /teacher/studio возвращает settings, active, pupils, lessons, ledger. GET /teacher/access возвращает только настройки и доступ. POST /teacher/studio принимает команду с revision из settings, ключом key от 12 до 90 букв, цифр, дефисов или подчёркиваний и действием action. Используйте UUID. При обрыве повторите идентичное тело с тем же ключом. Для нового действия нужен новый ключ. При конфликте версии перечитайте журнал. Владелец определяется по сессии.
+GET /teacher/studio returns settings, active, pupils, lessons and ledger. GET /teacher/access returns settings and access only. POST /teacher/studio accepts action, the current settings revision and a unique key of 12–90 letters, digits, underscores or hyphens. Use UUIDs. Retry an interrupted command with the same key and identical body. Reload on revision conflicts. Ownership comes from the session.
 
-| action | Параметры |
+| Action | Fields |
 |---|---|
-| onboard, settings | subject, rate, duration, zone, size, dayStart, dayEnd, step (15, 30, 60) |
-| pupil | name, subject, rate, duration, info, необязательный id, archived, future для смены будущих тарифов |
-| lesson | pupil, starts в локальном формате YYYY-MM-DDTHH:mm, price, duration, subject, repeat от 1 до 104 при создании, info. Для обновления id и scope one, future или all |
-| finish | id, info, paid и method для новой оплаты |
-| cancel | id, scope, state из cancelled, student_cancelled, missed |
-| payment | pupil, amount, kind из payment, refund, credit, debit. method из cash, card, transfer, sbp, other. Для корректировки обязателен note |
+| onboard, settings | subject, rate, duration, zone, size, dayStart, dayEnd, step (15, 30 or 60) |
+| pupil | name, subject, rate, duration, info, optional id, archived, future for future rates |
+| lesson | pupil, local starts (YYYY-MM-DDTHH:mm), price, duration, subject, repeat (1–104), info. Updates use id and scope one, future or all |
+| finish | id, info, paid and method for a new payment |
+| cancel | id, scope, state (cancelled, student_cancelled or missed) |
+| payment | pupil, amount, kind (payment, refund, credit or debit), method (cash, card, transfer, sbp or other), note required for adjustments |
 
-Цена и сумма задаются целым числом копеек. Поле info содержит строки. Длительность от 5 до 720 минут. Ответ содержит revision, при создании ученика id, при сохранении серии ids.
+Money uses integer kopecks. Duration ranges from 5 to 720 minutes. Info contains string values. Commands return revision and may include id or ids.
 
-## Приглашения учеников
+## Invitations
 
-- POST /teacher/pupils/:id/invite выпускает для активной свободной карточки одноразовый токен на 7 дней. Ответ 201 содержит token и expires. Повторный выпуск заменяет предыдущую ссылку. DELETE по тому же пути отзывает приглашение и возвращает 204. Чужая карточка даёт 404, архивная или занятая 409.
-- GET /teacher/studio включает в pupils поля invite_until и account_name. Персональный токен в журнал не передаётся.
-- GET /join/:token возвращает teacher и personal без данных карточки. Для недоступной ссылки ответ 404.
-- POST /register с role student и полем invite связывает аккаунт при создании. Вошедший ученик использует POST /join/:token. Успех возвращает 204. До истечения срока тот же аккаунт может повторить запрос. Недействительное или уже использованное другим учеником приглашение даёт 410. Если этот аккаунт уже связан с другой карточкой того же преподавателя, ответ 409. При ошибке регистрации транзакция откатывается.
-- POST /teacher/invite выдаёт общую ссылку для новых учеников. Параметр ?rotate=1 заменяет её.
+POST /teacher/pupils/:id/invite returns 201 with token and expires. Only an active unlinked record is eligible. A new token replaces the previous one. DELETE on the same path revokes it with 204. Journal records expose invite_until and account_name. GET /join/:token returns teacher and personal without student data.
 
-## Остальные методы
+POST /register accepts invite for students. Signed-in students POST /join/:token. The same account can retry successfully until expiry. A different existing record yields 409. Invalid or consumed invitations yield 410. Registration rolls back on conflict. POST /teacher/invite returns the general link. Use ?rotate=1 to rotate it.
 
-- POST /register, /login, /logout, /forgot, /verify-email, /redeem. GET и PUT /me. POST /visit принимает только landing_viewed и registration_started.
-- GET /admin/product, /admin/stats, /admin/users. PUT /admin/users/:id. POST /admin/subscription принимает action activate, owner, revision, key, plan, months (1 или 12), note. Баланс ученика при этом не меняется.
-- GET /works, /works/:id, /works/:id/history, /analytics. POST /works/:id/start, /works/:id/retry и /works/:id/submit.
-- GET /teacher/tasks, /teacher/students, /teacher/sets. POST /teacher/tasks, /teacher/works, /teacher/media, /teacher/generate. PUT и DELETE /teacher/tasks/:id. PUT /teacher/works/:id/comment и /review с параметром attempt. PUT /teacher/:resource/:id/settings.
-- GET /share/:token, POST /share/:token/claim. GET /media/:key требует прав на файл. GET /health проверяет связь с PostgreSQL.
+## Other endpoints
+
+- POST /register, /login, /logout, /forgot, /verify-email, /redeem. GET and PUT /me. POST /visit accepts landing_viewed or registration_started.
+- GET /admin/product, /admin/stats, /admin/users. PUT /admin/users/:id. POST /admin/subscription accepts action activate, owner, revision, key, plan, months (1 or 12) and note.
+- GET /works, /works/:id, /works/:id/history, /analytics. POST /works/:id/start, /works/:id/retry and /works/:id/submit.
+- GET /teacher/tasks, /teacher/students, /teacher/sets. POST /teacher/tasks, /teacher/works, /teacher/media, /teacher/demo-bank and /teacher/generate. PUT and DELETE /teacher/tasks/:id. PUT /teacher/works/:id/comment or /review with attempt. PUT /teacher/:resource/:id/settings.
+- GET /share/:token, POST /share/:token/claim. GET /media/:key requires participation or ownership. GET /health checks PostgreSQL.

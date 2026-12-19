@@ -1,8 +1,8 @@
-# Интерфейс EduVix
+# EduVix interface
 
-Основные стили определены в web/app/studio.css, учебные компоненты в style.css. Локальный Inter Variable включает кириллицу. Lucide использует толщину 1,8. Заголовки страниц 24–30 px, основной текст 14 px, подписи 12–13 px. Денежные показатели набраны табличными цифрами.
+Use English for copy, metadata and accessibility labels. Preserve user content verbatim. Display money in rubles, store integer kopecks and format dates in the studio time zone. Use local Inter Variable, Lucide icons, 24–30 px headings, 14 px body text and tabular digits for money.
 
-| Токен | Светлая тема | Тёмная тема |
+| Token | Light | Dark |
 |---|---|---|
 | --bg | #F7F8FA | #0D0E12 |
 | --surface | #FFFFFF | #15161B |
@@ -15,12 +15,6 @@
 | --warning | #B45309 | #FBBF24 |
 | --danger | #DC2626 | #F87171 |
 
-Настройка темы хранится в профиле. До запуска React применяется последнее сохранённое значение или системная тема. Боковая панель имеет ширину 240 или 68 px. До 1050 px доступно выдвижное меню, до 720 px добавляется нижняя навигация. Формы в диалогах на телефоне открываются снизу. Для действий в календаре доступна альтернатива перетаскиванию через форму. Анимации выключаются при prefers-reduced-motion. Проверка на соответствие всем критериям WCAG ещё нужна.
+Studio styles live in studio.css and journal.css. Learning views use style.css. The sidebar collapses to a drawer at 1050 px. At 720 px use bottom navigation and sheet dialogs. Provide form alternatives for drag actions and respect reduced motion.
 
-## Журнал и выпадающие списки
-
-В journal.css собраны стили списка учеников, профиля и навигации. В списке имя открывает карточку, время открывает занятие, баланс ведёт к операции. Текст рядом с иконкой показывает состояние приглашения.
-
-Используйте Select из web/app/select.tsx с обычными option, меткой label или aria-label. Компонент сохраняет нативную валидацию и передачу значения в форме. Поиск включается при числе вариантов больше восьми или через searchable. На устройствах с сенсорным вводом короткие списки используют системный выбор. Стили находятся в select.css.
-
-Меню открывается по Enter, пробелу или стрелкам. Стрелки перемещают выделение, Enter подтверждает выбор, Escape закрывает только список. Tab переводит фокус дальше. Меню открывается в ближайшем диалоге или на уровне документа с учётом доступного места.
+Use Select from web/app/select.tsx with native options and a visible label or aria-label. Search is automatic above eight items and can be requested with searchable. Short touch lists use the system picker. Enter, Space or arrows open the menu. Escape dismisses the menu inside a dialog. Tab advances focus. Student names open records, times open lessons and balances open transactions.

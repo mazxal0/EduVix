@@ -14,7 +14,7 @@ import (
 
 func bad(msg string) error { return fiber.NewError(400, msg) }
 func stale() error {
-	return fiber.NewError(409, "Данные изменились. Обновите страницу и повторите действие.")
+	return fiber.NewError(409, "Data changed. Refresh and retry.")
 }
 func (s server) studio(c *fiber.Ctx) error {
 	id := current(c).ID
@@ -42,7 +42,7 @@ func (s server) command(c *fiber.Ctx) error {
 	}
 	actor := current(c)
 	if !requestKey.MatchString(in.Key) {
-		return bad("Нет ключа операции")
+		return bad("Missing operation key")
 	}
 	if actor.Role == "admin" {
 		if in.Action != "activate" {
@@ -88,24 +88,24 @@ func (s server) command(c *fiber.Ctx) error {
 		return stale()
 	}
 	if !active && in.Action != "activate" && in.Action != "settings" {
-		return fiber.NewError(402, "Срок доступа истёк. Доступны просмотр и экспорт.")
+		return fiber.NewError(402, "Access expired. View and export are available.")
 	}
 	if in.Info == nil {
 		in.Info = map[string]string{}
 	}
 	info, _ := json.Marshal(in.Info)
 	if len(info) > 16000 || len(in.Note) > 2000 || len(in.Subject) > 240 || in.Rate < 0 || in.Rate > 1000000000 || in.Price < 0 || in.Price > 1000000000 {
-		return bad("Проверьте длину полей и сумму")
+		return bad("Check field lengths and amount")
 	}
 	if raw := in.Info["link"]; raw != "" {
 		u, e := url.Parse(raw)
 		if e != nil || u.Hostname() == "" || u.Scheme != "https" {
-			return bad("Для встречи нужна ссылка https://")
+			return bad("Meeting requires a link https://")
 		}
 	}
 	if in.Action == "lesson" || in.Action == "pupil" || in.Action == "settings" || in.Action == "onboard" {
 		if in.Duration < 5 || in.Duration > 720 {
-			return bad("Длительность от 5 до 720 минут")
+			return bad("Duration must be 5 to 720 minutes")
 		}
 	}
 	out := fiber.Map{"revision": revision + 1}
@@ -124,7 +124,7 @@ func (s server) command(c *fiber.Ctx) error {
 		}
 	case "settings", "onboard":
 		if _, e := time.LoadLocation(in.Zone); e != nil || in.Zone == "" || in.Zone == "Local" || in.DayStart < 0 || in.DayEnd > 24 || in.DayStart >= in.DayEnd || in.Size < 0 || in.Size > 10000 || (in.Step != 15 && in.Step != 30 && in.Step != 60) {
-			return bad("Проверьте часовой пояс, часы и шаг")
+			return bad("Check time zone, hours and interval")
 		}
 		_, err = tx.Exec("UPDATE studios SET subject=$2,rate=$3,duration=$4,zone=$5,step=$6,day_start=$7,day_end=$8,size=$9,onboarded=true WHERE owner=$1", in.Owner, in.Subject, in.Rate, in.Duration, in.Zone, in.Step, in.DayStart, in.DayEnd, in.Size)
 		if in.Action == "onboard" {
@@ -133,7 +133,7 @@ func (s server) command(c *fiber.Ctx) error {
 	case "pupil":
 		in.Name = strings.TrimSpace(in.Name)
 		if !validText(in.Name, 100) {
-			return bad("Укажите имя ученика")
+			return bad("Enter student name")
 		}
 		if in.ID == 0 {
 			err = tx.QueryRow("INSERT INTO pupils(owner,name,subject,rate,duration,info) VALUES($1,$2,$3,$4,$5,$6) RETURNING id", in.Owner, in.Name, in.Subject, in.Rate, in.Duration, info).Scan(&in.ID)
@@ -166,7 +166,7 @@ func (s server) command(c *fiber.Ctx) error {
 			event = "lesson_created"
 		}
 	default:
-		return bad("Неизвестная операция")
+		return bad("Unknown operation")
 	}
 	if errors.Is(err, sql.ErrNoRows) {
 		return fiber.ErrNotFound
@@ -194,7 +194,7 @@ func (s server) command(c *fiber.Ctx) error {
 }
 func record(tx *sql.Tx, in commandInput) error {
 	if in.Amount <= 0 || in.Amount > 10000000000 {
-		return bad("Проверьте сумму")
+		return bad("Check amount")
 	}
 	var cash int64
 	if err := tx.QueryRow("SELECT coalesce(sum(amount) FILTER (WHERE kind IN ('payment','refund')),0) FROM pupils p LEFT JOIN ledger e ON e.owner=p.owner AND e.pupil=p.id WHERE p.owner=$1 AND p.id=$2 GROUP BY p.id", in.Owner, in.Pupil).Scan(&cash); err != nil {
@@ -203,24 +203,24 @@ func record(tx *sql.Tx, in commandInput) error {
 	switch in.Kind {
 	case "refund":
 		if cash < in.Amount {
-			return bad("Возврат превышает полученные оплаты")
+			return bad("Refund exceeds payments received")
 		}
 		in.Amount = -in.Amount
 	case "payment":
 	case "debit", "credit":
 		if strings.TrimSpace(in.Note) == "" {
-			return bad("Укажите причину корректировки")
+			return bad("Enter a reason for adjustment")
 		}
 		if in.Kind == "debit" {
 			in.Amount = -in.Amount
 		}
 	default:
-		return bad("Выберите тип операции")
+		return bad("Select transaction type")
 	}
 	switch in.Method {
 	case "cash", "card", "transfer", "sbp", "other":
 	default:
-		return bad("Укажите способ оплаты")
+		return bad("Select payment method")
 	}
 	_, err := tx.Exec("INSERT INTO ledger(owner,pupil,kind,amount,method,note) VALUES($1,$2,$3,$4,$5,$6)", in.Owner, in.Pupil, in.Kind, in.Amount, in.Method, in.Note)
 	return err

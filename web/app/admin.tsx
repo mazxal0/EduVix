@@ -25,18 +25,18 @@ function AdminOverview() {
   const { data, error } = useData<Stats>("/admin/stats");
   return (
     <>
-      <Heading tag="Администрирование" title="Активность платформы" />
+      <Heading tag="Administration" title="Platform activity" />
       <ErrorLine message={error} />
       {data ? (
         <Metrics
           items={[
-            ["Аккаунтов", data.users],
-            ["Активных", data.active],
-            ["Учителей", data.teachers],
-            ["Учеников", data.students],
-            ["Назначенных работ", data.works],
-            ["Сданных работ", data.attempts],
-            ["Сдач за 7 дней", data.recent],
+            ["Accounts", data.users],
+            ["Active", data.active],
+            ["Teachers", data.teachers],
+            ["Students", data.students],
+            ["Assignments", data.works],
+            ["Completed", data.attempts],
+            ["Submissions in 7 days", data.recent],
           ]}
         />
       ) : (
@@ -61,7 +61,7 @@ function Accounts() {
   );
   return (
     <>
-      <Heading tag="Администрирование" title="Пользователи" />
+      <Heading tag="Administration" title="Users" />
       <ErrorLine message={error} />
       <ErrorLine message={action.error} />
       {item && (
@@ -84,9 +84,9 @@ function Accounts() {
             });
           }}
         >
-          <h2>{item ? "Настройки аккаунта" : "Новый аккаунт"}</h2>
+          <h2>{item ? "Account settings" : "New account"}</h2>
           <label>
-            Имя
+            Name
             <input
               name="name"
               required
@@ -95,7 +95,7 @@ function Accounts() {
             />
           </label>
           <label>
-            Электронная почта
+            Email
             <input
               name="email"
               type="email"
@@ -103,9 +103,9 @@ function Accounts() {
               defaultValue={item?.email}
             />
           </label>
-          <p className="muted">Роль: {labels[item.role]}</p>
+          <p className="muted">Role: {labels[item.role]}</p>
           <label>
-            {item ? "Новый пароль" : "Пароль"}
+            {item ? "New password" : "Password"}
             <input
               name="password"
               type="password"
@@ -122,28 +122,28 @@ function Accounts() {
                 type="checkbox"
                 defaultChecked={item.active}
               />
-              Аккаунт активен
+              Active account
             </label>
           )}
           <div className="actions">
             <button className="button primary" disabled={action.busy}>
-              Сохранить аккаунт
+              Save account
             </button>
             <button
               type="button"
               className="button"
               onClick={() => select(null)}
             >
-              Отмена
+              Cancel
             </button>
           </div>
         </form>
       )}
       <label className="filter-select">
-        Поиск
+        Search
         <input
           type="search"
-          placeholder="Имя, почта или роль"
+          placeholder="Name, email or role"
           value={query}
           onChange={(e) => search(e.target.value)}
         />
@@ -160,7 +160,7 @@ function Accounts() {
                   </p>
                 </div>
                 <span className={"pill " + (v.active ? "success" : "")}>
-                  {v.active ? "Активен" : "Отключён"}
+                  {v.active ? "Active" : "Disabled"}
                 </span>
                 <button
                   className="button"
@@ -170,13 +170,13 @@ function Accounts() {
                     window.scrollTo(0, 0);
                   }}
                 >
-                  Настроить
+                  Edit
                 </button>
               </div>
             ))}
           </div>
         ) : (
-          <Empty>Аккаунты не найдены.</Empty>
+          <Empty>No accounts found.</Empty>
         )
       ) : (
         !error && <Loading />
@@ -212,21 +212,21 @@ function Product() {
   if (!data) return <ErrorLine message={error} />;
   return (
     <section className="card stack">
-      <h2>Продуктовая аналитика</h2>
+      <h2>Product analytics</h2>
       <p>
         {Object.entries(data.metrics)
           .map(([k, n]) => k + " · " + n)
           .join(" / ")}
       </p>
       <details>
-        <summary>События за всё время</summary>
+        <summary>All-time events</summary>
         {Object.entries(data.events).map(([k, n]) => (
           <p key={k}>
             {k} · {n}
           </p>
         ))}
       </details>
-      <h2>Доступ преподавателей</h2>
+      <h2>Teacher access</h2>
       <form
         className="form"
         onSubmit={(e) => {
@@ -237,7 +237,7 @@ function Product() {
           >;
           const t = data.teachers.find((v) => v.id === +f.owner)!;
           if (
-            confirm("Продлить доступ " + t.email + " на " + f.months + " мес.?")
+            confirm("Extend access " + t.email + " by " + f.months + " mo.?")
           )
             void action.run(async () => {
               await api("/admin/subscription", "POST", {
@@ -254,11 +254,11 @@ function Product() {
         }}
       >
         <label>
-          Преподаватель
+          Teacher
           <Select name="owner" required>
             {data.teachers.map((t) => (
               <option key={t.id} value={t.id}>
-                {t.email} · {t.plan || "Пробный"} до{" "}
+                {t.email} · {t.plan || "Trial"} until{" "}
                 {(t.paid_until || t.trial_end).slice(0, 10)}
               </option>
             ))}
@@ -266,7 +266,7 @@ function Product() {
         </label>
         <div className="pair">
           <label>
-            Тариф
+            Plan
             <Select name="plan">
               {plans.map((p) => (
                 <option key={p.name}>{p.name}</option>
@@ -274,29 +274,29 @@ function Product() {
             </Select>
           </label>
           <label>
-            Срок
+            Duration
             <Select name="months">
-              <option value="1">Месяц</option>
-              <option value="12">Год</option>
+              <option value="1">Month</option>
+              <option value="12">Year</option>
             </Select>
           </label>
         </div>
         <label>
-          Основание
+          Reason
           <input name="note" maxLength={200} required />
         </label>
         <ErrorLine message={action.error} />
-        {saved && <p role="status">Доступ продлён</p>}
+        {saved && <p role="status">Access extended</p>}
         <button disabled={action.busy} className="button primary">
-          Активировать вручную
+          Activate manually
         </button>
       </form>
       <details>
-        <summary>Последние активации</summary>
+        <summary>Recent activations</summary>
         {data.audit.map((a, i) => (
           <p key={i}>
-            {a.created_at.slice(0, 10)} · Администратор №{a.actor} → №{a.owner}{" "}
-            · {a.result.plan} · {a.result.months} мес. · {a.result.reason}
+            {a.created_at.slice(0, 10)} · Administrator №{a.actor} → №{a.owner}{" "}
+            · {a.result.plan} · {a.result.months} mo. · {a.result.reason}
           </p>
         ))}
       </details>

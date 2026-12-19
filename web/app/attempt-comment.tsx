@@ -7,8 +7,8 @@ export function AttemptComment({role,workId,attempt,value,onSaved}:{role:'teache
  const [comment,setComment]=useState(value);
  const [saved,setSaved]=useState(false);
  const action=useAction();
- if(role==='student')return value?<section className="teacher-feedback"><h2>Комментарий преподавателя</h2><RichText text={value}/></section>:null;
- return <details className="teacher-feedback" open={!!value}><summary>Комментарий к попытке</summary><form className="form" onSubmit={e=>{e.preventDefault();void action.run(async()=>{await api('/teacher/works/'+workId+'/comment?attempt='+attempt,'PUT',{comment});setSaved(true);onSaved()})}}>
- <label>Комментарий<textarea maxLength={4000} value={comment} onChange={e=>{setSaved(false);setComment(e.target.value)}} placeholder="Что получилось и что повторить"/></label><ErrorLine message={action.error}/>{saved&&<span role="status">Сохранено</span>}<button className="button" disabled={action.busy}>Сохранить комментарий</button></form></details>;
+ if(role==='student')return value?<section className="teacher-feedback"><h2>Teacher feedback</h2><RichText text={value}/></section>:null;
+ return <details className="teacher-feedback" open={!!value}><summary>Attempt feedback</summary><form className="form" onSubmit={e=>{e.preventDefault();void action.run(async()=>{await api('/teacher/works/'+workId+'/comment?attempt='+attempt,'PUT',{comment});setSaved(true);onSaved()})}}>
+ <label>Comment<textarea maxLength={4000} value={comment} onChange={e=>{setSaved(false);setComment(e.target.value)}} placeholder="Strengths and topics to revisit"/></label><ErrorLine message={action.error}/>{saved&&<span role="status">Saved</span>}<button className="button" disabled={action.busy}>Save feedback</button></form></details>;
 }
 

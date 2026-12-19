@@ -48,7 +48,7 @@ func (s server) access(c *fiber.Ctx) error {
 			return err
 		}
 		if !ok {
-			return fiber.NewError(402, "Срок доступа истёк. Данные доступны для чтения и экспорта.")
+			return fiber.NewError(402, "Access expired. You can still view and export data.")
 		}
 	}
 	return c.Next()
@@ -78,7 +78,7 @@ func activate(tx *sql.Tx, in commandInput) (string, error) {
 		raw, err = os.ReadFile("../web/plans.json")
 	}
 	if err != nil || json.Unmarshal(raw, &plans) != nil {
-		return "", fiber.NewError(503, "Не удалось загрузить тарифы")
+		return "", fiber.NewError(503, "Could not load plans")
 	}
 	valid := false
 	for _, p := range plans {
@@ -87,7 +87,7 @@ func activate(tx *sql.Tx, in commandInput) (string, error) {
 		}
 	}
 	if !valid || (in.Months != 1 && in.Months != 12) || !validText(strings.TrimSpace(in.Note), 200) {
-		return "", bad("Укажите тариф, срок и основание")
+		return "", bad("Choose a plan, duration and reason")
 	}
 	var until time.Time
 	err = tx.QueryRow("UPDATE studios SET plan=$2,paid_until=greatest(now(),trial_end,paid_until)+make_interval(months=>$3) WHERE owner=$1 RETURNING paid_until", in.Owner, in.Plan, in.Months).Scan(&until)

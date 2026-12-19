@@ -31,30 +31,30 @@ export function AccountLink({
     >
       <h2>
         {forgot
-          ? "Восстановить доступ"
+          ? "Reset password"
           : reset
-            ? "Новый пароль"
-            : "Подтвердить почту"}
+            ? "New password"
+            : "Verify email"}
       </h2>
       {done ? (
         <p role="status">
           {forgot
-            ? "Если адрес зарегистрирован, проверьте почту. Ссылка действует 30 минут."
+            ? "Check your inbox if you have an account. The link expires in 30 minutes."
             : reset
-              ? "Пароль обновлён. Войдите заново."
-              : "Почта подтверждена."}
+              ? "Password updated. Sign in again."
+              : "Email verified."}
         </p>
       ) : (
         <>
           {forgot && (
             <label>
-              Ваша почта
+              Your email
               <input type="email" name="email" required />
             </label>
           )}
           {reset && (
             <label>
-              Новый пароль
+              New password
               <input
                 type="password"
                 name="password"
@@ -67,10 +67,10 @@ export function AccountLink({
           <ErrorLine message={action.error} />
           <button className="button primary" disabled={action.busy}>
             {forgot
-              ? "Запросить ссылку"
+              ? "Request link"
               : reset
-                ? "Обновить пароль"
-                : "Подтвердить адрес"}
+                ? "Update password"
+                : "Verify address"}
           </button>
         </>
       )}
@@ -82,7 +82,7 @@ export function AccountLink({
           back();
         }}
       >
-        Ко входу
+        Back to sign in
       </button>
     </form>
   );
@@ -103,9 +103,9 @@ export function Verify() {
           })
         }
       >
-        Подтвердить почту
+        Verify email
       </button>
-      {sent && <p role="status">Запрос принят. Проверьте почту.</p>}
+      {sent && <p role="status">Request received. Check your email.</p>}
       <ErrorLine message={action.error} />
     </>
   );

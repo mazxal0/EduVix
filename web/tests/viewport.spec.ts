@@ -1,13 +1,13 @@
 import { test, expect } from "@playwright/test";
 import { local } from "../app/studio-model";
-test("размеры EduVix и навигация", async ({ page }) => {
+test("layouts EduVix and navigation", async ({ page }) => {
   test.setTimeout(110000);
   const errors: string[] = [];
   page.on("pageerror", (err) => errors.push(err.message));
   const id = crypto.randomUUID();
   const response = await page.request.post("/api/register", {
     data: {
-      name: "Анна Смирнова",
+      name: "Anna Smirnova",
       password: "layout-check-123",
       role: "teacher",
       email: id + "@example.test",
@@ -26,7 +26,7 @@ test("размеры EduVix и навигация", async ({ page }) => {
     action: "onboard",
     duration: 60,
     rate: 150000,
-    subject: "Математика",
+    subject: "Mathematics",
     dayStart: 8,
     dayEnd: 21,
     step: 30,
@@ -34,12 +34,12 @@ test("размеры EduVix и навигация", async ({ page }) => {
   });
   const day = local(Date.now(), "Europe/Moscow").slice(0, 10);
   for (const [i, name] of [
-    "Кира Орлова",
-    "Марк Алексеев",
-    "Иван Чумаков",
-    "Юлия Миронова",
+    "Kira Orlova",
+    "Mark Alekseev",
+    "Ivan Chumakov",
+    "Julia Mironova",
   ].entries()) {
-    const subject = i % 2 ? "Информатика" : "Математика",
+    const subject = i % 2 ? "Computer science" : "Mathematics",
       rate = 150000 + i * 10000;
     const { id: pupil } = await call({
       action: "pupil",
@@ -57,7 +57,7 @@ test("размеры EduVix и навигация", async ({ page }) => {
       duration: 60,
       repeat: 3,
       starts: day + "T" + (11 + 2 * i) + ":00",
-      info: { topic: ["Прогрессии", "Графы", "Планиметрия", "Рекурсия"][i] },
+      info: { topic: ["Sequences", "Graphs", "Plane geometry", "Recursion"][i] },
     });
     if (i < 2)
       await call({
@@ -100,16 +100,16 @@ test("размеры EduVix и навигация", async ({ page }) => {
   }
   await page.keyboard.press("Control+k");
   await expect(page.locator(".palette")).toBeVisible();
-  await page.getByLabel("Быстрый поиск").fill("Кира");
-  await page.getByLabel("Быстрый поиск").press("Enter");
+  await page.getByLabel("Quick search").fill("Kira");
+  await page.getByLabel("Quick search").press("Enter");
   await expect(
-    page.getByRole("dialog", { name: "Карточка ученика" }),
+    page.getByRole("dialog", { name: "Student record" }),
   ).toBeVisible();
   await page.keyboard.press("Escape");
   await page.goto("/teacher/profile");
   await page.locator('select[name="theme"]').selectOption("dark");
-  await page.getByText("Сохранить", { exact: true }).click();
-  await expect(page.getByText("Настройки сохранены")).toBeVisible();
+  await page.getByText("Save", { exact: true }).click();
+  await expect(page.getByText("Settings saved")).toBeVisible();
   await page.setViewportSize({ width: 1280, height: 890 });
   await page.goto("/teacher");
   await expect(page.locator(".stats")).toBeVisible();

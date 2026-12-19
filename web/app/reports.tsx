@@ -48,7 +48,7 @@ export function LessonRows(
 ) {
   const { data, rows, open, dates, next } = props;
   const zone = data.settings.zone;
-  if (!rows.length) return <Empty>Занятий пока нет</Empty>;
+  if (!rows.length) return <Empty>No lessons yet</Empty>;
   return (
     <div>
       {rows.map((l) => {
@@ -97,8 +97,8 @@ export function LessonRows(
                 <small>
                   {l.state === "done"
                     ? unpaid
-                      ? "Долг " + rub(unpaid)
-                      : "Оплачено"
+                      ? "Due " + rub(unpaid)
+                      : "Paid"
                     : states[l.state]}
                 </small>
               </span>
@@ -108,7 +108,7 @@ export function LessonRows(
                 href={l.info.link}
                 rel="noreferrer"
                 target="_blank"
-                aria-label="Видеовстреча"
+                aria-label="Video call"
                 className="icon-btn"
               >
                 <Video size={18} />
@@ -117,7 +117,7 @@ export function LessonRows(
             {pending(l) && (
               <button
                 className="icon-btn"
-                title="Завершить занятие"
+                title="Finish lesson"
                 onClick={() => open({ type: "finish", l })}
               >
                 <Check size={18} />
@@ -167,9 +167,9 @@ function Trend({ data, today }: { data: Studio; today: string }) {
   return (
     <section className="card stack">
       <div className="row">
-        <h2>Поступления</h2>
+        <h2>Payments</h2>
         <Select
-          aria-label="Период графика"
+          aria-label="Chart period"
           value={period}
           onChange={(e) => {
             set(+e.target.value);
@@ -212,10 +212,10 @@ function Trend({ data, today }: { data: Studio; today: string }) {
 function optionsPeriod() {
   return (
     <>
-      <option value="7">Неделя</option>
-      <option value="30">Месяц</option>
-      <option value="90">13 недель</option>
-      <option value="365">Год</option>
+      <option value="7">Week</option>
+      <option value="30">Month</option>
+      <option value="90">13 weeks</option>
+      <option value="365">Year</option>
     </>
   );
 }
@@ -244,22 +244,22 @@ export function Dashboard(
     late = works.filter((w) => !w.submitted_at && w.due && w.due < today);
   const debtors = data.pupils.filter((p) => balance(data.ledger, p.id) < 0);
   const values = [
-    ["Получено", a.received, b.received, true, Wallet],
-    ["Проведено занятий", a.done.length, b.done.length, false, CalendarDays],
-    ["Активные ученики", a.active, b.active, false, Users],
-    ["Задолженность", a.debt, b.debt, true, ChartColumn],
+    ["Received", a.received, b.received, true, Wallet],
+    ["Lessons completed", a.done.length, b.done.length, false, CalendarDays],
+    ["Active students", a.active, b.active, false, Users],
+    ["Outstanding", a.debt, b.debt, true, ChartColumn],
   ] as const;
   return (
     <>
       <Heading
         title={
           (hour < 6
-            ? "Доброй ночи"
+            ? "Good evening"
             : hour < 12
-              ? "Доброе утро"
+              ? "Good morning"
               : hour < 18
-                ? "Добрый день"
-                : "Добрый вечер") +
+                ? "Good afternoon"
+                : "Good evening") +
           ", " +
           name.split(" ")[0]
         }
@@ -270,13 +270,13 @@ export function Dashboard(
             onClick={() => open({ type: "lesson" })}
           >
             <Plus size={18} />
-            Добавить занятие
+            Add lesson
           </button>
         }
       />
       {!data.settings.onboarded && (
         <button className="welcome" onClick={() => open({ type: "onboard" })}>
-          Укажите предмет и тариф для быстрого создания занятий{" "}
+          Set a subject and rate to schedule lessons faster{" "}
           <ChevronRight size={18} />
         </button>
       )}
@@ -288,13 +288,13 @@ export function Dashboard(
               {label}
             </span>
             <strong>{money ? rub(n) : n}</strong>
-            <small title="Разница с теми же датами прошлого месяца">
+            <small title="Compared with the same dates last month">
               {n > prior ? "+" : ""}
               {money ? rub(n - prior) : n - prior}
               {prior
                 ? " · " + Math.round(((n - prior) * 100) / prior) + "%"
                 : ""}{" "}
-              к прошлому мес.
+              vs last mo.
             </small>
           </article>
         ))}
@@ -304,19 +304,19 @@ export function Dashboard(
           <section className="card stack">
             <div className="row">
               <h2>
-                Сегодня ·{" "}
+                Today ·{" "}
                 {rows.filter((l) => pending(l) || l.state === "done").length}
               </h2>
               <Link className="inline" href="/teacher/schedule">
-                Расписание <ArrowUpRight size={16} />
+                Schedule <ArrowUpRight size={16} />
               </Link>
             </div>
             {next && (
               <p className="muted">
-                {Date.parse(next.starts) < now ? "Сейчас" : "Ближайшее"} ·{" "}
+                {Date.parse(next.starts) < now ? "Now" : "Next up"} ·{" "}
                 {pupil(data, next.pupil).name} ·{" "}
                 {dateLabel(local(next.starts, z)) +
-                  " в " +
+                  " at " +
                   local(next.starts, z).slice(11)}
               </p>
             )}
@@ -325,7 +325,7 @@ export function Dashboard(
             ) : (
               <div className="no-day">
                 <CalendarDays size={28} />
-                <h3>На сегодня занятий нет</h3>
+                <h3>No lessons today</h3>
                 <button
                   className="button"
                   onClick={() =>
@@ -333,16 +333,16 @@ export function Dashboard(
                   }
                 >
                   {data.pupils.length
-                    ? "Запланировать занятие"
-                    : "Добавить первого ученика"}
+                    ? "Schedule lesson"
+                    : "Add first student"}
                 </button>
               </div>
             )}
           </section>
           <section className="card stack">
-            <h2>Требуют внимания</h2>
+            <h2>Needs attention</h2>
             {!review.length && !late.length && !debtors.length && (
-              <p className="muted">Нет долгов и работ на проверку</p>
+              <p className="muted">No outstanding payments or reviews</p>
             )}
             {debtors.map((p) => (
               <button
@@ -363,7 +363,7 @@ export function Dashboard(
                 href={"/teacher/analytics/" + w.id}
               >
                 {w.student} · {w.title}
-                <small>{w.pending ? "Проверить" : "Просрочено"}</small>
+                <small>{w.pending ? "Review" : "Overdue"}</small>
               </Link>
             ))}
           </section>
@@ -372,8 +372,8 @@ export function Dashboard(
           <Trend data={data} today={today} />
           <section className="card shortcuts">
             {[
-              ["pupil", "Добавить ученика"],
-              ["payment", "Записать оплату"],
+              ["pupil", "Add student"],
+              ["payment", "Record payment"],
             ].map(([type, title]) => (
               <button key={type} onClick={() => open({ type })}>
                 <Plus size={17} />
@@ -382,7 +382,7 @@ export function Dashboard(
             ))}
             <Link href="/teacher/constructor">
               <Plus size={17} />
-              Выдать задание
+              Assign work
             </Link>
           </section>
         </div>
@@ -430,10 +430,10 @@ export function People({ data, open }: Tools) {
   const waiting = (p: Studio["pupils"][number]) =>
     !!p.invite_until && Date.parse(p.invite_until) > now;
   const groups = [
-    ["active", "Активные"],
-    ["unlinked", "Без кабинета"],
-    ["debt", "С долгом"],
-    ["archive", "Архив"],
+    ["active", "Active"],
+    ["unlinked", "Unlinked"],
+    ["debt", "Unpaid"],
+    ["archive", "Archive"],
   ];
   const candidates = (key: string) =>
     data.pupils.filter((p) =>
@@ -462,7 +462,7 @@ export function People({ data, open }: Tools) {
     }))
     .sort((a, b) =>
       sort === "name"
-        ? a.p.name.localeCompare(b.p.name, "ru")
+        ? a.p.name.localeCompare(b.p.name, "en")
         : sort === "next"
           ? (a.next?.starts ?? "z").localeCompare(b.next?.starts ?? "z")
           : a.amount - b.amount,
@@ -470,24 +470,24 @@ export function People({ data, open }: Tools) {
   return (
     <section className="directory">
       <Heading
-        title="Ученики"
+        title="Students"
         action={
           <div className="actions">
             <button
               className="button export"
-              aria-label="Скачать CSV"
-              title="Скачать CSV"
+              aria-label="Download CSV"
+              title="Download CSV"
               onClick={() => exportPeople(data)}
             >
               <Download size={17} />
-              <span>Экспорт</span>
+              <span>Export</span>
             </button>
             <button
               className="button primary"
               onClick={() => open({ type: "pupil" })}
             >
               <Plus size={17} />
-              Добавить ученика
+              Add student
             </button>
           </div>
         }
@@ -508,40 +508,40 @@ export function People({ data, open }: Tools) {
         <div className="roster-search">
           <Search size={16} />
           <input
-            aria-label="Найти ученика"
+            aria-label="Find student"
             type="search"
-            placeholder="Имя, предмет или тег"
+            placeholder="Name, subject or tag"
             value={q}
             onChange={(e) => set(e.target.value)}
           />
         </div>
         <Select
-          aria-label="Порядок"
+          aria-label="Sort"
           value={sort}
           onChange={(e) => sortSet(e.target.value)}
         >
-          <option value="name">По имени</option>
-          <option value="debt">По долгу</option>
-          <option value="next">По занятию</option>
+          <option value="name">By name</option>
+          <option value="debt">By debt</option>
+          <option value="next">By lesson</option>
         </Select>
         <Select
-          aria-label="Вид"
+          aria-label="View"
           value={mode}
           onChange={(e) => modeSet(e.target.value)}
         >
-          <option value="list">Список</option>
-          <option value="cards">Карточки</option>
-          <option value="table">Таблица</option>
+          <option value="list">List</option>
+          <option value="cards">Cards</option>
+          <option value="table">Table</option>
         </Select>
       </div>
       {rows.length ? (
         <div className={"roster " + mode}>
           <div className="roster-head">
-            <span>Ученик</span>
-            <span>Ближайшее занятие</span>
-            {mode === "table" && <span>Тариф</span>}
-            <span>Баланс</span>
-            <span>Кабинет</span>
+            <span>Student</span>
+            <span>Next lesson</span>
+            {mode === "table" && <span>Plan</span>}
+            <span>Balance</span>
+            <span>Account</span>
           </div>
           {rows.map(({ p, amount, next }) => {
             const show = () => open({ type: "view", p }),
@@ -553,8 +553,8 @@ export function People({ data, open }: Tools) {
                   <span>
                     <b>{p.name}</b>
                     <small>
-                      {p.subject || "Без предмета"}
-                      {p.info.grade ? " · " + p.info.grade + " кл." : ""}
+                      {p.subject || "No subject"}
+                      {p.info.grade ? " · " + p.info.grade + " grade." : ""}
                     </small>
                   </span>
                 </button>
@@ -577,13 +577,13 @@ export function People({ data, open }: Tools) {
                   ) : (
                     <>
                       <Plus size={14} />
-                      Запланировать
+                      Schedule
                     </>
                   )}
                 </button>
                 {mode === "table" && (
                   <span className="roster-rate">
-                    {rub(p.rate)} / {p.duration} мин
+                    {rub(p.rate)} / {p.duration} min
                   </span>
                 )}
                 <button
@@ -605,20 +605,20 @@ export function People({ data, open }: Tools) {
                   {p.account ? (
                     <>
                       <UserRoundCheck size={16} />
-                      Подключён
+                      Linked
                     </>
                   ) : p.archived ? (
-                    "В архиве"
+                    "Archived"
                   ) : (
                     <>
                       <Link2 size={16} />
-                      {waiting(p) ? "Ссылка выдана" : "Пригласить"}
+                      {waiting(p) ? "Link issued" : "Invite"}
                     </>
                   )}
                 </button>
                 <button
                   className="icon-btn roster-open"
-                  aria-label={"Карточка · " + p.name}
+                  aria-label={"Record · " + p.name}
                   onClick={show}
                 >
                   <ChevronRight size={17} />
@@ -630,12 +630,12 @@ export function People({ data, open }: Tools) {
       ) : (
         <Empty>
           {data.pupils.length
-            ? "По запросу нет учеников"
-            : "Добавьте первого ученика и создайте личную ссылку в его карточке."}
+            ? "No students found"
+            : "Add your first student and create a personal link in their record."}
         </Empty>
       )}
       <details className="general">
-        <summary>Общая ссылка для новых учеников</summary>
+        <summary>General link for new students</summary>
         <InvitePanel />
       </details>
     </section>
@@ -661,7 +661,7 @@ export function Entries({ data, rows }: { data: Studio; rows: Entry[] }) {
       ))}
     </div>
   ) : (
-    <Empty>За этот период операций нет</Empty>
+    <Empty>No transactions in this period</Empty>
   );
 }
 export function Finance({ data, open, now }: Tools & { now: number }) {
@@ -692,52 +692,52 @@ export function Finance({ data, open, now }: Tools & { now: number }) {
     return t >= from && t <= to;
   });
   const metrics = [
-    ["Получено", a.received],
-    ["Заработано", a.earned],
-    ["Долг на конец периода", a.debt],
-    ["Аванс на конец периода", a.advance],
-    ["План занятий", a.forecast],
+    ["Received", a.received],
+    ["Earned", a.earned],
+    ["Closing debt", a.debt],
+    ["Closing credit", a.advance],
+    ["Scheduled", a.forecast],
     [
-      "Среднее за занятие",
+      "Average per lesson",
       a.done.length ? Math.round(a.earned / a.done.length) : 0,
     ],
-    ["За час", a.duration ? Math.round((a.earned * 60) / a.duration) : 0],
+    ["Per hour", a.duration ? Math.round((a.earned * 60) / a.duration) : 0],
   ] as const;
   return (
     <>
       <Heading
-        title="Финансы"
+        title="Finances"
         action={
           <button
             className="button primary"
             onClick={() => open({ type: "payment" })}
           >
             <Plus size={18} />
-            Записать оплату
+            Record payment
           </button>
         }
       />
       <div className="toolbar">
         <input
-          aria-label="С"
+          aria-label="From"
           type="date"
           value={from}
           max={to}
           onChange={(e) => start(e.target.value)}
         />
         <input
-          aria-label="По"
+          aria-label="To"
           type="date"
           value={to}
           min={from}
           onChange={(e) => end(e.target.value)}
         />
         <Select
-          aria-label="Ученик"
+          aria-label="Student"
           value={id}
           onChange={(e) => select(+e.target.value)}
         >
-          <option value={0}>Все ученики</option>
+          <option value={0}>All students</option>
           {data.pupils.map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}
@@ -746,11 +746,11 @@ export function Finance({ data, open, now }: Tools & { now: number }) {
         </Select>
         <button className="button" onClick={() => exportMoney(data, rows)}>
           <Download size={16} />
-          Отчёт CSV
+          Report CSV
         </button>
       </div>
       {!from || !to || from > to ? (
-        <p role="alert">Укажите период</p>
+        <p role="alert">Select a period</p>
       ) : (
         <>
           <div className="stats">
@@ -763,12 +763,12 @@ export function Finance({ data, open, now }: Tools & { now: number }) {
           </div>
           <div className="dash-grid">
             <section className="card">
-              <h2>Операции</h2>
+              <h2>Transactions</h2>
               <Entries data={data} rows={rows} />
             </section>
             <div className="stack">
               <section className="card stack">
-                <h2>Баланс сейчас</h2>
+                <h2>Current balance</h2>
                 {filtered.pupils.map((p) => (
                   <button
                     key={p.id}
@@ -781,7 +781,7 @@ export function Finance({ data, open, now }: Tools & { now: number }) {
                 ))}
               </section>
               <section className="card stack">
-                <h2>Начислено по предметам</h2>
+                <h2>Earnings by subject</h2>
                 {Array.from(new Set(a.done.map((l) => l.subject))).map((v) => (
                   <p className="row" key={v}>
                     {v}
@@ -794,13 +794,13 @@ export function Finance({ data, open, now }: Tools & { now: number }) {
                     </b>
                   </p>
                 ))}
-                {!a.done.length && "Нет проведённых занятий"}
+                {!a.done.length && "No completed lessons"}
               </section>
               <details className="card">
-                <summary>Как считаем</summary>Получено — оплаты за вычетом
-                возвратов по дате операции. Заработано — стоимость проведённых
-                занятий по дате урока. План — стоимость открытых занятий. Долг и
-                аванс считаются отдельно по каждому ученику по журналу операций.
+                <summary>How totals work</summary>Received includes payments minus
+                refunds by transaction date. Earnings use completed
+                lessons by lesson date. Scheduled totals cover open lessons. Debt and
+                credit are calculated separately for each student.
               </details>
             </div>
           </div>

@@ -40,25 +40,25 @@ import { LearningPage } from "./learning";
 
 const navigation = {
   teacher: [
-    ["overview", "Главная", LayoutGrid],
-    ["schedule", "Расписание", CalendarDays],
-    ["students", "Ученики", UsersRound],
-    ["lessons", "Занятия", Clock3],
-    ["homework", "Домашние задания", ClipboardList],
-    ["constructor", "Конструктор", Workflow],
-    ["tasks", "Банк заданий", BookOpen],
-    ["finance", "Финансы", Wallet],
-    ["analytics", "Аналитика", ChartNoAxesColumn],
-    ["settings", "Настройки", Settings],
+    ["overview", "Home", LayoutGrid],
+    ["schedule", "Schedule", CalendarDays],
+    ["students", "Students", UsersRound],
+    ["lessons", "Lessons", Clock3],
+    ["homework", "Homework", ClipboardList],
+    ["constructor", "Builder", Workflow],
+    ["tasks", "Task bank", BookOpen],
+    ["finance", "Finances", Wallet],
+    ["analytics", "Analytics", ChartNoAxesColumn],
+    ["settings", "Settings", Settings],
   ],
   student: [
-    ["overview", "Мой обзор", LayoutGrid],
-    ["assignments", "Мои работы", ClipboardList],
-    ["progress", "Мой прогресс", Activity],
+    ["overview", "My overview", LayoutGrid],
+    ["assignments", "My assignments", ClipboardList],
+    ["progress", "My progress", Activity],
   ],
   admin: [
-    ["overview", "Активность", ChartNoAxesColumn],
-    ["users", "Пользователи", UsersRound],
+    ["overview", "Activity", ChartNoAxesColumn],
+    ["users", "Users", UsersRound],
   ],
 } as const;
 
@@ -115,7 +115,7 @@ export function useAction() {
       await action();
     } catch (error) {
       setError(
-        error instanceof Error ? error.message : "Действие не выполнено",
+        error instanceof Error ? error.message : "Action failed",
       );
     } finally {
       lock.current = false;
@@ -135,7 +135,7 @@ export function ErrorLine({ message }: { message?: string }) {
 export function Loading() {
   return (
     <p className="notice skeleton" role="status">
-      Загрузка…
+      Loading…
     </p>
   );
 }
@@ -191,7 +191,7 @@ export function Metrics({ items }: { items: [string, string | number][] }) {
 }
 function Brand() {
   return (
-    <Link href="/" className="brand" aria-label="EduVix — главная">
+    <Link href="/" className="brand" aria-label="EduVix — home">
       <img src="/icon.svg" width="36" height="36" alt="" />
       <span>
         <strong>EduVix</strong>
@@ -245,14 +245,14 @@ export function Login({
         <Brand />
         <div>
           <h1>
-            Время для
+            Time for
             <br />
-            учеников<span>.</span>
+            students<span>.</span>
           </h1>
-          <p>Расписание, проверка работ и учёт оплат в одном кабинете.</p>
+          <p>Manage lessons, grading and payments together.</p>
         </div>
         <Link href="/faq" className="issue">
-          Помощь ↗
+          Help ↗
         </Link>
       </div>
       <div className="login-body">
@@ -267,29 +267,29 @@ export function Login({
         ) : (
           <form className="form" onSubmit={submit}>
             <div>
-              <div className="eyebrow">Личный кабинет</div>
-              <h2>{register ? "Создать аккаунт" : "Войти в EduVix"}</h2>
+              <div className="eyebrow">Dashboard</div>
+              <h2>{register ? "Create account" : "Sign in to EduVix"}</h2>
             </div>
             {register && (
               <>
                 <label>
-                  Имя
+                  Name
                   <input name="name" required maxLength={80} />
                 </label>
                 <label>
-                  Роль
+                  Role
                   <Select
                     name="role"
                     defaultValue={next ? "student" : "teacher"}
                   >
-                    <option value="student">Ученик</option>
-                    {!next && <option value="teacher">Преподаватель</option>}
+                    <option value="student">Student</option>
+                    {!next && <option value="teacher">Teacher</option>}
                   </Select>
                 </label>
               </>
             )}
             <label>
-              Электронная почта
+              Email
               <input
                 name="email"
                 type="email"
@@ -298,7 +298,7 @@ export function Login({
               />
             </label>
             <label>
-              Пароль
+              Password
               <input
                 name="password"
                 type="password"
@@ -309,7 +309,7 @@ export function Login({
             </label>
             <ErrorLine message={action.error} />
             <button className="button primary" disabled={action.busy}>
-              {register ? "Зарегистрироваться" : "Войти"}{" "}
+              {register ? "Register" : "Sign in"}{" "}
               <ArrowRight size={18} aria-hidden />
             </button>
             <button
@@ -320,7 +320,7 @@ export function Login({
                 setRegister(!register);
               }}
             >
-              {register ? "Уже есть аккаунт" : "Создать аккаунт"}
+              {register ? "Already registered" : "Create account"}
             </button>
             {!register && (
               <button
@@ -328,7 +328,7 @@ export function Login({
                 className="bare"
                 onClick={() => change("forgot")}
               >
-                Забыли пароль?
+                Forgot password?
               </button>
             )}
           </form>
@@ -398,7 +398,7 @@ export function Workspace({
       <main className="gate">
         <ErrorLine message={session.error} />
         <Link className="button" href="/login">
-          Ко входу
+          Back to sign in
         </Link>
       </main>
     );
@@ -419,15 +419,15 @@ export function Workspace({
             onNavigate?.();
             show(true);
           }}
-          title="Поиск"
+          title="Search"
         >
           <Search size={18} />
-          <span>Поиск</span>
+          <span>Search</span>
           <kbd>Ctrl K</kbd>
         </button>
       )}
 
-      <nav aria-label="Основная навигация">
+      <nav aria-label="Main navigation">
         {navigation[role].map(([slug, label, Icon]) => (
           <Link
             key={slug}
@@ -445,9 +445,9 @@ export function Workspace({
       <div className="side-foot">
         {role === "teacher" && (
           <>
-            <Link href="/faq" title="Помощь">
+            <Link href="/faq" title="Help">
               <HelpCircle size={18} />
-              <span>Помощь</span>
+              <span>Help</span>
             </Link>
             <TrialLink />
           </>
@@ -455,7 +455,7 @@ export function Workspace({
         <Link
           className="identity"
           href={"/" + role + "/profile"}
-          aria-label={"Профиль: " + user.name + ", " + labels[role]}
+          aria-label={"Profile: " + user.name + ", " + labels[role]}
           aria-current={section === "profile" ? "page" : undefined}
           onClick={onNavigate}
         >
@@ -468,7 +468,7 @@ export function Workspace({
         <button
           type="button"
           className="side-link"
-          title="Выйти"
+          title="Sign out"
           disabled={logout.busy}
           onClick={() =>
             void logout.run(async () => {
@@ -478,7 +478,7 @@ export function Workspace({
           }
         >
           <LogOut size={19} aria-hidden />
-          <span>Выйти</span>
+          <span>Sign out</span>
         </button>
         <ErrorLine message={logout.error} />
       </div>
@@ -491,7 +491,7 @@ export function Workspace({
         <button
           className="menu-toggle"
           type="button"
-          aria-label="Меню"
+          aria-label="Menu"
           aria-expanded={open}
           onClick={() => setOpen(true)}
         >
@@ -500,7 +500,7 @@ export function Workspace({
         <button
           className="collapse-toggle"
           type="button"
-          aria-label={collapsed ? "Развернуть меню" : "Свернуть меню"}
+          aria-label={collapsed ? "Expand menu" : "Collapse menu"}
           aria-expanded={!collapsed}
           onClick={() => setCollapsed(!collapsed)}
         >
@@ -509,7 +509,7 @@ export function Workspace({
         <dialog
           ref={drawer}
           className="drawer"
-          aria-label="Меню"
+          aria-label="Menu"
           onClose={() => setOpen(false)}
           onClick={(event) => {
             if (event.target === event.currentTarget) setOpen(false);
@@ -519,7 +519,7 @@ export function Workspace({
             <button
               className="drawer-close"
               type="button"
-              aria-label="Закрыть меню"
+              aria-label="Close menu"
               onClick={() => setOpen(false)}
             >
               <X size={21} aria-hidden />
@@ -549,35 +549,35 @@ export function Workspace({
         </main>
         {role === "teacher" && (
           <>
-            <nav className="bottom-nav" aria-label="Быстрые действия">
+            <nav className="bottom-nav" aria-label="Quick actions">
               <Link
                 href="/teacher"
                 aria-current={section === "overview" ? "page" : undefined}
               >
                 <LayoutGrid />
-                Главная
+                Home
               </Link>
               <Link
                 href="/teacher/schedule"
                 aria-current={section === "schedule" ? "page" : undefined}
               >
                 <CalendarDays />
-                Расписание
+                Schedule
               </Link>
               <button onClick={() => show(true)}>
                 <Plus />
-                Создать
+                Create
               </button>
               <Link
                 href="/teacher/students"
                 aria-current={section === "students" ? "page" : undefined}
               >
                 <UsersRound />
-                Ученики
+                Students
               </Link>
               <button onClick={() => setOpen(true)}>
                 <Menu />
-                Ещё
+                More
               </button>
             </nav>
             {palette && (
@@ -599,7 +599,7 @@ function Profile() {
   const [success, setSuccess] = useState(false);
   return (
     <>
-      <Heading tag="Настройки" title="Личный кабинет" />
+      <Heading tag="Settings" title="Dashboard" />
       <form
         className="card form narrow"
         onSubmit={(event) => {
@@ -615,34 +615,34 @@ function Profile() {
         }}
       >
         <label>
-          Имя
+          Name
           <input name="name" defaultValue={user.name} maxLength={80} required />
         </label>
         <label>
-          Электронная почта
+          Email
           <input value={user.email} readOnly />
         </label>
         {user.verified ? (
-          <p className="good">Почта подтверждена</p>
+          <p className="good">Email verified</p>
         ) : (
           <Verify />
         )}
         <label>
-          Тема
+          Topic
           <Select name="theme" defaultValue={user.theme}>
-            <option value="system">Системная</option>
-            <option value="light">Светлая</option>
-            <option value="dark">Тёмная</option>
+            <option value="system">System</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
           </Select>
         </label>
         <ErrorLine message={action.error} />
         {success && (
           <p className="notice" role="status">
-            Настройки сохранены
+            Settings saved
           </p>
         )}
         <button className="button primary" disabled={action.busy}>
-          Сохранить
+          Save
         </button>
       </form>
     </>
@@ -654,24 +654,24 @@ export function Hero({ student, href }: { student: boolean; href: string }) {
     <section className="hero">
       <div>
         <div className="eyebrow">
-          {student ? "Личный маршрут" : "Работа с группой"}
+          {student ? "Learning path" : "Group work"}
         </div>
-        <h2>{student ? "Шаг за шагом к ЕГЭ" : "Соберите следующую работу"}</h2>
+        <h2>{student ? "Exam preparation" : "Build your next assignment"}</h2>
         <p>
           {student
-            ? "Открывайте назначения и отслеживайте результат после проверки."
-            : "Выберите задания из банка, назначьте ученику и посмотрите результат после сдачи."}
+            ? "Open assignments and track your grades."
+            : "Select tasks, assign them to a student and review their submission."}
         </p>
         <Link href={href} className="button hero-button">
-          {student ? "К моим работам" : "Открыть конструктор"}
+          {student ? "My assignments" : "Open builder"}
           <ChevronRight size={17} aria-hidden />
         </Link>
       </div>
       <div className="hero-art" aria-hidden>
-        <span className="hero-index">ВЕКТОР / {student ? "02" : "01"}</span>
+        <span className="hero-index">EDUVIX / {student ? "02" : "01"}</span>
         <strong>{student ? "Δ" : "∑"}</strong>
         <span className="hero-coordinate">
-          {student ? "ПРОГРЕСС" : "ВАРИАНТЫ"} ↗
+          {student ? "PROGRESS" : "PAPERS"} ↗
         </span>
       </div>
     </section>

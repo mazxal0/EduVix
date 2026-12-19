@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { local } from "../app/studio-model";
-test("личная ссылка из карточки сохраняет историю, заметки и баланс", async ({
+test("personal link retains history, notes and balance", async ({
   page,
   browser,
   baseURL,
@@ -12,7 +12,7 @@ test("личная ссылка из карточки сохраняет ист�
   const password = "secret-qa-example";
   const email = () => crypto.randomUUID() + "@example.test";
   const teacher = await page.request.post("/api/register", {
-    data: { name: "Александр", email: email(), password, role: "teacher" },
+    data: { name: "Alexander", email: email(), password, role: "teacher" },
   });
   expect(teacher.ok()).toBe(true);
   let revision = 0;
@@ -25,11 +25,11 @@ test("личная ссылка из карточки сохраняет ист�
   };
   const { id } = await send({
     action: "pupil",
-    name: "Мария Соколова",
+    name: "Maria Sokolova",
     duration: 60,
     rate: 120000,
-    subject: "Геометрия",
-    info: { notes: "Персональные заметки", grade: "11" },
+    subject: "Geometry",
+    info: { notes: "Personal notes", grade: "11" },
   });
   const { ids } = await send({
     action: "lesson",
@@ -37,7 +37,7 @@ test("личная ссылка из карточки сохраняет ист�
     starts: local(Date.now(), "Europe/Moscow").slice(0, 10) + "T10:00",
     repeat: 2,
     duration: 60,
-    subject: "Геометрия",
+    subject: "Geometry",
     price: 120000,
   });
   await send({ action: "finish", id: ids[0] });
@@ -49,10 +49,10 @@ test("личная ссылка из карточки сохраняет ист�
     kind: "payment",
   });
   await page.goto("/teacher/students");
-  await page.getByText("Пригласить", { exact: true }).click();
-  const sheet = page.getByRole("dialog", { name: "Карточка ученика" });
-  await sheet.getByText("Создать ссылку", { exact: true }).click();
-  const field = sheet.getByLabel("Личная ссылка ученика");
+  await page.getByText("Invite", { exact: true }).click();
+  const sheet = page.getByRole("dialog", { name: "Student record" });
+  await sheet.getByText("Create link", { exact: true }).click();
+  const field = sheet.getByLabel("Personal student link");
   await expect(field).toBeVisible();
   const url = await field.inputValue();
   await page.setViewportSize({ width: 375, height: 844 });
@@ -65,28 +65,28 @@ test("личная ссылка из карточки сохраняет ист�
     .poll(() => sheet.evaluate((el) => el.scrollWidth - el.clientWidth))
     .toBeLessThanOrEqual(1);
   await page.setViewportSize({ width: 1280, height: 890 });
-  await expect(sheet.getByText("Долг 1 000 ₽")).toBeVisible();
+  await expect(sheet.getByText("Due 1,000 ₽")).toBeVisible();
   await student.goto(url);
-  await expect(student.getByText("Личное приглашение")).toBeVisible();
-  await expect(student.getByText("Мария Соколова")).toHaveCount(0);
-  await student.getByText("Зарегистрироваться").click();
-  await student.getByLabel("Имя").fill("Маша");
-  await student.getByLabel("Электронная почта").fill(email());
-  await student.getByLabel("Пароль").fill(password);
-  await student.getByRole("button", { name: "Зарегистрироваться" }).click();
+  await expect(student.getByText("Personal invitation")).toBeVisible();
+  await expect(student.getByText("Maria Sokolova")).toHaveCount(0);
+  await student.getByRole("link", { name: "Register", exact: true }).click();
+  await student.getByLabel("Name").fill("Masha");
+  await student.getByLabel("Email").fill(email());
+  await student.getByLabel("Password").fill(password);
+  await student.getByRole("button", { name: "Register", exact: true }).click();
   await expect(
-    student.getByText("Вы прикреплены к преподавателю."),
+    student.getByText("You are connected to your teacher."),
   ).toBeVisible();
   await page.bringToFront();
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
-  await expect(sheet.getByText("Кабинет подключён · Маша")).toBeVisible();
+  await expect(sheet.getByText("Account linked · Masha")).toBeVisible();
   const data = await (await page.request.get("/api/teacher/studio")).json();
   expect(data.pupils).toHaveLength(1);
   expect(data.pupils[0]).toMatchObject({
     id,
-    name: "Мария Соколова",
-    info: { notes: "Персональные заметки" },
-    account_name: "Маша",
+    name: "Maria Sokolova",
+    info: { notes: "Personal notes" },
+    account_name: "Masha",
   });
   expect(data.ledger).toHaveLength(2);
   expect(data.lessons).toHaveLength(2);
@@ -99,56 +99,56 @@ test("личная ссылка из карточки сохраняет ист�
   });
   await student.close();
 });
-test("списки с поиском, клавиатурой, Escape внутри формы, выбор мышью", async ({
+test("search and keyboard selection, Escape inside dialog and mouse selection", async ({
   page,
 }) => {
   await page.request.post("/api/register", {
     data: {
       role: "teacher",
-      name: "Ирина",
+      name: "Irina",
       email: crypto.randomUUID() + "@example.test",
       password: "example-pass-123",
     },
   });
-  for (const [revision, name] of ["Алёна", "Оксана", "Никита"].entries()) {
+  for (const [revision, name] of ["Alena", "Oksana", "Nikita"].entries()) {
     await page.request.post("/api/teacher/studio", {
       data: {
         revision,
         key: crypto.randomUUID(),
         action: "pupil",
         name,
-        subject: "Биология",
+        subject: "Biology",
         rate: 120000,
         duration: 60,
       },
     });
   }
   await page.goto("/teacher/students");
-  await page.getByLabel("Порядок").click();
+  await page.getByLabel("Sort").click();
   await expect(page.getByRole("listbox")).toBeVisible();
-  await page.locator(".options-popup").getByText("По долгу").click();
-  await expect(page.getByLabel("Порядок")).toHaveValue("debt");
-  await page.getByLabel("Вид").focus();
+  await page.locator(".options-popup").getByText("By debt").click();
+  await expect(page.getByLabel("Sort")).toHaveValue("debt");
+  await page.getByLabel("View").focus();
   await page.keyboard.press("Enter");
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
   await expect(page.locator(".roster.cards")).toBeVisible();
   await page.goto("/teacher/schedule?new=lesson");
-  const el = page.getByRole("dialog").getByRole("combobox", { name: "Ученик" });
+  const el = page.getByRole("dialog").getByRole("combobox", { name: "Student" });
   await el.click();
-  const search = page.getByLabel("Поиск по списку");
-  await search.fill("Пример");
-  await expect(page.getByText("Ничего не найдено")).toBeVisible();
+  const search = page.getByLabel("Search options");
+  await search.fill("Example");
+  await expect(page.getByText("No results")).toBeVisible();
   await search.press("Escape");
   await expect(page.locator("dialog[open]")).toBeVisible();
   await expect(el).toBeFocused();
   await el.click();
-  await search.fill("ник");
+  await search.fill("nik");
   await search.press("Enter");
-  await expect(page.getByLabel("Стоимость")).toHaveValue("1200");
+  await expect(page.getByLabel("Price")).toHaveValue("1200");
   await expect(
-    page.getByRole("dialog").getByLabel("Предмет", { exact: true }),
-  ).toHaveValue("Биология");
+    page.getByRole("dialog").getByLabel("Subject", { exact: true }),
+  ).toHaveValue("Biology");
   await page.setViewportSize({ width: 390, height: 844 });
   await el.click();
   await expect(search).toBeVisible();
@@ -158,13 +158,13 @@ test("списки с поиском, клавиатурой, Escape внутр�
   });
   await page
     .locator(".options-popup")
-    .getByText("Оксана", { exact: true })
+    .getByText("Oksana", { exact: true })
     .click();
-  await expect(el.locator("option:checked")).toHaveText("Оксана");
+  await expect(el.locator("option:checked")).toHaveText("Oksana");
   await expect(page.getByRole("listbox")).toHaveCount(0);
 });
 
-test("для уже зарегистрированного ученика вход по ссылке продолжает привязку", async ({
+test("existing student joins after sign-in", async ({
   page,
   browser,
   baseURL,
@@ -174,7 +174,7 @@ test("для уже зарегистрированного ученика вхо
   const email = crypto.randomUUID() + "@example.test";
   const teacher = await page.request.post("/api/register", {
     data: {
-      name: "Александр",
+      name: "Alexander",
       email: "teacher-" + email,
       password,
       role: "teacher",
@@ -183,7 +183,7 @@ test("для уже зарегистрированного ученика вхо
   expect(teacher.ok()).toBe(true);
   const u = await (
     await student.request.post("/api/register", {
-      data: { name: "Ученик", email, password, role: "student" },
+      data: { name: "Student", email, password, role: "student" },
     })
   ).json();
   await student.request.post("/api/logout", { data: {} });
@@ -191,8 +191,8 @@ test("для уже зарегистрированного ученика вхо
     await page.request.post("/api/teacher/studio", {
       data: {
         action: "pupil",
-        name: "Уже создан",
-        subject: "Физика",
+        name: "Already created",
+        subject: "Physics",
         rate: 140000,
         duration: 60,
         revision: 0,
@@ -206,14 +206,14 @@ test("для уже зарегистрированного ученика вхо
     })
   ).json();
   await student.goto("/join/" + token);
-  await student.getByText("Уже есть аккаунт").click();
-  await student.getByLabel("Электронная почта").fill(email);
-  await student.getByLabel("Пароль").fill(password);
-  await student.getByRole("button", { name: "Войти", exact: true }).click();
-  await expect(student.getByText("Кабинет подключён")).toBeVisible();
+  await student.getByText("Already registered").click();
+  await student.getByLabel("Email").fill(email);
+  await student.getByLabel("Password").fill(password);
+  await student.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(student.getByText("Account linked")).toBeVisible();
   await student.reload();
   await expect(
-    student.getByText("Вы прикреплены к преподавателю."),
+    student.getByText("You are connected to your teacher."),
   ).toBeVisible();
   const snapshot = await (await page.request.get("/api/teacher/studio")).json();
   expect(snapshot.pupils).toMatchObject([{ id: p.id, account: u.id }]);

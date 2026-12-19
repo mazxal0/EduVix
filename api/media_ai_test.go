@@ -31,11 +31,11 @@ func TestDeepSeekDraft(t *testing.T) {
 		if err := json.NewDecoder(r.Body).Decode(&request); err != nil || request.Model != "deepseek-flash" || request.ResponseFormat["type"] != "json_object" {
 			t.Errorf("wrong request format: %+v, %v", request, err)
 		}
-		return &http.Response{StatusCode: 200, Header: make(http.Header), Body: io.NopCloser(strings.NewReader("{\"choices\":[{\"finish_reason\":\"stop\",\"message\":{\"content\":\"{\\\"title\\\":\\\"Степень\\\",\\\"prompt\\\":\\\"Найдите $2^2$.\\\",\\\"answer\\\":\\\"4\\\",\\\"solution\\\":\\\"$2^2=4$\\\",\\\"id\\\":99,\\\"media\\\":[\\\"unsafe\\\"]}\"}}]}"))}, nil
+		return &http.Response{StatusCode: 200, Header: make(http.Header), Body: io.NopCloser(strings.NewReader("{\"choices\":[{\"finish_reason\":\"stop\",\"message\":{\"content\":\"{\\\"title\\\":\\\"Power\\\",\\\"prompt\\\":\\\"Find $2^2$.\\\",\\\"answer\\\":\\\"4\\\",\\\"solution\\\":\\\"$2^2=4$\\\",\\\"id\\\":99,\\\"media\\\":[\\\"unsafe\\\"]}\"}}]}"))}, nil
 	})
 	app := fiber.New()
 	app.Post("/", server{}.generateTask)
-	request := httptest.NewRequest(http.MethodPost, "/", strings.NewReader("{\"subject\":\"math\",\"number\":7,\"format\":\"short\",\"topic\":\"степени\"}"))
+	request := httptest.NewRequest(http.MethodPost, "/", strings.NewReader("{\"subject\":\"math\",\"number\":7,\"format\":\"short\",\"topic\":\"powers\"}"))
 	response, err := app.Test(request)
 	if err != nil {
 		t.Fatal(err)

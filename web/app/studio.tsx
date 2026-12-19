@@ -30,12 +30,12 @@ export function TrialLink() {
   if (!data) return null;
   const s = data.settings;
   return (
-    <Link className="trial" href="/teacher/settings" title="Подписка">
+    <Link className="trial" href="/teacher/settings" title="Subscription">
       <Clock3 size={17} />
       <span>
-        {!data.active ? "Доступ истёк" : (s.plan ?? "Пробный период")}
+        {!data.active ? "Access expired" : (s.plan ?? "Trial")}
         <small>
-          до{" "}
+          until{" "}
           {local(s.paid_until || s.trial_end, s.zone)
             .slice(0, 10)
             .split("-")
@@ -79,7 +79,7 @@ function Modal({
       <div className="sheet-body">
         <div className="row">
           <h2>{title}</h2>
-          <button className="icon-btn" aria-label="Закрыть" onClick={close}>
+          <button className="icon-btn" aria-label="Close" onClick={close}>
             <X size={20} />
           </button>
         </div>
@@ -98,22 +98,22 @@ export function Palette({
   const { data } = useData<Studio>(endpoint);
   const [q, set] = useState("");
   const links = [
-    ["students?new=pupil", "Добавить ученика"],
-    ["schedule?new=lesson", "Создать занятие"],
-    ["finance?new=payment", "Зарегистрировать оплату"],
-    ["constructor", "Создать домашнее задание"],
+    ["students?new=pupil", "Add student"],
+    ["schedule?new=lesson", "Create lesson"],
+    ["finance?new=payment", "Log payment"],
+    ["constructor", "Create homework"],
     ...pages,
     ...(data?.pupils.map((p) => ["students?pupil=" + p.id, p.name]) ?? []),
   ].filter(([, label]) => label.toLowerCase().includes(q.trim().toLowerCase()));
   return (
-    <Modal title="Быстрые действия" close={close} center>
+    <Modal title="Quick actions" close={close} center>
       <div className="form">
         <label>
           <input
             autoFocus
-            aria-label="Быстрый поиск"
+            aria-label="Quick search"
             value={q}
-            placeholder="Ученик, команда или раздел"
+            placeholder="Student, action or section"
             onChange={(e) => set(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter")
@@ -130,19 +130,19 @@ export function Palette({
               {label}
             </Link>
           ))}
-          {!links.length && "Ничего не найдено"}
+          {!links.length && "No results"}
         </nav>
       </div>
     </Modal>
   );
 }
 const titles: Record<string, string> = {
-  pupil: "Добавить ученика",
-  lesson: "Добавить занятие",
-  payment: "Новая операция",
-  finish: "Завершить занятие",
-  onboard: "Настроим рабочее место",
-  view: "Карточка ученика",
+  pupil: "Add student",
+  lesson: "Add lesson",
+  payment: "New transaction",
+  finish: "Finish lesson",
+  onboard: "Set up your workspace",
+  view: "Student record",
 };
 export function StudioPage({ section }: { section: string }) {
   const [version, refresh] = useState(0);
@@ -208,7 +208,7 @@ export function StudioPage({ section }: { section: string }) {
       <>
         <ErrorLine message={state.error} />
         <button className="button" onClick={() => refresh((v) => v + 1)}>
-          Повторить
+          Retry
         </button>
       </>
     ) : (
@@ -236,10 +236,10 @@ export function StudioPage({ section }: { section: string }) {
       refresh((v) => v + 1);
       notify(
         body.action === "finish"
-          ? "Занятие проведено"
+          ? "Lesson completed"
           : body.action === "payment"
-            ? "Операция записана"
-            : "Сохранено",
+            ? "Transaction recorded"
+            : "Saved",
       );
       set(
         next
@@ -264,13 +264,13 @@ export function StudioPage({ section }: { section: string }) {
     <div className="studio">
       {offline && (
         <p role="alert" className="notice">
-          Нет подключения. Проверьте сеть перед сохранением.
+          Offline. Check your connection before saving.
         </p>
       )}
       {!data.active && (
         <p className="notice">
-          Доступ истёк. Данные можно посмотреть и{" "}
-          <Link href="/teacher/settings">выгрузить</Link>.
+          Access expired. You can still view and{" "}
+          <Link href="/teacher/settings">export</Link>.
         </p>
       )}
       <ErrorLine
@@ -288,11 +288,11 @@ export function StudioPage({ section }: { section: string }) {
       {section === "homework" && (
         <>
           <Heading
-            title="Домашние задания"
+            title="Homework"
             action={
               <Link className="button primary" href="/teacher/constructor">
                 <Plus size={18} />
-                Создать работу
+                Create assignment
               </Link>
             }
           />
@@ -311,27 +311,27 @@ export function StudioPage({ section }: { section: string }) {
       )}
       {section === "settings" && (
         <>
-          <Heading title="Настройки" />
+          <Heading title="Settings" />
           <div className="dash-grid">
             <section className="card">
               <SettingsForm {...tools} />
             </section>
             <div className="stack">
               <section className="card stack">
-                <h2>{s.plan || "Пробный период"}</h2>
+                <h2>{s.plan || "Trial"}</h2>
                 <p>
-                  До{" "}
+                  Until{" "}
                   {local(s.paid_until || s.trial_end, s.zone).replace("T", " ")}{" "}
                   · {s.zone}
                 </p>
-                <Link href="/#plans">Посмотреть тарифы</Link>
+                <Link href="/#plans">View plans</Link>
                 <p className="muted">
-                  Продление вручную через администратора. Автосписаний нет.
+                  Contact an administrator to renew. No automatic charges.
                 </p>
               </section>
               <section className="card stack">
-                <h2>Профиль и данные</h2>
-                <Link href="/teacher/profile">Имя и тема оформления</Link>
+                <h2>Profile and data</h2>
+                <Link href="/teacher/profile">Name and theme</Link>
                 <button
                   className="button"
                   onClick={() =>
@@ -342,7 +342,7 @@ export function StudioPage({ section }: { section: string }) {
                     )
                   }
                 >
-                  Выгрузить журнал JSON
+                  Export journal JSON
                 </button>
               </section>
             </div>
@@ -354,9 +354,9 @@ export function StudioPage({ section }: { section: string }) {
           key={panel.type + (panel.l?.id ?? "")}
           title={
             panel.type === "pupil" && panel.p
-              ? "Изменить ученика"
+              ? "Edit student"
               : panel.type === "lesson" && panel.l
-                ? "Занятие"
+                ? "Lesson"
                 : titles[panel.type]
           }
           close={() => {

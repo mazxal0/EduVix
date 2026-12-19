@@ -3,7 +3,7 @@ import type { Studio } from "../app/studio-model";
 const password = "private-teacher-test";
 const account = (role = "student") => ({
   role,
-  name: role === "teacher" ? "Анна Иванова" : "Маша",
+  name: role === "teacher" ? "Anna Ivanova" : "Masha",
   password,
   email: crypto.randomUUID() + "@example.test",
 });
@@ -28,14 +28,14 @@ async function command(r: APIRequestContext, data: object) {
 }
 const record = {
   action: "pupil",
-  name: "Мария Петрова",
-  subject: "Физика",
+  name: "Maria Petrova",
+  subject: "Physics",
   duration: 60,
   rate: 150000,
-  info: { notes: "Только для учителя" },
+  info: { notes: "Teacher only" },
 };
 const endpoint = (id: number) => "teacher/pupils/" + id + "/invite";
-test("личная ссылка — одновременная регистрация, права, отзыв, архив и попытка связать второй раз", async ({
+test("personal link concurrency, permissions, revocation, archiving and conflicts", async ({
   request,
   playwright,
   baseURL,
@@ -64,7 +64,7 @@ test("личная ссылка — одновременная регистра�
     await post(a, "register", { ...account(), invite: archive.token }, 410);
     const { token } = await issue();
     const detail = await (await a.get("/api/join/" + token)).json();
-    expect(detail).toEqual({ teacher: "Анна Иванова", personal: true });
+    expect(detail).toEqual({ teacher: "Anna Ivanova", personal: true });
     expect(JSON.stringify(await snapshot(request))).not.toContain(token);
     const users = [account(), account()];
     const contexts = [a, b];

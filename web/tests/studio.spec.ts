@@ -11,73 +11,73 @@ async function state(page: Page): Promise<Studio> {
 }
 async function register(page: Page) {
   const r = await page.request.post("/api/register", {
-    data: { email: email(), name: "Анна Смирнова", password, role: "teacher" },
+    data: { email: email(), name: "Anna Smirnova", password, role: "teacher" },
   });
   expect(r.status(), await r.text()).toBe(201);
   return (await r.json()).id;
 }
-test("копейки без дробной арифметики", () => {
+test("integer kopeck arithmetic", () => {
   expect(cents("123,45")).toBe(12345);
   expect(cents("0.01")).toBe(1);
   expect(() => cents("0.001")).toThrow();
 });
-test("регистрация, серия, перенос, проведение, частичная оплата, аванс, долг", async ({
+test("registration, series, rescheduling, payment, credit and debt", async ({
   page,
 }) => {
   await page.goto("/login?register=1");
-  await page.getByLabel("Имя").fill("Анна Смирнова");
-  await page.getByLabel("Электронная почта").fill(email());
-  await page.getByLabel("Пароль").fill(password);
-  await page.getByRole("button", { name: "Зарегистрироваться" }).click();
+  await page.getByLabel("Name").fill("Anna Smirnova");
+  await page.getByLabel("Email").fill(email());
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Register", exact: true }).click();
   const sheet = page.locator("dialog[open]");
   const click = async (name: string) =>
     sheet.getByRole("button", { name, exact: true }).click();
-  await sheet.getByLabel("Предметы").fill("Математика");
-  await sheet.getByLabel("Тариф за занятие").fill("1500");
-  await click("Продолжить к ученику");
-  await sheet.getByLabel("Имя и фамилия").fill("Кира Орлова");
-  await click("Сохранить ученика");
-  await click("Добавить занятие");
-  await expect(sheet.getByLabel("Стоимость")).toHaveValue("1500");
-  await sheet.getByLabel("Дата и время").fill(day() + "T13:00");
-  await sheet.getByLabel("Повторять").selectOption("4");
-  await click("Сохранить занятие");
+  await sheet.getByLabel("Subjects").fill("Mathematics");
+  await sheet.getByLabel("Rate per lesson").fill("1500");
+  await click("Continue to student");
+  await sheet.getByLabel("Full name").fill("Kira Orlova");
+  await click("Save student");
+  await click("Add lesson");
+  await expect(sheet.getByLabel("Price")).toHaveValue("1500");
+  await sheet.getByLabel("Date and time").fill(day() + "T13:00");
+  await sheet.getByLabel("Repeat").selectOption("4");
+  await click("Save lesson");
   await expect(sheet).toHaveCount(0);
   await page.goto("/teacher/lessons");
   await expect(page.locator(".lesson-core")).toHaveCount(4);
   await page.locator(".lesson-core").first().click();
-  await sheet.getByLabel("Дата и время").fill(day() + "T12:00");
-  await click("Сохранить занятие");
+  await sheet.getByLabel("Date and time").fill(day() + "T12:00");
+  await click("Save lesson");
   await expect(sheet).toHaveCount(0);
   await expect(page.locator(".lesson-core").first()).toContainText("12:00");
   await expect(page.locator(".lesson-core").nth(1)).toContainText("13:00");
   const finish = async (i: number) => {
     await page.locator(".lesson-core").nth(i).click();
-    await click("Завершить занятие");
-    await click("Провести занятие");
+    await click("Finish lesson");
+    await click("Complete lesson");
     await expect(sheet).toHaveCount(0);
   };
   await finish(0);
   await page.goto("/teacher/finance");
-  for (const v of ["Долг 500 ₽", "Аванс 500 ₽"]) {
-    await page.getByRole("button", { name: "Записать оплату" }).click();
+  for (const v of ["Due 500 ₽", "Credit 500 ₽"]) {
+    await page.getByRole("button", { name: "Record payment" }).click();
     await sheet
-      .getByRole("combobox", { name: "Ученик", exact: true })
-      .selectOption({ label: "Кира Орлова" });
-    await sheet.getByLabel("Сумма").fill("1000");
-    await click("Записать операцию");
+      .getByRole("combobox", { name: "Student", exact: true })
+      .selectOption({ label: "Kira Orlova" });
+    await sheet.getByLabel("Amount").fill("1000");
+    await click("Record transaction");
     await expect(sheet).toHaveCount(0);
     await expect(page.getByText(v, { exact: true })).toBeVisible();
   }
   await page.goto("/teacher/lessons");
   await finish(1);
   await page.goto("/teacher/finance");
-  await expect(page.getByText("Долг 1 000 ₽", { exact: true })).toBeVisible();
+  await expect(page.getByText("Due 1,000 ₽", { exact: true })).toBeVisible();
   const download = page.waitForEvent("download");
-  await page.getByText("Отчёт CSV").click();
+  await page.getByText("Report CSV").click();
   expect((await download).suggestedFilename()).toBe("finance.csv");
 });
-test("изоляция, повторы, конфликты, возврат, отмена, смена тарифа и ручное продление", async ({
+test("isolation, retries, conflicts, refund, rates and renewal", async ({
   page,
   browser,
 }) => {
@@ -93,9 +93,9 @@ test("изоляция, повторы, конфликты, возврат, от
   };
   const p = {
     action: "pupil",
-    name: "Ученик",
+    name: "Student",
     rate: 150000,
-    subject: "Алгебра",
+    subject: "Algebra",
     duration: 60,
   };
   const { id } = await post(p);
@@ -103,7 +103,7 @@ test("изоляция, повторы, конфликты, возврат, от
     action: "lesson",
     pupil: id,
     price: 150000,
-    subject: "Алгебра",
+    subject: "Algebra",
     duration: 60,
     starts: shift(day(), 1) + "T10:00",
     repeat: 4,
@@ -181,7 +181,7 @@ test("изоляция, повторы, конфликты, возврат, от
     owner,
     revision,
     months: 1,
-    note: "Тест",
+    note: "Test",
     key: crypto.randomUUID(),
     plan: "Standard",
   };
@@ -209,14 +209,14 @@ test("изоляция, повторы, конфликты, возврат, от
   await context.close();
 });
 
-test("календарь на телефоне и перетаскивание на ПК", async ({ page }) => {
+test("mobile calendar and desktop drag", async ({ page }) => {
   await register(page);
   const p = await page.request.post(path, {
     data: {
       action: "pupil",
-      name: "Олег",
+      name: "Oleg",
       duration: 60,
-      subject: "Геометрия",
+      subject: "Geometry",
       rate: 200000,
       revision: 0,
       key: crypto.randomUUID(),
@@ -226,26 +226,26 @@ test("календарь на телефоне и перетаскивание �
   await page.setViewportSize({ width: 375, height: 844 });
   await page.goto("/teacher/schedule");
   await page
-    .getByRole("button", { name: "Добавить " + day() + " 10:00" })
+    .getByRole("button", { name: "Add " + day() + " 10:00" })
     .click();
   const sheet = page.locator("dialog[open]");
   await sheet
-    .getByRole("combobox", { name: "Ученик", exact: true })
-    .selectOption({ label: "Олег" });
-  await expect(sheet.getByLabel("Стоимость")).toHaveValue("2000");
-  await sheet.getByRole("button", { name: "Сохранить занятие" }).click();
+    .getByRole("combobox", { name: "Student", exact: true })
+    .selectOption({ label: "Oleg" });
+  await expect(sheet.getByLabel("Price")).toHaveValue("2000");
+  await sheet.getByRole("button", { name: "Save lesson" }).click();
   await expect(sheet).toHaveCount(0);
   await page.setViewportSize({ width: 1440, height: 1000 });
   const block = page.locator("button.block");
   await expect(block).toContainText("10:00");
   await block.dragTo(
-    page.getByRole("button", { name: "Добавить " + day() + " 14:00" }),
+    page.getByRole("button", { name: "Add " + day() + " 14:00" }),
   );
   await expect(block).toContainText("14:00");
-  await page.getByRole("button", { name: "Отменить перенос" }).click();
+  await page.getByRole("button", { name: "Undo move" }).click();
   await expect(block).toContainText("10:00");
   await block
     .locator("i")
-    .dragTo(page.getByRole("button", { name: "Добавить " + day() + " 11:30" }));
+    .dragTo(page.getByRole("button", { name: "Add " + day() + " 11:30" }));
   await expect(block).toContainText("12:00");
 });

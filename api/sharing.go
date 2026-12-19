@@ -27,10 +27,10 @@ func (s server) register(c *fiber.Ctx) error {
 	in.Name = strings.TrimSpace(in.Name)
 	in.Email = strings.ToLower(strings.TrimSpace(in.Email))
 	if (in.Role != "teacher" && in.Role != "student") || !validText(in.Name, 80) || !validEmail(in.Email) || !validPassword(in.Password) {
-		return fiber.NewError(400, "Проверьте имя, почту, роль и пароль (10–72 байта)")
+		return fiber.NewError(400, "Check name, email, role and password (10–72 bytes)")
 	}
 	if in.Invite != "" && in.Role != "student" {
-		return fiber.NewError(400, "Приглашение предназначено для ученика")
+		return fiber.NewError(400, "Invitation is for students only")
 	}
 	hash, err := passwordHash(in.Password)
 	if err != nil {
@@ -100,7 +100,7 @@ func (s server) publishSet(c *fiber.Ctx, in workInput, ids []byte) error {
 	query := selectedTasks + "INSERT INTO sets(teacher_id,token,subject,title,tasks,minutes,kind,due_date,max_attempts,feedback,instructions) SELECT $1,$2,$3,$4,tasks,$7,$8,NULLIF($9,'')::date,$10,$11,$12 FROM snapshot RETURNING id"
 	err = s.db.QueryRowContext(c.UserContext(), query, current(c).ID, token, in.Subject, in.Title, string(ids), len(in.Tasks), in.Minutes, in.Kind, in.Due, in.MaxAttempts, in.Feedback, in.Instructions).Scan(&id)
 	if errors.Is(err, sql.ErrNoRows) {
-		return fiber.NewError(400, "Проверьте состав работы")
+		return fiber.NewError(400, "Check assignment contents")
 	}
 	if err != nil {
 		return err
@@ -118,7 +118,7 @@ func (s server) claimSet(c *fiber.Ctx) error {
 	var id int64
 	err := s.db.QueryRowContext(c.UserContext(), "WITH available AS (SELECT s.* FROM sets s JOIN users u ON u.id=s.teacher_id AND u.active WHERE s.token=$1 FOR SHARE OF s) INSERT INTO works(teacher_id,student_id,subject,title,tasks,due_date,set_id,minutes,max_attempts,feedback,instructions) SELECT s.teacher_id,$2,s.subject,s.title,s.tasks,s.due_date,s.id,s.minutes,s.max_attempts,s.feedback,s.instructions FROM available s ON CONFLICT(set_id,student_id) DO UPDATE SET set_id=EXCLUDED.set_id RETURNING id", c.Params("token"), current(c).ID).Scan(&id)
 	if errors.Is(err, sql.ErrNoRows) {
-		return fiber.NewError(404, "Работа недоступна")
+		return fiber.NewError(404, "Assignment unavailable")
 	}
 	if err != nil {
 		return err
@@ -145,7 +145,7 @@ func (s server) reviewWork(c *fiber.Ctx) error {
 	id := parseID(c.Params("id"))
 	err := s.db.QueryRowContext(ctx, "SELECT w.tasks,a.marks,a.attempt_no FROM works w JOIN attempts a ON a.work_id=w.id WHERE w.id=$1 AND w.teacher_id=$2 AND a.attempt_no=COALESCE(NULLIF($3,0),w.current_attempt)", id, current(c).ID, parseID(c.Query("attempt"))).Scan(&raw, &marksRaw, &attemptNumber)
 	if errors.Is(err, sql.ErrNoRows) {
-		return fiber.NewError(404, "Сданная работа не найдена")
+		return fiber.NewError(404, "Submission not found")
 	}
 	if err != nil {
 		return err
@@ -159,14 +159,14 @@ func (s server) reviewWork(c *fiber.Ctx) error {
 		return err
 	}
 	if len(in.Points) != len(tasks) {
-		return fiber.NewError(400, "Проверьте баллы")
+		return fiber.NewError(400, "Check scores")
 	}
 	score, manual := 0, false
 	for i, t := range tasks {
 		if t.Format == "extended" {
 			manual = true
 			if in.Points[i] < 0 || in.Points[i] > t.Points {
-				return fiber.NewError(400, "Баллы выходят за пределы задания")
+				return fiber.NewError(400, "Score exceeds the task limit")
 			}
 			score += in.Points[i]
 			marks[i] = in.Points[i] == t.Points
@@ -175,7 +175,7 @@ func (s server) reviewWork(c *fiber.Ctx) error {
 		}
 	}
 	if !manual {
-		return fiber.NewError(400, "В работе нет заданий для ручной проверки")
+		return fiber.NewError(400, "No tasks require manual grading")
 	}
 	rawMarks, _ := json.Marshal(marks)
 	rawPoints, _ := json.Marshal(in.Points)

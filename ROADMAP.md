@@ -1,20 +1,13 @@
-# План разработки
+# Delivery sequence
 
-## До внешнего пилота
+Complete one feature at a time. Verify API behaviour, accessibility, responsive layouts and data compatibility before continuing. Record results in DEVELOPMENT_STATUS.md.
 
-- Пройти сценарий с преподавателями, проверить понятность онбординга, календаря и ручного учёта. Проверить выдачу и отзыв личных приглашений, выбор из длинных списков на физических телефонах и с экранным диктором.
-- Настроить внешнюю доставку почты и HTTPS, ограничение частоты с учётом доверенного прокси, мониторинг доставки. Убрать тестовый почтовый стенд из публичной конфигурации.
-- Реализовать управляемое удаление и полную выгрузку аккаунта с файлами, регламент архива, восстановление из резервной копии БД и S3 на отдельной машине. Провести нагрузочную проверку.
-- Организовать независимую проверку разграничения прав, доступности и юридических вопросов. Не использовать реальные данные детей до готовности процессов.
+1. English product copy, sample bank, email and technical documentation.
+2. Student attempt navigation with answer progress and a check for missing answers.
+3. Cross-device recovery of unfinished attempts with version checks and explicit conflict handling.
+4. Paginated journal reads and server-side reports based on measured workloads.
+5. Evaluate spreadsheet imports with preview and rollback, calendar sync, groups and family access after tutor feedback.
 
-## Вопросы для юридической проверки
+## Before external use
 
-Уточнить применимость 152-ФЗ, роли сервиса и преподавателя, основания обработки данных учеников и родителей, способы подтверждения полномочий законного представителя, порядок получения и отзыва согласий. Отдельно проверить требования к уведомлениям, локализации и передаче данных, подрядчикам, хранению и удалению резервных копий, обработке инцидентов и запросов пользователей. Проверить условия оферты, возвратов, тарифов, права на задачи и название продукта. Заключения о соответствии нет.
-
-## P1
-
-После пилота приоритизировать импорт Excel с предпросмотром, сопоставлением полей и откатом, помощь с переносом, Telegram и календарные интеграции, библиотеку материалов, группы, абонементы, расширенную аналитику, биллинг и платёжного провайдера. Развить текущий кабинет администратора и проверку заданий.
-
-## P2
-
-Родительский кабинет, совместные рабочие пространства, страницы преподавателей и подключаемые AI-провайдеры. Существующий конструктор и кабинет ученика сохраняются.
+Test on physical devices and with screen readers. Configure HTTPS, trusted proxy rate limits, delivery monitoring and external SMTP. Isolate Mailpit. Implement account removal, file-inclusive export, retention rules and verified database and S3 recovery. Review authorisation and accessibility independently. Obtain legal review of privacy, minors, consent, data location, vendors, incidents, terms, refunds and task rights before using real student data.

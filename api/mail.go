@@ -54,11 +54,11 @@ func deliver(email, kind, token string) error {
 	if err != nil {
 		return err
 	}
-	title := "Подтвердите адрес почты"
+	title := "Verify your email"
 	if kind == "reset" {
-		title = "Задайте новый пароль"
+		title = "Set a new password"
 	}
-	msg := "From: EduVix <" + from + ">\r\nTo: " + email + "\r\nSubject: EduVix account\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n" + title + ". Ссылка действует 30 минут.\r\n" + origin + "/login#" + kind + "=" + token + "\r\nЕсли вы не отправляли запрос, проигнорируйте письмо.\r\n"
+	msg := "From: EduVix <" + from + ">\r\nTo: " + email + "\r\nSubject: EduVix account\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n" + title + ". This link expires in 30 minutes.\r\n" + origin + "/login#" + kind + "=" + token + "\r\nIgnore this email if you did not request it.\r\n"
 	if _, err = w.Write([]byte(msg)); err != nil {
 		return err
 	}
@@ -75,7 +75,7 @@ func (s server) mailLink(c *fiber.Ctx) error {
 	}
 	email := strings.ToLower(strings.TrimSpace(input.Email))
 	if !validEmail(email) {
-		return bad("Проверьте адрес почты")
+		return bad("Check your email address")
 	}
 	token, err := sessionToken()
 	if err != nil {
@@ -99,7 +99,7 @@ func (s server) redeem(c *fiber.Ctx) error {
 		return err
 	}
 	if len(in.Token) != 64 || (in.Kind != "reset" && in.Kind != "verify") || (in.Kind == "reset" && !validPassword(in.Password)) {
-		return bad("Проверьте ссылку и длину пароля")
+		return bad("Check the link and password length")
 	}
 	tx, err := s.db.BeginTx(c.UserContext(), nil)
 	if err != nil {
@@ -109,7 +109,7 @@ func (s server) redeem(c *fiber.Ctx) error {
 	var id int64
 	err = tx.QueryRow("DELETE FROM account_links a USING users u WHERE a.hash=$1 AND a.kind=$2 AND a.expires>now() AND u.id=a.actor AND u.active AND u.email=a.email RETURNING a.actor", digest(in.Token), in.Kind).Scan(&id)
 	if errors.Is(err, sql.ErrNoRows) {
-		return bad("Ссылка устарела. Запросите новую.")
+		return bad("Link expired. Request a new one.")
 	}
 	if err != nil {
 		return err

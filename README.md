@@ -1,55 +1,40 @@
-# EduVix · Рабочее пространство преподавателя
+# EduVix
 
-Next.js и TypeScript, API на Go/Fiber, PostgreSQL и приватное S3-совместимое хранилище RustFS. Формулы отображаются через KaTeX.
+EduVix is an English-language workspace for tutors and students. Schedule lessons, track payments, build EGE practice papers and review individual attempts.
 
-## Локальный запуск
+## Run locally
 
-Требуются Docker и Compose v2. Создайте `.env` из `.env.example`, если файла ещё нет. Укажите свои `POSTGRES_PASSWORD`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` (10–72 байта) и `S3_SECRET_KEY` (от 8 символов).
-
-```powershell
-if (!(Test-Path .env)) { Copy-Item .env.example .env }
-# Перед запуском замените пароли в .env
-docker compose -f compose.yaml up -d --build
-```
-
-Откройте [EduVix](http://localhost:3001). Администратор создаётся из переменных окружения при первом запуске базы. Схема расширяется автоматически, сохраняя существующие работы. PostgreSQL и S3 сохраняют данные в отдельных томах `pgdata` и `s3data`. Команда `docker compose -f compose.yaml down` останавливает сервисы без удаления томов.
-
-В локальной конфигурации порт открыт только на этом компьютере. Чтобы ученики могли открыть приглашения и пробники со своих устройств, разверните приложение по доступному им HTTPS-адресу и задайте `COOKIE_SECURE=true`. Ссылки используют домен, на котором открыт кабинет. API и бакет остаются во внутренней сети.
-
-## Первый рабочий день
-
-1. Зарегистрируйтесь как преподаватель. Задайте предмет, стоимость и длительность. Время по умолчанию московское. Изменить часы работы, шаг сетки и часовой пояс можно в настройках.
-2. Создайте карточку ученика. Ему не нужна учётная запись для очного занятия. Чтобы подключить аккаунт, в разделе «Ученики» нажмите «Пригласить» в строке ученика, затем «Создать ссылку» и «Копировать». Передайте ссылку лично ученику. Первый вошедший по ней ученик получит эту карточку. Занятия, заметки и баланс сохранятся. Ссылка одноразовая и действует семь дней. Скопируйте её до закрытия карточки. Позже можно заменить или отозвать приглашение. Архивация отменяет открытое приглашение.
-3. Нажмите свободное время в расписании. Выберите ученика, укажите количество недель и сохраните. На телефоне откроется день. На ПК доступно перетаскивание. Нажатием на занятие откройте редактирование одного урока, остальных или всей незавершённой серии.
-4. Завершите занятие. Отмечайте получение оплаты только при новом поступлении. Частичные платежи, авансы, возвраты и корректировки вводите в разделе «Финансы». Для ошибочной суммы используйте встречную запись с пояснением.
-5. Выгрузите список учеников и финансовый отчёт в CSV. В настройках доступна копия журнала JSON. Сочетание Ctrl+K или Cmd+K открывает поиск.
-
-Порт задаётся WEB_PORT. Файл docker-compose.yml подключает compose.yaml. В каталоге с двумя файлами используйте явный флаг -f. Сервисы слушают только loopback. Не публикуйте Mailpit. Локальные письма доступны в [почтовом стенде](http://localhost:18025). Подтверждение почты запрашивается из профиля, сброс пароля со страницы входа. Для внешней почты предусмотрены SMTP с STARTTLS и переменные в .env.example. Внешняя доставка не проверялась.
-
-Пробный доступ начинается при регистрации или при первом обновлении существующего аккаунта. Срок 14 дней. Администратор на странице активности может добавить месяц или год с обязательным основанием. Активации попадают в журнал. Планы задаются в web/plans.json. После изменения пересоберите web и пересоздайте API. Годовая цена равна 12 месячным платежам. Все планы дают одинаковый доступ. Оплата подписки и оплата урока учитываются отдельно. Банковских операций нет.
-
-## Подготовка к ЕГЭ
-
-1. На экране входа нажмите «Создать аккаунт» и выберите роль преподавателя. Если карточка уже есть, выдайте личную ссылку из неё. Общая ссылка внизу раздела «Ученики» предназначена для новых учеников и создаёт карточку, если у аккаунта здесь ещё нет связи. Имена не используются для поиска совпадений. Вошедший ученик прикрепится автоматически. Остальные смогут войти или зарегистрироваться по ссылке. При обновлении ссылки старый адрес перестаёт работать, существующие связи сохраняются.
-2. В банке заданий выберите предмет, номер и формат. Короткий ответ допускает несколько эталонов с новой строки. Для последовательности разделяйте поля точкой с запятой. Развёрнутый ответ оценивает учитель в аналитике после сдачи.
-3. В условии и решении используйте `$...$` или `\(...\)` для формул в строке и `$$...$$` или `\[...\]` для отдельного блока. Добавьте JPEG, PNG, WebP или GIF до 5 МБ. Маркер `[[фото:1]]` размещает первое фото внутри условия, остальные фото выводятся под ним.
-4. В конструкторе выберите задания, упорядочьте их и опубликуйте набор или пробник по уникальной ссылке. Можно также назначить работу конкретному ученику. Публикация сохраняет снимок выбранных заданий. Преподаватель задаёт от 1 до 10 попыток. По умолчанию доступна одна. Каждая сдача сохраняется отдельно.
-5. Для пробника укажите лимит времени. Сервер запускает таймер по кнопке «Начать работу», проверяет срок при сдаче и сохраняет время окончания между перезагрузками. Черновик ответов сохраняется в этом браузере. Работу нужно отправить до конца отсчёта. Указанная отдельно календарная дата служит ориентиром.
-
-Администратор может просматривать аккаунты и статистику, управлять доступом и сбрасывать пароли. Регистрация и связи с преподавателями доступны самим пользователям.
-
-## Черновики DeepSeek
-
-Задайте серверную переменную `DEEPSEEK_API_KEY` в `.env` и пересоздайте API через `docker compose -f compose.yaml up -d api`. Модель по умолчанию — `deepseek-flash`. Её можно заменить через `DEEPSEEK_MODEL`. В редакторе раскройте «Подготовить черновик с DeepSeek», задайте тему и формат. Модель возвращает условие, ответ и решение. Проверьте их перед сохранением. Запрос отправляет предмет, номер, формат и введённую тему. [Документация DeepSeek](https://api-docs.deepseek.com/guides/json_mode/)
-
-## Тесты
+Install Docker Compose. Copy .env.example to .env only on first setup. Replace the database, storage and administrator credentials. Keep .env private.
 
 ```sh
-cd api
-go test ./...
+docker compose -f compose.yaml up -d --build --wait
 ```
 
-Браузерные тесты создают аккаунты и работы. Запускайте их на тестовой базе. Укажите `E2E_ADMIN_EMAIL`, `E2E_ADMIN_PASSWORD`, при необходимости `E2E_URL` (по умолчанию `http://127.0.0.1:3001`). Укажите E2E_MAIL для отдельного тестового Mailpit. Для проверки хранилища добавьте `E2E_S3=1`.
+Open [EduVix](http://localhost:3001) and [Mailpit](http://localhost:18025). The API provisions an administrator when no active administrator exists. PostgreSQL and RustFS use persistent volumes. Use `docker compose -f compose.yaml down` to stop without deleting data.
+
+## First lesson
+
+1. Register as a teacher. Set the time zone, subject, duration and rate.
+2. Add a student. A local record works without a student login. To link it, use **Students → Invite → Create link → Copy**. Copy before closing the record. Only share with the intended student. The first student to redeem the link claims the record. Replace or revoke the invitation as needed. Archiving cancels unused invitations.
+3. Use the general invitation only for new students. It creates a record for an unlinked account. Names never trigger automatic merges.
+4. Choose a time in Schedule. Plan up to 104 weekly lessons. Move one lesson, upcoming lessons or the entire open series. Use the lesson form on touch devices.
+5. Finish a lesson to charge its price. Record partial payments, credits and refunds in Finances. Export CSV reports or download journal JSON from Settings. Press Ctrl+K or Cmd+K for quick search.
+
+## Assign practice
+
+The task bank includes 30 computer science and 30 mathematics examples. Search by topic, filter by difficulty or question number and preview LaTeX and images. Short answers support alternatives on separate lines. Separate sequence fields with semicolons. Teachers grade extended responses.
+
+In Builder, select and order up to 50 tasks, preview the paper and publish a set, mock exam or direct assignment. Set instructions, a time limit and 1–10 attempts. Choose whether solutions appear after each attempt, after the last attempt or never. Past submissions remain available. Starting a retry after a timeout records the expired attempt with zero points. Daily analytics use Moscow time and exclude provisional scores from averages.
+
+## Optional services
+
+Set DEEPSEEK_API_KEY on the API server and recreate the api service. DEEPSEEK_MODEL defaults to deepseek-flash. Draft generation sends subject, question number, answer format and topic to DeepSeek. Keep personal information out of prompts and review answers before saving. See [JSON mode](https://api-docs.deepseek.com/guides/json_mode/).
+
+Local links only work on this machine. For shared access configure an HTTPS origin in SITE_URL, set COOKIE_SECURE=true and rebuild both services. Configure external SMTP with STARTTLS. Keep Mailpit private. The public homepage, features, about and FAQ pages use canonical URLs, social metadata and a sitemap. Local pages, accounts and private links are excluded from indexing.
+
+## Verification
+
+Docker builds run Go tests and compile the strict TypeScript app. Use a disposable Compose project and separate ports for browser tests. Tests create accounts, assignments and payments.
 
 ```sh
 cd web
@@ -58,38 +43,8 @@ npx playwright install chromium
 npm test
 ```
 
-`E2E_CHROME=1` использует установленный Chrome. Форматы заданий в приложении учебные и гибко настраиваются. Спецификации и демоверсии доступны на сайте ФИПИ. [Материалы ФИПИ](https://fipi.ru/ege/demoversii-specifikacii-kodifikatory)
+Set E2E_URL to the test origin, E2E_MAIL to its Mailpit URL, E2E_ADMIN_PASSWORD to its administrator password and E2E_S3=1 for media tests. Set E2E_CHROME=1 to use installed Chrome.
 
+## Reference
 
-
-## Попытки и аналитика
-
-В конструкторе задайте от 1 до 10 попыток и режим показа эталонов: после каждой сдачи, после последней попытки или скрыть. Собственные отправленные ответы доступны ученику в истории. Учитель может открыть любую сдачу и оценить развёрнутые решения именно этой попытки. Повторная сдача не заменяет предыдущую. У новой попытки отдельный таймер. Если время предыдущей попытки истекло без сдачи, при переходе к следующей она сохраняется с нулевым результатом.
-
-В аналитике учитываются все сдачи. Графики показывают число сдач и средний результат проверенных попыток за 7, 30 или 90 дней. Предварительные баллы не входят в среднее. Даты сгруппированы по московскому времени. Точные значения доступны в таблице под графиками.
-
-## Публичные страницы и SEO
-
-Главная находится на `/`, вход — `/login`. Публичные разделы доступны на `/features`, `/about`, `/faq`. Логотип возвращает на главную, карточка профиля в боковом меню открывает настройки аккаунта.
-
-Для публикации задайте `SITE_URL=https://ваш-домен` в `.env` и пересоберите фронтенд через `docker compose -f compose.yaml up -d --build web`. Это задаёт адреса canonical, Open Graph, sitemap и robots. На локальном адресе публичные страницы помечены `noindex`. Кабинеты, вход и страницы с персональными ссылками всегда имеют `noindex`. Sitemap содержит только четыре публичных страницы. Сайт использует серверный HTML, уникальные описания страниц, PNG-карточку для социальных сетей и структурированные данные WebSite и FAQPage.
-
-
-## Демонстрационный банк и конструктор
-
-Встроены 30 учебных задач по информатике и 30 по математике. У каждой есть тема, сложность, ориентир времени и решение. В математическом наборе есть развёрнутые задачи с критериями ручной оценки. Это авторские демонстрационные задания для тестирования, номера обозначают тематические линии. В банке они отмечены меткой «Демо».
-
-Задачи добавляются каждому преподавателю один раз при обновлении или регистрации. Пользовательские задания сохраняются. Повторный импорт и перезапуск не создают дубликатов и не восстанавливают удалённые демозадачи. Данные находятся в файле `api/demo_tasks.json`. Численные ответы, последовательности и коды проверяются тестом `TestDemoBankAnswers`.
-
-В конструкторе доступны поиск, фильтры по теме, номеру, сложности и формату, добавление случайных задач по текущим фильтрам, перестановка стрелками или перетаскиванием и предпросмотр варианта. Черновик сохраняется в браузере отдельно для каждого аккаунта. На экранах до 720 px сборка разбита на вкладки «Задания», «Вариант» и «Публикация».
-
-В расширенных настройках публикации можно написать инструкцию ученику. После сдачи преподаватель оставляет комментарий к конкретной попытке.
-
-## Документация
-
-- [Статус и проверки](DEVELOPMENT_STATUS.md)
-- [Архитектура](ARCHITECTURE.md)
-- [Схема и резервирование](DATABASE.md)
-- [Методы API](API.md)
-- [Интерфейс](DESIGN_SYSTEM.md)
-- [Дальнейшие этапы и вопросы перед запуском](ROADMAP.md)
+[Architecture](ARCHITECTURE.md) · [API](API.md) · [Database and backups](DATABASE.md) · [Design](DESIGN_SYSTEM.md) · [Status](DEVELOPMENT_STATUS.md) · [Roadmap](ROADMAP.md)

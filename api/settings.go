@@ -16,7 +16,7 @@ func (s server) attemptSettings(c *fiber.Ctx) error {
 		return err
 	}
 	if in.MaxAttempts < 1 || in.MaxAttempts > 10 || (in.Feedback != "each" && in.Feedback != "last" && in.Feedback != "never") {
-		return fiber.NewError(400, "Проверьте количество попыток и показ ответов")
+		return fiber.NewError(400, "Check attempts and answer visibility")
 	}
 	id := parseID(c.Params("id"))
 	ctx := c.UserContext()
@@ -30,12 +30,12 @@ func (s server) attemptSettings(c *fiber.Ctx) error {
 			return err
 		}
 		if n == 0 {
-			return fiber.NewError(409, "Работа недоступна или число попыток меньше уже начатого")
+			return fiber.NewError(409, "Assignment unavailable or attempts already exceed this limit")
 		}
 		return c.SendStatus(204)
 	}
 	if c.Params("resource") != "sets" {
-		return fiber.NewError(404, "Настройки не найдены")
+		return fiber.NewError(404, "Settings not found")
 	}
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -45,7 +45,7 @@ func (s server) attemptSettings(c *fiber.Ctx) error {
 	var owner int64
 	err = tx.QueryRowContext(ctx, "SELECT teacher_id FROM sets WHERE id=$1 AND teacher_id=$2 FOR UPDATE", id, current(c).ID).Scan(&owner)
 	if errors.Is(err, sql.ErrNoRows) {
-		return fiber.NewError(404, "Набор не найден")
+		return fiber.NewError(404, "Set not found")
 	}
 	if err != nil {
 		return err
@@ -58,7 +58,7 @@ func (s server) attemptSettings(c *fiber.Ctx) error {
 		return err
 	}
 	if tooMany {
-		return fiber.NewError(409, "У ученика уже начата попытка с большим номером")
+		return fiber.NewError(409, "A student has already started a later attempt")
 	}
 	if _, err = tx.ExecContext(ctx, "UPDATE sets SET max_attempts=$2,feedback=$3 WHERE id=$1", id, in.MaxAttempts, in.Feedback); err != nil {
 		return err

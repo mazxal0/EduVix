@@ -5,36 +5,36 @@ import { PublicAccount } from "./public-account";
 
 export const faq = [
   [
-    "Как начать преподавателю?",
-    "Укажите тариф, добавьте ученика и запланируйте первое занятие. Для онлайн-проверки отправьте ученику ссылку-приглашение. Затем назначьте работу ученику или соберите набор по ссылке.",
+    "How do I get started as a teacher?",
+    "Set your rate, add a student and schedule a lesson. Send an invitation so the student can submit work online. Assign tasks directly or share a set.",
   ],
   [
-    "Какие предметы доступны?",
-    "В расписание можно добавить любой предмет. Банк ЕГЭ поддерживает информатику и математику. Учитель задаёт номер, условие, формат ответа, баллы и критерии проверки.",
+    "Which subjects are available?",
+    "Schedule any subject. The EGE bank supports math and computer science. Choose the task number, question, answer type, score and criteria.",
   ],
   [
-    "Можно ли повторить работу?",
-    "Количество попыток задаёт преподаватель. Каждая сдача сохраняется отдельно. Для работы с таймером новая попытка получает собственный отсчёт.",
+    "Can students retry?",
+    "Teachers set the attempt limit. Each submission is saved separately and timed attempts have independent timers.",
   ],
   [
-    "Когда видны правильные ответы?",
-    "Преподаватель выбирает показ эталонов после каждой сдачи, после использования всех попыток или скрывает их. Ученик может вернуться к своим отправленным ответам.",
+    "When can students see correct answers?",
+    "Teachers can reveal solutions after each submission, after the last attempt or keep them hidden. Students can revisit their own answers.",
   ],
   [
-    "Как проверяются развёрнутые решения?",
-    "Короткие ответы проверяются автоматически. За развёрнутое решение преподаватель выставляет баллы по своим критериям. До проверки результат помечается как предварительный.",
+    "How are extended answers graded?",
+    "Short answers are checked automatically. Teachers grade extended answers using their criteria. Scores stay provisional until reviewed.",
   ],
   [
-    "Можно ли добавить формулы и фотографии?",
-    "Да. Редактор поддерживает LaTeX с предпросмотром и фотографии внутри условия. Изображения доступны участникам назначенной работы.",
+    "Can I add formulas and photos?",
+    "Yes. The editor supports LaTeX with live preview and inline images. Assigned participants can access the images.",
   ],
   [
-    "Что делает генератор заданий?",
-    "По теме и формату DeepSeek готовит черновик условия, ответа и решения. Преподаватель проверяет его перед сохранением. Доступность генерации зависит от настройки сервиса.",
+    "How does task generation work?",
+    "Using your topic and format DeepSeek drafts a question, answer and solution for teacher review. Availability depends on server settings.",
   ],
   [
-    "Что показывает аналитика?",
-    "В истории доступны отдельные попытки и ответы. Графики показывают средний результат проверенных попыток и число сдач по дням с учётом выбранных фильтров.",
+    "What can I track?",
+    "Review individual attempts and answers. Charts show daily submissions and average graded scores for the selected filters.",
   ],
 ];
 
@@ -42,31 +42,31 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="public-site">
       <header className="public-header">
-        <Link href="/" className="public-logo" aria-label="EduVix — главная">
+        <Link href="/" className="public-logo" aria-label="EduVix — home">
           <img width="36" height="36" src="/icon.svg" alt="" />
           <strong>EduVix</strong>
         </Link>
-        <nav aria-label="О проекте">
-          <Link href="/features">Возможности</Link>
-          <Link href="/#plans">Тарифы</Link>
-          <Link href="/about">О нас</Link>
+        <nav aria-label="About EduVix">
+          <Link href="/features">Features</Link>
+          <Link href="/#plans">Pricing</Link>
+          <Link href="/about">About</Link>
           <Link href="/faq">FAQ</Link>
         </nav>
         <div className="actions">
           <PublicAccount />
           <Link className="button primary" href="/login?register=1">
-            Попробовать бесплатно
+            Try for free
           </Link>
         </div>
       </header>
       <main>{children}</main>
       <footer className="public-footer">
         <Link href="/">EduVix</Link>
-        <p>Рабочее пространство для преподавателя и ученика.</p>
-        <nav aria-label="Информация">
-          <Link href="/features">Возможности</Link>
-          <Link href="/about">О нас</Link>
-          <Link href="/faq">Вопросы и ответы</Link>
+        <p>A workspace for teachers and students.</p>
+        <nav aria-label="Information">
+          <Link href="/features">Features</Link>
+          <Link href="/about">About</Link>
+          <Link href="/faq">FAQ</Link>
         </nav>
       </footer>
     </div>
@@ -78,39 +78,39 @@ export function Landing() {
       <section className="pitch">
         <div>
           <h1>
-            Все занятия, ученики и оплаты <em>в одном месте</em>
+            Lessons, students and payments <em>in one place</em>
           </h1>
           <p>
-            Планируйте занятия, контролируйте оплаты и следите за прогрессом
-            учеников в едином рабочем пространстве преподавателя.
+            Schedule lessons, track payments and follow student progress
+            in a single workspace.
           </p>
           <div className="actions">
             <Link className="button primary" href="/login?register=1">
-              Попробовать бесплатно
+              Try for free
             </Link>
             <Link className="button" href="#demo">
-              Открыть демоверсию
+              Try the demo
             </Link>
           </div>
-          <small>14 дней бесплатно · Без банковской карты</small>
+          <small>14 days free · No card required</small>
         </div>
         <Preview />
       </section>
       <section className="public-section">
-        <h2>От первого занятия до оплаты</h2>
+        <h2>From lesson to payment</h2>
         <div className="features-grid">
           {[
             [
-              "Расписание",
-              "Создайте серию уроков. Переносите встречи по одной или меняйте весь оставшийся цикл.",
+              "Schedule",
+              "Plan recurring lessons. Move one lesson or reschedule the remaining series.",
             ],
             [
-              "Журнал ученика",
-              "Храните план занятия, цель и личные заметки. Выдавайте работы по ссылке.",
+              "Student records",
+              "Keep goals, plans and private notes together. Share assignments by link.",
             ],
             [
-              "Учёт денег",
-              "Записывайте частичные оплаты и возвраты. Проверяйте баланс перед следующим уроком.",
+              "Payment tracking",
+              "Record partial payments and refunds. Check balances before each lesson.",
             ],
           ].map(([h, p]) => (
             <article key={h}>
@@ -121,30 +121,30 @@ export function Landing() {
         </div>
       </section>
       <section className="public-section" id="plans">
-        <h2>Тарифы</h2>
+        <h2>Pricing</h2>
         <div className="features-grid">
           {plans.map((p) => (
             <article className="card" key={p.name}>
               <h3>{p.name}</h3>
-              <strong>{p.month} ₽ / месяц</strong>
-              <p>{p.year} ₽ за год</p>
+              <strong>{p.month} ₽ / month</strong>
+              <p>{p.year} ₽ per year</p>
             </article>
           ))}
         </div>
         <p>
-          На этапе тестирования функции всех планов одинаковы. Продление
-          вручную, без автосписаний.
+          All plans include the same features during testing. Renewals are
+          manual, with no automatic charges.
         </p>
       </section>
       <section className="public-section">
-        <h2>Частые вопросы</h2>
+        <h2>Common questions</h2>
         <FAQList items={faq.slice(0, 3)} />
-        <Link href="/faq">Все вопросы и ответы →</Link>
+        <Link href="/faq">View all FAQs →</Link>
       </section>
       <section className="public-section">
-        <h2>Запланируйте первое занятие</h2>
+        <h2>Schedule your first lesson</h2>
         <Link href="/login?register=1" className="button primary">
-          Попробовать бесплатно
+          Try for free
         </Link>
       </section>
     </PublicShell>

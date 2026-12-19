@@ -11,13 +11,13 @@ const localLayout = "2006-01-02T15:04"
 
 func weekly(start time.Time, n int) ([]time.Time, error) {
 	if n < 1 || n > 104 {
-		return nil, bad("Выберите от 1 до 104 занятий")
+		return nil, bad("Choose 1 to 104 lessons")
 	}
 	result := make([]time.Time, n)
 	for i := range result {
 		t := start.AddDate(0, 0, i*7)
 		if t.Hour() != start.Hour() {
-			return nil, bad("Время попало на перевод часов")
+			return nil, bad("Time falls within a clock change")
 		}
 		result[i] = t
 	}
@@ -33,12 +33,12 @@ func saveLesson(tx *sql.Tx, in commandInput, loc *time.Location, info []byte, ou
 			return err
 		}
 		if state == "done" {
-			return fiber.NewError(409, "Занятие уже проведено")
+			return fiber.NewError(409, "Lesson already completed")
 		}
 	}
 	if in.Action == "finish" {
 		if state != "planned" && state != "moved" {
-			return bad("Сначала восстановите занятие")
+			return bad("Restore the lesson first")
 		}
 		if _, err := tx.Exec("INSERT INTO lesson_history(owner,lesson,snapshot) SELECT owner,id,to_jsonb(l) FROM lessons l WHERE owner=$1 AND id=$2", in.Owner, in.ID); err != nil {
 			return err
@@ -64,11 +64,11 @@ func saveLesson(tx *sql.Tx, in commandInput, loc *time.Location, info []byte, ou
 		switch in.State {
 		case "cancelled", "student_cancelled", "missed":
 		default:
-			return bad("Укажите причину отмены")
+			return bad("Enter a cancellation reason")
 		}
 	} else {
 		if !validText(strings.TrimSpace(in.Subject), 80) {
-			return bad("Укажите предмет")
+			return bad("Enter a subject")
 		}
 		var id int64
 		if err := tx.QueryRow("SELECT id FROM pupils WHERE owner=$1 AND id=$2 AND (NOT archived OR id=$3)", in.Owner, in.Pupil, pupil).Scan(&id); err != nil {
@@ -77,7 +77,7 @@ func saveLesson(tx *sql.Tx, in commandInput, loc *time.Location, info []byte, ou
 	}
 	start, e := time.ParseInLocation(localLayout, in.Starts, loc)
 	if in.Action != "cancel" && (e != nil || start.Format(localLayout) != in.Starts || start.Year() < 2000 || start.Year() > 2150) {
-		return bad("Проверьте местное время")
+		return bad("Check local time")
 	}
 	ids := []int64{}
 	var times []time.Time
@@ -90,7 +90,7 @@ func saveLesson(tx *sql.Tx, in commandInput, loc *time.Location, info []byte, ou
 		ids = make([]int64, len(times))
 	} else {
 		if in.Scope != "all" && in.Scope != "future" && in.Scope != "one" {
-			return bad("Выберите часть серии")
+			return bad("Select part of the series")
 		}
 		rows, err := tx.Query("SELECT id,starts FROM lessons WHERE owner=$1 AND series=$2 AND (id=$3 OR (state IN ('planned','moved') AND ($4='all' OR ($4='future' AND starts>=$5)))) ORDER BY starts", in.Owner, series, in.ID, in.Scope, oldStart)
 		if err != nil {
@@ -110,7 +110,7 @@ func saveLesson(tx *sql.Tx, in commandInput, loc *time.Location, info []byte, ou
 				wall := civil(t).Add(civil(start).Sub(civil(oldStart))).Format(localLayout)
 				slot, err := time.ParseInLocation(localLayout, wall, loc)
 				if err != nil || slot.Format(localLayout) != wall {
-					return bad("Не существует такого местного времени")
+					return bad("This local time does not exist")
 				}
 				times = append(times, slot)
 			}
@@ -141,7 +141,7 @@ func saveLesson(tx *sql.Tx, in commandInput, loc *time.Location, info []byte, ou
  WHERE a.owner=$1 AND a.id=ANY($2) AND b.state IN ('planned','moved','done')
  AND b.starts<a.starts+make_interval(mins=>a.duration) AND a.starts<b.starts+make_interval(mins=>b.duration) LIMIT 1`, in.Owner, ids).Scan(&clash)
 	if e == nil {
-		return fiber.NewError(409, "Пересечение в расписании "+clash.In(loc).Format("02.01.2006 15:04"))
+		return fiber.NewError(409, "Schedule conflict "+clash.In(loc).Format("02.01.2006 15:04"))
 	}
 	if e != sql.ErrNoRows {
 		return e

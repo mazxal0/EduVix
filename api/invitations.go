@@ -10,7 +10,7 @@ import (
 )
 
 func unavailable() error {
-	return fiber.NewError(410, "Приглашение недействительно или уже использовано. Попросите преподавателя выдать новую ссылку.")
+	return fiber.NewError(410, "This invitation is invalid or has been used. Ask your teacher for a new link.")
 }
 
 // The raw token is returned only when issued. Reissuing replaces the old digest.
@@ -31,7 +31,7 @@ func (s server) pupilInvite(c *fiber.Ctx) error {
 		return err
 	}
 	if linked || archived {
-		return fiber.NewError(409, "Пригласить можно только активного ученика без аккаунта.")
+		return fiber.NewError(409, "Only active students without an account can be invited.")
 	}
 	if c.Method() == "DELETE" {
 		if _, err = tx.ExecContext(ctx, "DELETE FROM pupil_invitations WHERE owner=$1 AND pupil=$2", owner, id); err != nil {
@@ -124,7 +124,7 @@ func bindStudent(ctx context.Context, tx *sql.Tx, token string, student int64) e
 			return err
 		}
 		if exists {
-			return fiber.NewError(409, "Ваш аккаунт уже привязан к другой карточке этого преподавателя. Свяжитесь с преподавателем.")
+			return fiber.NewError(409, "Your account is already linked to another record with this teacher. Contact your teacher.")
 		}
 		if _, err = tx.ExecContext(ctx, "UPDATE pupils SET account=$1,updated_at=now() WHERE id=$2 AND owner=$3", student, id, owner); err != nil {
 			return err

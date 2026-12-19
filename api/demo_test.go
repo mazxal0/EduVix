@@ -39,10 +39,10 @@ func TestDemoBankAnswers(t *testing.T) {
 	}
 	number("cs-02", float64(truth))
 	ages := []int{17, 18, 19, 20, 16}
-	cities := []string{"Казань", "Казань", "Омск", "Казань", "Казань"}
+	cities := []string{"Kazan", "Kazan", "Omsk", "Kazan", "Kazan"}
 	count := 0
 	for i, age := range ages {
-		if cities[i] == "Казань" && age >= 18 {
+		if cities[i] == "Kazan" && age >= 18 {
 			count++
 		}
 	}
@@ -71,10 +71,10 @@ func TestDemoBankAnswers(t *testing.T) {
 		}
 	}
 	number("cs-09", float64(count))
-	words := regexp.MustCompile("[ ,.!]+").Split("кот котёнок кот, скот кот.", -1)
+	words := regexp.MustCompile("[ ,.!]+").Split("cat kitten cat, bobcat cat.", -1)
 	count = 0
 	for _, word := range words {
-		if word == "кот" {
+		if word == "cat" {
 			count++
 		}
 	}

@@ -1,5 +1,5 @@
 import {privateMetadata} from '../../seo';
-export const metadata={...privateMetadata,title:'Учебный кабинет — EduVix'};
+export const metadata={...privateMetadata,title:'Workspace — EduVix'};
 import { notFound } from 'next/navigation';
 import { Workspace } from '../../ui';
 import type { Role } from '../../model';

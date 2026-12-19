@@ -18,7 +18,7 @@ func (s server) saveUser(c *fiber.Ctx) error {
 	}
 	in.Name, in.Email = strings.TrimSpace(in.Name), strings.ToLower(strings.TrimSpace(in.Email))
 	if !validText(in.Name, 80) || !validEmail(in.Email) || (in.Password != "" && !validPassword(in.Password)) {
-		return fiber.NewError(400, "Проверьте имя, почту и пароль (10–72 байта)")
+		return fiber.NewError(400, "Check your name, email and password (10–72 bytes)")
 	}
 	hash := ""
 	if in.Password != "" {
@@ -31,7 +31,7 @@ func (s server) saveUser(c *fiber.Ctx) error {
 	ctx := c.UserContext()
 	target := parseID(c.Params("id"))
 	if target == current(c).ID && in.Active != nil && !*in.Active {
-		return fiber.NewError(400, "Нельзя отключить свой аккаунт")
+		return fiber.NewError(400, "You cannot disable your own account")
 	}
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -47,7 +47,7 @@ func (s server) saveUser(c *fiber.Ctx) error {
 		return err
 	}
 	if n == 0 {
-		return fiber.NewError(404, "Аккаунт не найден")
+		return fiber.NewError(404, "Account not found")
 	}
 	if hash != "" || (in.Active != nil && !*in.Active) {
 		if _, err = tx.Exec("DELETE FROM account_links WHERE actor=$1", target); err != nil {
@@ -65,7 +65,7 @@ func (s server) saveUser(c *fiber.Ctx) error {
 func accountError(err error) error {
 	var pg *pgconn.PgError
 	if errors.As(err, &pg) && pg.Code == "23505" {
-		return fiber.NewError(409, "Эта почта уже используется")
+		return fiber.NewError(409, "Email already in use")
 	}
 	return err
 }
