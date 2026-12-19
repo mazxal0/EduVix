@@ -11,12 +11,19 @@ import (
 )
 
 // Never expose the account or journal models through a public response.
+type pageSection struct {
+	Heading string `json:"heading"`
+	Text    string `json:"text"`
+}
 type tutorProfile struct {
-	Name     string `json:"name"`
-	Subject  string `json:"subject"`
-	Bio      string `json:"bio"`
-	Offer    string `json:"offer"`
-	Telegram string `json:"telegram"`
+	Layout   string        `json:"layout,omitempty"`
+	Accent   string        `json:"accent,omitempty"`
+	Sections []pageSection `json:"sections,omitempty"`
+	Name     string        `json:"name"`
+	Subject  string        `json:"subject"`
+	Bio      string        `json:"bio"`
+	Offer    string        `json:"offer"`
+	Telegram string        `json:"telegram"`
 }
 
 var tutorSlug = regexp.MustCompile("^[a-z][a-z0-9-]{1,30}[a-z0-9]$")
@@ -42,7 +49,7 @@ func (s server) saveTutor(c *fiber.Ctx) error {
 		return err
 	}
 	in.Slug = strings.ToLower(strings.TrimSpace(in.Slug))
-	if !tutorSlug.MatchString(in.Slug) || strings.Contains(" www admin api mail app cdn smtp support static auth "," "+in.Slug+" ") {
+	if !tutorSlug.MatchString(in.Slug) || strings.Contains(" www admin api mail app cdn smtp support static auth ", " "+in.Slug+" ") {
 		return fiber.NewError(400, "Use 3–32 letters, numbers or hyphens. Start with a letter and end with a letter or number.")
 	}
 	p := &in.Profile
@@ -56,6 +63,14 @@ func (s server) saveTutor(c *fiber.Ctx) error {
 	}
 	if p.Telegram != "" && !telegramHandle.MatchString(p.Telegram) {
 		return fiber.NewError(400, "Enter a Telegram username without a URL.")
+	}
+	if (p.Layout != "" && p.Layout != "center" && p.Layout != "column") || (p.Accent != "" && !regexp.MustCompile("^#[a-fA-F0-9]{6}$").MatchString(p.Accent)) || len(p.Sections) > 8 {
+		return bad("Check page design")
+	}
+	for _, block := range p.Sections {
+		if !validText(block.Heading, 90) || !validText(block.Text, 1500) {
+			return bad("Check page sections")
+		}
 	}
 	body, err := json.Marshal(p)
 	if err != nil {

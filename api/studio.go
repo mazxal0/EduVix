@@ -152,13 +152,15 @@ func (s server) command(c *fiber.Ctx) error {
 		}
 		out["id"] = in.ID
 	case "pack":
-  event="pack_created"
-  if in.Repeat<1||in.Repeat>100||in.Amount<int64(in.Repeat){return bad("Check package size and price")}
-  in.Kind="payment"
-  if err=record(tx,in);err==nil{
-   _,err=tx.Exec("INSERT INTO packs(owner,pupil,left_count,balance,total) VALUES($1,$2,$3,$4,$3)",in.Owner,in.Pupil,in.Repeat,in.Amount)
-  }
- case "payment":
+		event = "pack_created"
+		if in.Repeat < 1 || in.Repeat > 100 || in.Amount < int64(in.Repeat) {
+			return bad("Check package size and price")
+		}
+		in.Kind = "payment"
+		if err = record(tx, in); err == nil {
+			_, err = tx.Exec("INSERT INTO packs(owner,pupil,left_count,balance,total) VALUES($1,$2,$3,$4,$3)", in.Owner, in.Pupil, in.Repeat, in.Amount)
+		}
+	case "payment":
 		err = record(tx, in)
 		event = "payment_recorded"
 	case "lesson", "finish", "cancel":

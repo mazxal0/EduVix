@@ -49,16 +49,24 @@ func saveLesson(tx *sql.Tx, in commandInput, loc *time.Location, info []byte, ou
 		if price == 0 {
 			return nil
 		}
-		var pack,unit int64
-  err:=tx.QueryRow("SELECT id,balance/left_count FROM packs WHERE owner=$1 AND pupil=$2 AND left_count>0 ORDER BY id LIMIT 1 FOR UPDATE",in.Owner,pupil).Scan(&pack,&unit)
-  if err!=nil && err!=sql.ErrNoRows{return err}
-  if err==nil{
-   if in.Paid{return bad("This lesson is already covered by a package")}
-   if _,err=tx.Exec("UPDATE packs SET balance=balance-$2,left_count=left_count-1 WHERE id=$1",pack,unit);err!=nil{return err}
-   if _,err=tx.Exec("UPDATE lessons SET price=$2,pack=$3 WHERE id=$1",in.ID,unit,pack);err!=nil{return err}
-   price=unit
-  }
-  if _, err := tx.Exec("INSERT INTO ledger(owner,pupil,lesson,amount,kind) VALUES($1,$2,$3,-($4::bigint),'charge')", in.Owner, pupil, in.ID, price); err != nil {
+		var pack, unit int64
+		err := tx.QueryRow("SELECT id,balance/left_count FROM packs WHERE owner=$1 AND pupil=$2 AND left_count>0 ORDER BY id LIMIT 1 FOR UPDATE", in.Owner, pupil).Scan(&pack, &unit)
+		if err != nil && err != sql.ErrNoRows {
+			return err
+		}
+		if err == nil {
+			if in.Paid {
+				return bad("This lesson is already covered by a package")
+			}
+			if _, err = tx.Exec("UPDATE packs SET balance=balance-$2,left_count=left_count-1 WHERE id=$1", pack, unit); err != nil {
+				return err
+			}
+			if _, err = tx.Exec("UPDATE lessons SET price=$2,pack=$3 WHERE id=$1", in.ID, unit, pack); err != nil {
+				return err
+			}
+			price = unit
+		}
+		if _, err := tx.Exec("INSERT INTO ledger(owner,pupil,lesson,amount,kind) VALUES($1,$2,$3,-($4::bigint),'charge')", in.Owner, pupil, in.ID, price); err != nil {
 			return err
 		}
 		if in.Paid {
@@ -156,8 +164,12 @@ func saveLesson(tx *sql.Tx, in commandInput, loc *time.Location, info []byte, ou
 		return e
 	}
 	var blocked bool
- if err:=tx.QueryRow(`SELECT EXISTS(SELECT FROM lessons a JOIN trials b ON b.owner=a.owner WHERE a.owner=$1 AND a.id=ANY($2) AND b.starts<a.starts+make_interval(mins=>a.duration) AND a.starts<b.starts+make_interval(mins=>b.duration))`,in.Owner,ids).Scan(&blocked);err!=nil{return err}
- if blocked{return trialConflict()}
- out["ids"] = ids
+	if err := tx.QueryRow(`SELECT EXISTS(SELECT FROM lessons a JOIN trials b ON b.owner=a.owner WHERE a.owner=$1 AND a.id=ANY($2) AND b.starts<a.starts+make_interval(mins=>a.duration) AND a.starts<b.starts+make_interval(mins=>b.duration))`, in.Owner, ids).Scan(&blocked); err != nil {
+		return err
+	}
+	if blocked {
+		return trialConflict()
+	}
+	out["ids"] = ids
 	return nil
 }

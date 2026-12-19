@@ -1,6 +1,6 @@
-import type {Translator} from "./messages";
-import {browserText} from "./messages";
-import {useText} from "./language";
+import type { Translator } from "./messages";
+import { browserText } from "./messages";
+import { useText } from "./language";
 import { Select } from "./select";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
@@ -69,7 +69,7 @@ function Amount({
   );
 }
 function Duration({ value }: { value: number }) {
- const tr=useText();
+  const tr = useText();
   return (
     <label>
       {tr("Duration, min")}
@@ -85,12 +85,15 @@ function Duration({ value }: { value: number }) {
   );
 }
 function Format({ info }: { info?: Info }) {
- const tr=useText();
+  const tr = useText();
   return (
     <>
       <label>
         {tr("Format")}
-        <Select name="format" defaultValue={info?.format==="Очно"?"In person":info?.format}>
+        <Select
+          name="format"
+          defaultValue={info?.format === "Очно" ? "In person" : info?.format}
+        >
           <option value="Online">{tr("Online")}</option>
           <option value="In person">{tr("In person")}</option>
         </Select>
@@ -118,7 +121,7 @@ export function SettingsForm({
   error,
   onboard = false,
 }: Tools & { onboard?: boolean }) {
- const tr=useText();
+  const tr = useText();
   const s = data.settings;
   return (
     <form
@@ -245,7 +248,7 @@ export function SettingsForm({
   );
 }
 export function Editor(props: Tools & { panel: Panel; works: Work[] }) {
- const tr=useText();
+  const tr = useText();
   const { panel, data, open, send, error, busy } = props;
   const { type, l, p } = panel,
     s = data.settings;
@@ -285,7 +288,7 @@ export function Editor(props: Tools & { panel: Panel; works: Work[] }) {
         {list.map((v) => (
           <option key={v.id} value={v.id}>
             {v.name}
-            {v.archived ? (" " + tr("· archive")) : ""}
+            {v.archived ? " " + tr("· archive") : ""}
           </option>
         ))}
       </Select>
@@ -342,13 +345,22 @@ export function Editor(props: Tools & { panel: Panel; works: Work[] }) {
     }
     if (
       type === "payment" &&
-      (kind === "pack" ? confirm(tr("Lesson package")+" × "+f.quantity+" · "+rub(cents(f.amount))+"?") : kind !== "payment"
-        ? confirm(kinds(tr)[kind] + " · " + rub(cents(f.amount)) + "?")
-        : true)
+      (kind === "pack"
+        ? confirm(
+            tr("Lesson package") +
+              " × " +
+              f.quantity +
+              " · " +
+              rub(cents(f.amount)) +
+              "?",
+          )
+        : kind !== "payment"
+          ? confirm(kinds(tr)[kind] + " · " + rub(cents(f.amount)) + "?")
+          : true)
     )
       send({
-        action: kind==="pack"?"pack":type,
-        repeat:Number(f.quantity)||0,
+        action: kind === "pack" ? "pack" : type,
+        repeat: Number(f.quantity) || 0,
         pupil: id,
         amount: cents(f.amount),
         kind,
@@ -450,15 +462,33 @@ export function Editor(props: Tools & { panel: Panel; works: Work[] }) {
             <Select value={kind} onChange={(e) => change(e.target.value)}>
               {options({
                 payment: tr("Payment or prepayment"),
- pack:tr("Lesson package"),
+                pack: tr("Lesson package"),
                 refund: tr("Refund"),
                 credit: tr("Student credit"),
                 debit: tr("Extra charge"),
               })}
             </Select>
           </label>
-          {kind==="pack"&&<label>{tr("Lessons in package")}<input type="number" min={1} max={100} name="quantity" required defaultValue={8}/></label>}
- <Amount name="amount" label={kind==="pack"?tr("Total package price, ₽"):tr("Amount, ₽")} positive />
+          {kind === "pack" && (
+            <label>
+              {tr("Lessons in package")}
+              <input
+                type="number"
+                min={1}
+                max={100}
+                name="quantity"
+                required
+                defaultValue={8}
+              />
+            </label>
+          )}
+          <Amount
+            name="amount"
+            label={
+              kind === "pack" ? tr("Total package price, ₽") : tr("Amount, ₽")
+            }
+            positive
+          />
           {method}
           <label>
             {tr("Comment")}
@@ -478,11 +508,18 @@ export function Editor(props: Tools & { panel: Panel; works: Work[] }) {
           <p>
             {local(l.starts, s.zone).replace("T", " ")} · {rub(l.price)}
           </p>
-          {l.pack&&<small>{tr("Lesson package")} №{l.pack}</small>}
- {Object.entries(l.info).map(([k, v]) =>
+          {l.pack && (
+            <small>
+              {tr("Lesson package")} №{l.pack}
+            </small>
+          )}
+          {Object.entries(l.info).map(([k, v]) =>
             v ? (
               <p key={k}>
-                <b>{infoTitles(tr)[k] || k}</b> {k==="format"&&(v==="Online"||v==="In person")?tr(v):v}
+                <b>{infoTitles(tr)[k] || k}</b>{" "}
+                {k === "format" && (v === "Online" || v === "In person")
+                  ? tr(v)
+                  : v}
               </p>
             ) : null,
           )}
@@ -571,7 +608,8 @@ export function Editor(props: Tools & { panel: Panel; works: Work[] }) {
       {type === "finish" && l && (
         <>
           <h3>
-            {selected?.name} · {cost>0&&selected?.remaining?tr("Lesson package"):rub(cost)}
+            {selected?.name} ·{" "}
+            {cost > 0 && selected?.remaining ? tr("Lesson package") : rub(cost)}
           </h3>
           {["result", "performance", "repeat", "homework"].map((k) => (
             <label key={k}>
@@ -579,11 +617,19 @@ export function Editor(props: Tools & { panel: Panel; works: Work[] }) {
               <input name={k} />
             </label>
           ))}
-          {cost>0&&selected?.remaining?<p>{tr("Package after lesson")} · {selected.remaining-1}</p>:<><label className="check">
-            <input type="checkbox" name="paid" />
-            {tr("Payment received")} {rub(cost)}
-          </label>
-          {method}</>}
+          {cost > 0 && selected?.remaining ? (
+            <p>
+              {tr("Package after lesson")} · {selected.remaining - 1}
+            </p>
+          ) : (
+            <>
+              <label className="check">
+                <input type="checkbox" name="paid" />
+                {tr("Payment received")} {rub(cost)}
+              </label>
+              {method}
+            </>
+          )}
           <Link target="_blank" href="/teacher/constructor">
             {tr("Assign via builder ↗")}
           </Link>
@@ -649,7 +695,7 @@ export function Editor(props: Tools & { panel: Panel; works: Work[] }) {
     </form>
   );
 }
-const infoTitles = (tr: Translator): Info  => ({
+const infoTitles = (tr: Translator): Info => ({
   plan: tr("Plan"),
   topic: tr("Topic"),
   format: tr("Format"),
@@ -675,7 +721,7 @@ function optionsFields(p?: Pupil) {
 }
 
 function PupilProfile(props: Tools & { p: Pupil; works: Work[] }) {
- const tr=useText();
+  const tr = useText();
   const { data, p, open } = props;
   const lessons = data.lessons.filter((l) => l.pupil === p.id),
     entries = data.ledger.filter((e) => e.pupil === p.id);
@@ -690,7 +736,11 @@ function PupilProfile(props: Tools & { p: Pupil; works: Work[] }) {
         <Initials p={p} />
         <div>
           <h3>{p.name}</h3>
- {!!p.remaining&&<p>{tr("Prepaid lessons")} · {p.remaining}</p>}
+          {!!p.remaining && (
+            <p>
+              {tr("Prepaid lessons")} · {p.remaining}
+            </p>
+          )}
           <span>
             {[p.subject, rub(p.rate) + " / " + p.duration + (" " + tr("min"))]
               .filter(Boolean)
@@ -722,11 +772,13 @@ function PupilProfile(props: Tools & { p: Pupil; works: Work[] }) {
         </button>
       </div>
       <div className="subtabs">
-        {[tr("Overview"), tr("Lessons"), tr("Finances"), tr("Notes")].map((t, i) => (
-          <button key={t} aria-pressed={tab === i} onClick={() => set(i)}>
-            {t}
-          </button>
-        ))}
+        {[tr("Overview"), tr("Lessons"), tr("Finances"), tr("Notes")].map(
+          (t, i) => (
+            <button key={t} aria-pressed={tab === i} onClick={() => set(i)}>
+              {t}
+            </button>
+          ),
+        )}
       </div>
       {tab === 0 && (
         <>
@@ -737,7 +789,9 @@ function PupilProfile(props: Tools & { p: Pupil; works: Work[] }) {
           />
           <div className="profile-summary">
             <h3>{balanceLabel(balance(entries, p.id))}</h3>
-            <p>{tr("Lessons completed ·")} {count}</p>
+            <p>
+              {tr("Lessons completed ·")} {count}
+            </p>
             <p>
               {tr("Received ·")}{" "}
               {rub(

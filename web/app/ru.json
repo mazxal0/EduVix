@@ -122,8 +122,8 @@
   "By number": "По номеру",
   "Clear paper?": "Очистить вариант?",
   "Clear": "Очистить",
-  "Move up": "Поднять задание",
-  "Move down": "Опустить задание",
+  "Move up": "Выше",
+  "Move down": "Ниже",
   "Remove": "Убрать",
   "Select tasks from the bank.": "Выберите задания из банка.",
   "Continue to publish →": "К публикации →",
@@ -736,5 +736,16 @@
   "Lessons in package": "Занятий в абонементе",
   "Total package price, ₽": "Стоимость всего абонемента, ₽",
   "Package after lesson": "Остаток занятий после списания",
-  "Prepaid lessons": "Осталось занятий по абонементу"
+  "Prepaid lessons": "Осталось занятий по абонементу",
+  "Page layout": "Шаблон страницы",
+  "Classic": "Классический",
+  "Portrait": "Портрет",
+  "Two columns": "Две колонки",
+  "Accent colour": "Цвет акцента",
+  "Default colour": "Вернуть цвет темы",
+  "Section title": "Заголовок блока",
+  "Section text": "Текст блока",
+  "Remove section?": "Удалить блок?",
+  "Remove section": "Удалить блок",
+  "Add section": "Добавить блок"
 }

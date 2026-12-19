@@ -1,6 +1,6 @@
 # EduVix
 
-EduVix is an English-language workspace for tutors and students. Schedule lessons, track payments, build EGE practice papers and review individual attempts.
+EduVix is a Russian and English workspace for tutors and students. Schedule lessons, track payments, build EGE practice papers and review individual attempts.
 
 ## Run locally
 
@@ -23,6 +23,12 @@ Open [EduVix](http://localhost:3001) and [Mailpit](http://localhost:18025). The 
 ## Share a tutor page
 
 Open Settings → Public tutor page. Choose a permanent address such as /t/alex-maths. Enter a public name, teaching subject and introduction. Optionally add lesson details and a public Telegram handle. Preview and save a private draft, then publish when ready. Anyone with the link can see published details. Unpublish hides the page while keeping the address reserved. Telegram links open a conversation without sending messages. They do not reserve a lesson or link a student.
+
+Choose Classic, Portrait or Two columns, set an accent and reorder up to eight text sections before publishing. Open trial slots below the editor. Each slot blocks overlapping regular lessons. Visitors book in their local time without signing up. The teacher sees contact information in Settings and handles cancellations directly. Include ?utm_source=vk in campaign links. Analytics shows page views, successful bookings and conversion over 30 studio-local dates. Reloads count as views. Removing a booking does not erase historical conversion data.
+
+## Lesson packages
+
+Choose Record payment → Lesson package, enter the lesson count and the full price received. Completing a paid lesson uses the oldest outstanding package for this pupil. The ledger divides its remaining kopecks among unused lessons and carries the remainder forward. Free and cancelled lessons consume no units. A refund entry alone does not revoke units. Package sales are bookkeeping entries and do not initiate bank transactions.
 
 ## Assign practice
 

@@ -132,8 +132,10 @@ func main() {
 	if address == "" {
 		address = ":8080"
 	}
-	if token:=os.Getenv("TELEGRAM_BOT_TOKEN");token!="" && os.Getenv("TELEGRAM_BOT_USERNAME")!=""{go s.telegram("https://api.telegram.org/bot"+token+"/")}
- log.Fatal(s.app().Listen(address))
+	if token := os.Getenv("TELEGRAM_BOT_TOKEN"); token != "" && os.Getenv("TELEGRAM_BOT_USERNAME") != "" {
+		go s.telegram("https://api.telegram.org/bot" + token + "/")
+	}
+	log.Fatal(s.app().Listen(address))
 }
 
 func (s server) app() *fiber.App {
@@ -168,9 +170,9 @@ func (s server) app() *fiber.App {
 	api.Get("/share/:token", s.setInfo)
 	api.Get("/join/:token", s.inviteInfo)
 	api.Get("/tutors/:slug", s.publicTutor)
- api.Get("/tutors/:slug/trials", s.openTrials)
- api.Post("/tutors/:slug/trials/:id", limiter.New(limiter.Config{Max:120,Expiration:time.Minute}),s.bookTrial)
- api.Post("/tutors/:slug/view",limiter.New(limiter.Config{Max:600,Expiration:time.Minute}),s.trackView)
+	api.Get("/tutors/:slug/trials", s.openTrials)
+	api.Post("/tutors/:slug/trials/:id", limiter.New(limiter.Config{Max: 120, Expiration: time.Minute}), s.bookTrial)
+	api.Post("/tutors/:slug/view", limiter.New(limiter.Config{Max: 600, Expiration: time.Minute}), s.trackView)
 
 	api.Post("/visit", limiter.New(limiter.Config{Max: 300, Expiration: time.Minute}), s.visit)
 	auth := api.Group("", s.authenticate)
@@ -192,13 +194,13 @@ func (s server) app() *fiber.App {
 	teacher := auth.Group("/teacher", allow("teacher"), s.access)
 	teacher.Get("/studio", s.studio)
 	teacher.Get("/page", s.tutorPage)
- teacher.Get("/telegram",s.botSettings)
- teacher.Post("/telegram",s.botSettings)
- teacher.Delete("/telegram",s.botSettings)
- teacher.Get("/traffic",s.traffic)
- teacher.Get("/trials",s.trials)
- teacher.Post("/trials",s.addTrial)
- teacher.Delete("/trials/:id",s.cancelTrial)
+	teacher.Get("/telegram", s.botSettings)
+	teacher.Post("/telegram", s.botSettings)
+	teacher.Delete("/telegram", s.botSettings)
+	teacher.Get("/traffic", s.traffic)
+	teacher.Get("/trials", s.trials)
+	teacher.Post("/trials", s.addTrial)
+	teacher.Delete("/trials/:id", s.cancelTrial)
 	teacher.Put("/page", s.saveTutor)
 	teacher.Get("/access", func(c *fiber.Ctx) error {
 		return s.jsonQuery(c, "SELECT json_build_object('settings',to_jsonb(s),'active',greatest(trial_end,paid_until)>now()) FROM studios s WHERE owner=$1", current(c).ID)
