@@ -151,3 +151,5 @@ CREATE TABLE IF NOT EXISTS pupil_invitations(
  used_at timestamptz, FOREIGN KEY(owner,pupil) REFERENCES pupils(owner,id),
  CHECK(expires_at>issued_at)
 );
+
+CREATE TABLE IF NOT EXISTS trials(id bigserial PRIMARY KEY,owner bigint NOT NULL REFERENCES studios(owner),starts timestamptz NOT NULL,duration int NOT NULL,guest text,email text,booked timestamptz,UNIQUE(owner,starts));

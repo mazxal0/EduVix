@@ -1,4 +1,5 @@
 "use client";
+import {Trials} from "./trials";
 import {useText} from "./language";
 import { useState } from "react";
 import { api } from "./model";
@@ -177,7 +178,8 @@ function Editor({ initial }: { initial: PageData }) {
           </div>
         </form>
       </details>
-      {notice && <p role="status">{notice}</p>}
+      {saved.slug && <Trials/>}
+{notice && <p role="status">{notice}</p>}
       <ErrorLine message={action.error} />
     </>
   );

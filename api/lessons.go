@@ -146,6 +146,9 @@ func saveLesson(tx *sql.Tx, in commandInput, loc *time.Location, info []byte, ou
 	if e != sql.ErrNoRows {
 		return e
 	}
-	out["ids"] = ids
+	var blocked bool
+ if err:=tx.QueryRow(`SELECT EXISTS(SELECT FROM lessons a JOIN trials b ON b.owner=a.owner WHERE a.owner=$1 AND a.id=ANY($2) AND b.starts<a.starts+make_interval(mins=>a.duration) AND a.starts<b.starts+make_interval(mins=>b.duration))`,in.Owner,ids).Scan(&blocked);err!=nil{return err}
+ if blocked{return trialConflict()}
+ out["ids"] = ids
 	return nil
 }

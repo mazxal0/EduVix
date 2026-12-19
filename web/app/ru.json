@@ -709,5 +709,16 @@
   "1,500 ₽": "1 500 ₽",
   "1,800 ₽": "1 800 ₽",
   "en_GB": "ru_RU",
-  "EduVix — teacher workspace": "EduVix — кабинет преподавателя"
+  "EduVix — teacher workspace": "EduVix — кабинет преподавателя",
+  "Trial booked": "Вы записаны на пробное занятие",
+  "Book a trial lesson": "Записаться на пробное занятие",
+  "Trial lessons": "Пробные занятия",
+  "Start time": "Начало",
+  "Offer slot": "Открыть запись",
+  "Available": "Свободно",
+  "Remove this slot? Notify any booked student yourself.": "Убрать это время? Если ученик уже записан, сообщите ему об отмене самостоятельно.",
+  "Remove slot": "Убрать",
+  "Your name": "Ваше имя",
+  "Your name and email will be shared with this tutor.": "Преподаватель получит ваше имя и адрес электронной почты.",
+  "Confirm booking": "Подтвердить запись"
 }

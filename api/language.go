@@ -23,6 +23,9 @@ func localMessage(ru bool, message string) string {
 }
 
 var russianMessages = map[string]string{
+"This time is unavailable. Choose another slot.":"Это время недоступно. Выберите другое.",
+"Choose a future time and 10–180 minutes.":"Выберите время в будущем и длительность от 10 до 180 минут.",
+"Check your name and email.":"Проверьте имя и электронную почту.",
 	"A student has already started a later attempt": "У ученика уже начата попытка с большим номером",
 	"Access expired. View and export are available.": "Срок доступа истёк. Доступны просмотр и экспорт",
 	"Access expired. You can still view and export data.": "Срок доступа истёк. Данные доступны для чтения и экспорта",

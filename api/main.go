@@ -167,6 +167,8 @@ func (s server) app() *fiber.App {
 	api.Get("/share/:token", s.setInfo)
 	api.Get("/join/:token", s.inviteInfo)
 	api.Get("/tutors/:slug", s.publicTutor)
+ api.Get("/tutors/:slug/trials", s.openTrials)
+ api.Post("/tutors/:slug/trials/:id", s.bookTrial)
 	api.Post("/visit", limiter.New(limiter.Config{Max: 300, Expiration: time.Minute}), s.visit)
 	auth := api.Group("", s.authenticate)
 	auth.Post("/join/:token", allow("student"), s.join)
@@ -187,6 +189,9 @@ func (s server) app() *fiber.App {
 	teacher := auth.Group("/teacher", allow("teacher"), s.access)
 	teacher.Get("/studio", s.studio)
 	teacher.Get("/page", s.tutorPage)
+ teacher.Get("/trials",s.trials)
+ teacher.Post("/trials",s.addTrial)
+ teacher.Delete("/trials/:id",s.cancelTrial)
 	teacher.Put("/page", s.saveTutor)
 	teacher.Get("/access", func(c *fiber.Ctx) error {
 		return s.jsonQuery(c, "SELECT json_build_object('settings',to_jsonb(s),'active',greatest(trial_end,paid_until)>now()) FROM studios s WHERE owner=$1", current(c).ID)

@@ -1,3 +1,4 @@
+import {Trials} from "../../trials";
 import {serverText} from "../../server-language";
 import { notFound } from "next/navigation";
 import { PublicShell } from "../../public-site";
@@ -25,6 +26,7 @@ export default async function TutorPage({
     <PublicShell>
       <section className="tutor-public">
         <TutorCard profile={profile} />
+<Trials slug={slug}/>
       </section>
     </PublicShell>
   );
