@@ -20,6 +20,10 @@ Open [EduVix](http://localhost:3001) and [Mailpit](http://localhost:18025). The 
 4. Choose a time in Schedule. Plan up to 104 weekly lessons. Move one lesson, upcoming lessons or the entire open series. Use the lesson form on touch devices.
 5. Finish a lesson to charge its price. Record partial payments, credits and refunds in Finances. Export CSV reports or download journal JSON from Settings. Press Ctrl+K or Cmd+K for quick search.
 
+## Share a tutor page
+
+Open Settings → Public tutor page. Choose a permanent address such as /t/alex-maths. Enter a public name, teaching subject and introduction. Optionally add lesson details and a public Telegram handle. Preview and save a private draft, then publish when ready. Anyone with the link can see published details. Unpublish hides the page while keeping the address reserved. Telegram links open a conversation without sending messages. They do not reserve a lesson or link a student.
+
 ## Assign practice
 
 The task bank includes 30 computer science and 30 mathematics examples. Search by topic, filter by difficulty or question number and preview LaTeX and images. Short answers support alternatives on separate lines. Separate sequence fields with semicolons. Teachers grade extended responses.

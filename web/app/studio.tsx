@@ -14,6 +14,7 @@ import {
 } from "./ui";
 import { WorkList } from "./learning";
 import { Dashboard, Finance, People } from "./reports";
+import { TutorSettings } from "./tutor-settings";
 import { Calendar } from "./calendar";
 import { Editor, SettingsForm } from "./studio-forms";
 import {
@@ -317,6 +318,9 @@ export function StudioPage({ section }: { section: string }) {
               <SettingsForm {...tools} />
             </section>
             <div className="stack">
+              <section className="card stack">
+                <TutorSettings />
+              </section>
               <section className="card stack">
                 <h2>{s.plan || "Trial"}</h2>
                 <p>

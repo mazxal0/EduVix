@@ -12,6 +12,10 @@ The UI, email, API messages, SEO, social preview, documentation and 60 seed task
 
 The student view shows completion separately from grading. Empty and whitespace-only answers count as missing. A student can review them or submit anyway. Drafts are scoped by user, assignment and attempt. A warning appears if browser storage fails.
 
+## Planner and tutor pages
+
+The paper-inspired theme includes a custom book mark, new app assets and an interactive lesson ledger on the homepage. Teachers can reserve a permanent /t/ address, preview and publish a private draft, share the URL or withdraw it. Telegram is optional. No domain configuration, automatic booking or messaging service is required.
+
 ## Limits
 
 Subscription renewal is manual. Plans currently share features. No external deployment, automatic billing, physical device certification, offline synchronisation or independent accessibility audit is included. Historical active student counts use current archive state. General links cannot infer a match to a manually created record. Use personal links to avoid duplicates.
@@ -19,4 +23,4 @@ Subscription renewal is manual. Plans currently share features. No external depl
 Check ROADMAP.md for deployment prerequisites.
 ## Verification
 
-Go tests and Next.js production compilation passed. All 22 Playwright tests passed on an isolated Compose stack with Chrome, PostgreSQL, RustFS and Mailpit. The mobile attempt test covers draft recovery, whitespace, cancellation, submission with blanks and retry isolation. Responsive checks cover nine viewport widths.
+Go tests and Next.js production compilation passed. All 23 Playwright tests passed on an isolated Compose stack with Chrome, PostgreSQL, RustFS and Mailpit. The mobile attempt test covers draft recovery, whitespace, cancellation, submission with blanks and retry isolation. Tutor tests cover draft privacy, publication, slug conflicts and withdrawal. Responsive checks cover nine viewport widths.

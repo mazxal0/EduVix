@@ -11,6 +11,10 @@ The system is a modular monolith with a Next.js App Router frontend and a Go Fib
 - works.go, sharing.go and settings.go handle immutable assignment snapshots, attempts, grading and feedback. demo.go seeds tasks and upgrades unchanged seed text. media_ai.go integrates private RustFS objects and optional DeepSeek drafts.
 - studio.tsx coordinates page state. studio-forms.tsx, reports.tsx and calendar.tsx own separate views. The browser stores theme preferences and local drafts. PostgreSQL owns shared data.
 
+## Public tutor pages
+
+The tutor module in api/tutor.go persists a separate public profile with a unique, permanent slug. Publication is explicit. The public query requires an active teacher and reads only the allowlisted profile. The server-rendered /t/[slug] route bypasses response caching and uses the same TutorCard as the settings preview. Withdrawal remains available after subscription expiry. Contact links do not grant student access.
+
 ## Scaling and metrics
 
 The teacher journal loads as a unit. Measure payloads before moving to paginated reads and server aggregates. DAU, WAU and MAU count distinct accounts with active events in rolling 1, 7 and 30 day windows. The session endpoint records daily activity. Public views include repeat visits. Subscription audit entries remain separate from product metrics.

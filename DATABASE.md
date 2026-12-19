@@ -5,6 +5,7 @@ Startup applies api/schema.sql inside a transaction protected by an advisory loc
 | Table | Responsibility |
 |---|---|
 | users, sessions, account_links | Identity, password hashes, seven-day sessions and 30-minute single-use email links |
+| tutor_pages | One optional page per studio. Unique permanent slug, allowlisted JSON profile and publication flag |
 | studios | Owner, time zone, lesson rate, trial, subscription and revision |
 | pupils | Contacts, notes and optional account unique within each studio |
 | pupil_invitations | Unique digest, issue, expiry and redemption times, composite foreign key to owner and pupil |

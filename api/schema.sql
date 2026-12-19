@@ -138,6 +138,13 @@ CREATE TABLE IF NOT EXISTS account_links(
  expires timestamptz NOT NULL, PRIMARY KEY(actor,kind)
 );
 
+CREATE TABLE IF NOT EXISTS tutor_pages(
+ owner bigint PRIMARY KEY REFERENCES studios(owner) ON DELETE CASCADE,
+ slug text NOT NULL UNIQUE,
+ profile jsonb NOT NULL,
+ published boolean NOT NULL DEFAULT false
+);
+
 CREATE TABLE IF NOT EXISTS pupil_invitations(
  owner bigint NOT NULL, pupil bigint PRIMARY KEY, token_hash text NOT NULL UNIQUE,
  issued_at timestamptz NOT NULL DEFAULT now(), expires_at timestamptz NOT NULL,

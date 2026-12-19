@@ -23,6 +23,10 @@ POST /teacher/pupils/:id/invite returns 201 with token and expires. Only an acti
 
 POST /register accepts invite for students. Signed-in students POST /join/:token. The same account can retry successfully until expiry. A different existing record yields 409. Invalid or consumed invitations yield 410. Registration rolls back on conflict. POST /teacher/invite returns the general link. Use ?rotate=1 to rotate it.
 
+## Tutor pages
+
+GET /teacher/page returns the signed-in teacher's saved page or an empty object. PUT /teacher/page accepts slug, published and profile with name, subject, bio, offer and telegram. Only explicit profile fields are public. The first save reserves a permanent lowercase address. Conflicts return 409. DELETE /teacher/page hides the page while retaining the draft and is available after trial expiry. GET /tutors/:slug returns a published profile or 404.
+
 ## Other endpoints
 
 - POST /register, /login, /logout, /forgot, /verify-email, /redeem. GET and PUT /me. POST /visit accepts landing_viewed or registration_started.

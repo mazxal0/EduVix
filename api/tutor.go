@@ -1,0 +1,89 @@
+package main
+
+import (
+	"encoding/json"
+	"errors"
+	"regexp"
+	"strings"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/jackc/pgx/v5/pgconn"
+)
+
+// Never expose the account or journal models through a public response.
+type tutorProfile struct {
+	Name     string `json:"name"`
+	Subject  string `json:"subject"`
+	Bio      string `json:"bio"`
+	Offer    string `json:"offer"`
+	Telegram string `json:"telegram"`
+}
+
+var tutorSlug = regexp.MustCompile("^[a-z][a-z0-9-]{1,30}[a-z0-9]$")
+var telegramHandle = regexp.MustCompile("^[a-zA-Z][a-zA-Z0-9_]{4,31}$")
+
+func (s server) publicTutor(c *fiber.Ctx) error {
+	return s.jsonQuery(c, `SELECT p.profile FROM tutor_pages p JOIN users u ON u.id=p.owner
+ WHERE p.slug=$1 AND p.published AND u.active AND u.role='teacher'`, c.Params("slug"))
+}
+
+func (s server) tutorPage(c *fiber.Ctx) error {
+	return s.jsonQuery(c, `SELECT coalesce((SELECT json_build_object('slug',slug,'published',published,'profile',profile)
+ FROM tutor_pages WHERE owner=$1),'{}'::json)`, current(c).ID)
+}
+
+func (s server) saveTutor(c *fiber.Ctx) error {
+	var in struct {
+		Slug      string
+		Published bool
+		Profile   tutorProfile
+	}
+	if err := decode(c, &in); err != nil {
+		return err
+	}
+	in.Slug = strings.ToLower(strings.TrimSpace(in.Slug))
+	if !tutorSlug.MatchString(in.Slug) {
+		return fiber.NewError(400, "Use 3–32 letters, numbers or hyphens. Start with a letter and end with a letter or number.")
+	}
+	p := &in.Profile
+	p.Name = strings.TrimSpace(p.Name)
+	p.Subject = strings.TrimSpace(p.Subject)
+	p.Bio = strings.TrimSpace(p.Bio)
+	p.Offer = strings.TrimSpace(p.Offer)
+	p.Telegram = strings.TrimPrefix(strings.TrimSpace(p.Telegram), "@")
+	if !validText(p.Name, 80) || !validText(p.Subject, 100) || !validText(p.Bio, 1200) || len([]rune(p.Offer)) > 140 {
+		return fiber.NewError(400, "Check the public name, subject, introduction and lesson details.")
+	}
+	if p.Telegram != "" && !telegramHandle.MatchString(p.Telegram) {
+		return fiber.NewError(400, "Enter a Telegram username without a URL.")
+	}
+	body, err := json.Marshal(p)
+	if err != nil {
+		return err
+	}
+	res, err := s.db.ExecContext(c.UserContext(), `INSERT INTO tutor_pages(owner,slug,profile,published)
+ VALUES($1,$2,$3::jsonb,$4) ON CONFLICT(owner) DO UPDATE SET profile=excluded.profile,published=excluded.published
+ WHERE tutor_pages.slug=excluded.slug`, current(c).ID, in.Slug, string(body), in.Published)
+	var pg *pgconn.PgError
+	if errors.As(err, &pg) && pg.Code == "23505" {
+		return fiber.NewError(409, "That address is taken. Choose another.")
+	}
+	if err != nil {
+		return err
+	}
+	if n, err := res.RowsAffected(); err != nil {
+		return err
+	} else if n == 0 {
+		return fiber.NewError(409, "Your page already has a permanent address. Reload settings.")
+	}
+	return s.tutorPage(c)
+}
+
+// A teacher must be able to withdraw public details even after a trial ends.
+func (s server) hideTutor(c *fiber.Ctx) error {
+	_, err := s.db.ExecContext(c.UserContext(), "UPDATE tutor_pages SET published=false WHERE owner=$1", current(c).ID)
+	if err != nil {
+		return err
+	}
+	return c.SendStatus(204)
+}
