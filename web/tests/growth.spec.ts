@@ -6,6 +6,10 @@ async function tutor(r:APIRequestContext){
  expect((await r.put("/api/teacher/page",{data:{slug,profile,published:true}})).ok()).toBeTruthy()
  return {slug,profile}
 }
+test("bot remains disabled without a token",async({page})=>{
+ await tutor(page.request)
+ expect(await (await page.request.get("/api/teacher/telegram")).json()).toEqual({enabled:false,linked:false})
+})
 test("host routes to published tutor only",async({page})=>{
  const {slug}=await tutor(page.request)
  const home=await page.request.get("/",{headers:{host:slug+".eduvix.ru"}})

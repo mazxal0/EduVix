@@ -57,6 +57,10 @@ Set E2E_URL to the test origin, E2E_MAIL to its Mailpit URL, E2E_ADMIN_PASSWORD 
 
 Publish a tutor page in teacher settings. In development use /t/alex-maths. In production set SITE_URL=https://eduvix.ru and COOKIE_SECURE=true. Point the apex and wildcard DNS records at the reverse proxy only after staging. Install a certificate for eduvix.ru and *.eduvix.ru using DNS validation. Forward Host unchanged to 127.0.0.1:3001, disable shared HTML caching and keep the API private. Verify a published and an unpublished slug before switching traffic.
 
+## Telegram
+
+Register a dedicated bot with BotFather. Set TELEGRAM_BOT_TOKEN and TELEGRAM_BOT_USERNAME (without @) in .env, recreate api and run one polling instance without a webhook. Teachers open Settings, connect in a private chat within ten minutes, press Start and refresh settings. Send /stop to unlink. Each booking since connection and each upcoming trial or regular lesson within 30 minutes generates a notice. No student contact details are sent.
+
 ## Languages
 
 EduVix selects English for English browsers and Russian otherwise. The RU / EN switch stores the choice on this host for one year. Built-in exercises follow the authoring language at publication. User content stays unchanged.

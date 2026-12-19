@@ -132,7 +132,8 @@ func main() {
 	if address == "" {
 		address = ":8080"
 	}
-	log.Fatal(s.app().Listen(address))
+	if token:=os.Getenv("TELEGRAM_BOT_TOKEN");token!="" && os.Getenv("TELEGRAM_BOT_USERNAME")!=""{go s.telegram("https://api.telegram.org/bot"+token+"/")}
+ log.Fatal(s.app().Listen(address))
 }
 
 func (s server) app() *fiber.App {
@@ -189,6 +190,9 @@ func (s server) app() *fiber.App {
 	teacher := auth.Group("/teacher", allow("teacher"), s.access)
 	teacher.Get("/studio", s.studio)
 	teacher.Get("/page", s.tutorPage)
+ teacher.Get("/telegram",s.botSettings)
+ teacher.Post("/telegram",s.botSettings)
+ teacher.Delete("/telegram",s.botSettings)
  teacher.Get("/trials",s.trials)
  teacher.Post("/trials",s.addTrial)
  teacher.Delete("/trials/:id",s.cancelTrial)

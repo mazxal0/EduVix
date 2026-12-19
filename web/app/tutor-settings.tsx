@@ -6,6 +6,16 @@ import { api } from "./model";
 import { useAction, useData, ErrorLine, Loading } from "./ui";
 import { TutorCard, type Tutor } from "./tutor";
 
+function BotSettings(){
+ const t=useText(),a=useAction();
+ const [version,refresh]=useState(0),[link,setLink]=useState("");
+ const {data,error}=useData<{enabled:boolean;linked:boolean}>("/teacher/telegram",version);
+ return <details><summary>{t("Telegram reminders")}</summary>
+ {data?.linked?<button className="button" onClick={()=>void a.run(async()=>{await api("/teacher/telegram","DELETE");setLink("");refresh(v=>v+1)})}>{t("Disconnect Telegram")}</button>:
+ data?.enabled?link?<div className="actions"><a href={link} target="_blank" rel="noreferrer">{t("Open Telegram and press Start within 10 minutes")}</a><button className="button" onClick={()=>{setLink("");refresh(v=>v+1)}}>{t("Check connection")}</button></div>:<button className="button" disabled={a.busy} onClick={()=>void a.run(async()=>setLink((await api<{url:string}>("/teacher/telegram","POST")).url))}>{t("Connect Telegram")}</button>:<p>{t("The bot is not configured on this server.")}</p>}
+ <ErrorLine message={error||a.error}/></details>
+}
+
 type PageData = { slug?: string; profile?: Tutor; published?: boolean };
 
 export function TutorSettings() {
@@ -13,7 +23,8 @@ export function TutorSettings() {
   const { data, error } = useData<PageData>("/teacher/page");
   return (
     <>
-      <h2>{tr("Public tutor page")}</h2>
+      <BotSettings/>
+<h2>{tr("Public tutor page")}</h2>
       {error ? (
         <ErrorLine message={error} />
       ) : data ? (

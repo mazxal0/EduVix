@@ -23,6 +23,10 @@ func localMessage(ru bool, message string) string {
 }
 
 var russianMessages = map[string]string{
+"New trial booking":"Новая запись на пробное занятие",
+"Trial starts soon":"Скоро пробное занятие",
+"Lesson starts soon":"Скоро занятие",
+"Notifications enabled. /stop to disconnect.":"Уведомления включены. Для отключения отправьте /stop.",
 "This time is unavailable. Choose another slot.":"Это время недоступно. Выберите другое.",
 "Choose a future time and 10–180 minutes.":"Выберите время в будущем и длительность от 10 до 180 минут.",
 "Check your name and email.":"Проверьте имя и электронную почту.",

@@ -720,5 +720,11 @@
   "Remove slot": "Убрать",
   "Your name": "Ваше имя",
   "Your name and email will be shared with this tutor.": "Преподаватель получит ваше имя и адрес электронной почты.",
-  "Confirm booking": "Подтвердить запись"
+  "Confirm booking": "Подтвердить запись",
+  "Telegram reminders": "Напоминания в Telegram",
+  "Disconnect Telegram": "Отключить Telegram",
+  "Open Telegram and press Start within 10 minutes": "Откройте Telegram и нажмите «Старт» в течение 10 минут",
+  "Check connection": "Проверить подключение",
+  "Connect Telegram": "Подключить Telegram",
+  "The bot is not configured on this server.": "Бот пока не настроен на сервере."
 }

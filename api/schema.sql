@@ -155,3 +155,6 @@ CREATE TABLE IF NOT EXISTS pupil_invitations(
 CREATE TABLE IF NOT EXISTS trials(id bigserial PRIMARY KEY,owner bigint NOT NULL REFERENCES studios(owner),starts timestamptz NOT NULL,duration int NOT NULL,guest text,email text,booked timestamptz,UNIQUE(owner,starts));
 
 
+
+CREATE TABLE IF NOT EXISTS bot_links(owner bigint PRIMARY KEY REFERENCES studios(owner),secret text UNIQUE,chat bigint UNIQUE,ru boolean NOT NULL,created timestamptz NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS bot_sent(owner bigint,kind text,event bigint,starts timestamptz,PRIMARY KEY(owner,kind,event,starts));
