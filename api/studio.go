@@ -1,0 +1,227 @@
+package main
+
+import (
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"github.com/gofiber/fiber/v2"
+	"net/url"
+	"regexp"
+	"strings"
+	"time"
+	_ "time/tzdata"
+)
+
+func bad(msg string) error { return fiber.NewError(400, msg) }
+func stale() error {
+	return fiber.NewError(409, "Данные изменились. Обновите страницу и повторите действие.")
+}
+func (s server) studio(c *fiber.Ctx) error {
+	id := current(c).ID
+	return s.jsonQuery(c, `SELECT json_build_object('settings',to_jsonb(s),'active',greatest(s.trial_end,s.paid_until)>now(),
+ 'pupils',(select coalesce(json_agg(to_jsonb(p)||jsonb_build_object('invite_until',i.expires_at,'account_name',u.name) order by p.name,p.id),'[]') from pupils p left join pupil_invitations i on p.id=i.pupil and i.used_at is null and i.expires_at>now() left join users u on u.id=p.account where p.owner=$1),
+ 'lessons',(select coalesce(json_agg(l order by l.starts),'[]') from lessons l where owner=$1),
+ 'ledger',(select coalesce(json_agg(e order by e.id desc),'[]') from ledger e where owner=$1))
+ FROM studios s WHERE owner=$1`, id)
+}
+
+type commandInput struct {
+	Action, Key, Name, Subject, Starts, State, Scope, Zone, Kind, Method, Note, Plan string
+	Owner, Revision, ID, Pupil, Amount, Rate, Price                                  int64
+	Duration, Repeat, Step, DayStart, DayEnd, Size, Months                           int
+	Archived, Paid, Future                                                           bool
+	Info                                                                             map[string]string
+}
+
+var requestKey = regexp.MustCompile("^[a-zA-Z0-9_-]{12,90}$")
+
+func (s server) command(c *fiber.Ctx) error {
+	var in commandInput
+	if err := decode(c, &in); err != nil {
+		return err
+	}
+	actor := current(c)
+	if !requestKey.MatchString(in.Key) {
+		return bad("Нет ключа операции")
+	}
+	if actor.Role == "admin" {
+		if in.Action != "activate" {
+			return fiber.ErrForbidden
+		}
+	} else {
+		in.Owner = actor.ID
+		if in.Action == "activate" {
+			return fiber.ErrForbidden
+		}
+	}
+	ctx := c.UserContext()
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	var revision int64
+	var zone string
+	var active, renew bool
+	err = tx.QueryRowContext(ctx, "SELECT revision,zone,greatest(trial_end,paid_until)>now(),paid_until IS NOT NULL FROM studios WHERE owner=$1 FOR UPDATE", in.Owner).Scan(&revision, &zone, &active, &renew)
+	if errors.Is(err, sql.ErrNoRows) {
+		return fiber.ErrNotFound
+	}
+	if err != nil {
+		return err
+	}
+	var old string
+	var result []byte
+	fingerprint := digest(string(c.Body()))
+	err = tx.QueryRow("SELECT fingerprint,result FROM changes WHERE owner=$1 AND request=$2 AND actor=$3", in.Owner, in.Key, actor.ID).Scan(&old, &result)
+	if err == nil {
+		if old != fingerprint {
+			return stale()
+		}
+		c.Type("json")
+		return c.Send(result)
+	}
+	if !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+	if revision != in.Revision {
+		return stale()
+	}
+	if !active && in.Action != "activate" && in.Action != "settings" {
+		return fiber.NewError(402, "Срок доступа истёк. Доступны просмотр и экспорт.")
+	}
+	if in.Info == nil {
+		in.Info = map[string]string{}
+	}
+	info, _ := json.Marshal(in.Info)
+	if len(info) > 16000 || len(in.Note) > 2000 || len(in.Subject) > 240 || in.Rate < 0 || in.Rate > 1000000000 || in.Price < 0 || in.Price > 1000000000 {
+		return bad("Проверьте длину полей и сумму")
+	}
+	if raw := in.Info["link"]; raw != "" {
+		u, e := url.Parse(raw)
+		if e != nil || u.Hostname() == "" || u.Scheme != "https" {
+			return bad("Для встречи нужна ссылка https://")
+		}
+	}
+	if in.Action == "lesson" || in.Action == "pupil" || in.Action == "settings" || in.Action == "onboard" {
+		if in.Duration < 5 || in.Duration > 720 {
+			return bad("Длительность от 5 до 720 минут")
+		}
+	}
+	out := fiber.Map{"revision": revision + 1}
+	event := in.Action
+	switch in.Action {
+	case "activate":
+		var until string
+		until, err = activate(tx, in)
+		out["until"] = until
+		out["plan"] = in.Plan
+		out["months"] = in.Months
+		out["reason"] = in.Note
+		event = "subscription_started"
+		if renew {
+			event = "subscription_renewed"
+		}
+	case "settings", "onboard":
+		if _, e := time.LoadLocation(in.Zone); e != nil || in.Zone == "" || in.Zone == "Local" || in.DayStart < 0 || in.DayEnd > 24 || in.DayStart >= in.DayEnd || in.Size < 0 || in.Size > 10000 || (in.Step != 15 && in.Step != 30 && in.Step != 60) {
+			return bad("Проверьте часовой пояс, часы и шаг")
+		}
+		_, err = tx.Exec("UPDATE studios SET subject=$2,rate=$3,duration=$4,zone=$5,step=$6,day_start=$7,day_end=$8,size=$9,onboarded=true WHERE owner=$1", in.Owner, in.Subject, in.Rate, in.Duration, in.Zone, in.Step, in.DayStart, in.DayEnd, in.Size)
+		if in.Action == "onboard" {
+			event = "onboarding_completed"
+		}
+	case "pupil":
+		in.Name = strings.TrimSpace(in.Name)
+		if !validText(in.Name, 100) {
+			return bad("Укажите имя ученика")
+		}
+		if in.ID == 0 {
+			err = tx.QueryRow("INSERT INTO pupils(owner,name,subject,rate,duration,info) VALUES($1,$2,$3,$4,$5,$6) RETURNING id", in.Owner, in.Name, in.Subject, in.Rate, in.Duration, info).Scan(&in.ID)
+			event = "student_created"
+		} else {
+			err = tx.QueryRow("UPDATE pupils SET name=$3,subject=$4,rate=$5,duration=$6,info=$7,archived=$8,updated_at=now() WHERE owner=$1 AND id=$2 RETURNING id", in.Owner, in.ID, in.Name, in.Subject, in.Rate, in.Duration, info, in.Archived).Scan(&in.ID)
+			if err == nil && in.Archived {
+				_, err = tx.Exec("DELETE FROM pupil_invitations WHERE owner=$1 AND pupil=$2 AND used_at IS NULL", in.Owner, in.ID)
+			}
+			if err == nil && in.Future {
+				_, err = tx.Exec("INSERT INTO lesson_history(owner,lesson,snapshot) SELECT owner,id,to_jsonb(l) FROM lessons l WHERE owner=$1 AND pupil=$2 AND state IN ('planned','moved') AND starts>now()", in.Owner, in.ID)
+				if err == nil {
+					_, err = tx.Exec("UPDATE lessons SET price=$3,updated_at=now() WHERE owner=$1 AND pupil=$2 AND state IN ('planned','moved') AND starts>now()", in.Owner, in.ID, in.Rate)
+				}
+			}
+		}
+		out["id"] = in.ID
+	case "payment":
+		err = record(tx, in)
+		event = "payment_recorded"
+	case "lesson", "finish", "cancel":
+		var loc *time.Location
+		loc, err = time.LoadLocation(zone)
+		if err == nil {
+			err = saveLesson(tx, in, loc, info, out)
+		}
+		if in.Action == "finish" {
+			event = "lesson_completed"
+		} else if in.Action == "lesson" && in.ID == 0 {
+			event = "lesson_created"
+		}
+	default:
+		return bad("Неизвестная операция")
+	}
+	if errors.Is(err, sql.ErrNoRows) {
+		return fiber.ErrNotFound
+	}
+	if err != nil {
+		return err
+	}
+	result, err = json.Marshal(out)
+	if err != nil {
+		return err
+	}
+	if _, err = tx.Exec("INSERT INTO changes(owner,actor,request,fingerprint,event,result) VALUES($1,$2,$3,$4,$5,$6)", in.Owner, actor.ID, in.Key, fingerprint, event, result); err != nil {
+		return err
+	}
+	if _, err = tx.Exec("INSERT INTO product_events(actor,event) VALUES($1,$2)", in.Owner, event); err != nil {
+		return err
+	}
+	if _, err = tx.Exec("UPDATE studios SET revision=revision+1,updated_at=now() WHERE owner=$1", in.Owner); err != nil {
+		return err
+	}
+	if err = tx.Commit(); err != nil {
+		return err
+	}
+	return c.JSON(out)
+}
+func record(tx *sql.Tx, in commandInput) error {
+	if in.Amount <= 0 || in.Amount > 10000000000 {
+		return bad("Проверьте сумму")
+	}
+	var cash int64
+	if err := tx.QueryRow("SELECT coalesce(sum(amount) FILTER (WHERE kind IN ('payment','refund')),0) FROM pupils p LEFT JOIN ledger e ON e.owner=p.owner AND e.pupil=p.id WHERE p.owner=$1 AND p.id=$2 GROUP BY p.id", in.Owner, in.Pupil).Scan(&cash); err != nil {
+		return err
+	}
+	switch in.Kind {
+	case "refund":
+		if cash < in.Amount {
+			return bad("Возврат превышает полученные оплаты")
+		}
+		in.Amount = -in.Amount
+	case "payment":
+	case "debit", "credit":
+		if strings.TrimSpace(in.Note) == "" {
+			return bad("Укажите причину корректировки")
+		}
+		if in.Kind == "debit" {
+			in.Amount = -in.Amount
+		}
+	default:
+		return bad("Выберите тип операции")
+	}
+	switch in.Method {
+	case "cash", "card", "transfer", "sbp", "other":
+	default:
+		return bad("Укажите способ оплаты")
+	}
+	_, err := tx.Exec("INSERT INTO ledger(owner,pupil,kind,amount,method,note) VALUES($1,$2,$3,$4,$5,$6)", in.Owner, in.Pupil, in.Kind, in.Amount, in.Method, in.Note)
+	return err
+}

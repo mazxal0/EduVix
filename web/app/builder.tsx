@@ -1,0 +1,122 @@
+'use client';
+import {Select} from "./select";
+import Link from 'next/link';
+import {useEffect,useMemo,useRef,useState} from 'react';
+import {ArrowDown,ArrowUp,Check,Plus,Search,X} from 'lucide-react';
+import {api,subjects} from './model';
+import type {Subject,Task,Student} from './model';
+import {RichText,formats} from './task-editor';
+import {AttemptSettings} from './attempt-settings';
+import {Empty,ErrorLine,Heading,Loading,useAction,useData,useSession} from './ui';
+
+type Draft={subject:Subject;ids:number[];title:string;kind:'set'|'exam'|'direct';minutes:string;maxAttempts:number;feedback:'each'|'last'|'never';due:string;student:string;instructions:string};
+type Published={id:number;token:string;title:string;kind:string;minutes:number;count:number;max_attempts:number;feedback:string};
+const initial:Draft={subject:'cs',ids:[],title:'',kind:'set',minutes:'',maxAttempts:1,feedback:'each',due:'',student:'',instructions:''};
+const levels={basic:'Базовый',medium:'Средний',hard:'Повышенный'};
+function restored(value:unknown):value is Draft{
+ if(!value||typeof value!=='object')return false;
+ const d=value as Draft;
+ return ['cs','math'].includes(d.subject)&&Array.isArray(d.ids)&&d.ids.length<=50&&d.ids.every(id=>Number.isSafeInteger(id)&&id>0)&&
+ ['set','exam','direct'].includes(d.kind)&&['each','last','never'].includes(d.feedback)&&Number.isInteger(d.maxAttempts)&&d.maxAttempts>=1&&d.maxAttempts<=10&&
+ [d.title,d.minutes,d.due,d.student,d.instructions].every(v=>typeof v==='string'&&v.length<=2000);
+}
+
+export function Builder(){
+ const {user}=useSession();
+ const [draft,setDraft]=useState<Draft>(initial);
+ const [loaded,setLoaded]=useState(false);
+ const [storageError,setStorageError]=useState(false);
+ const [view,setView]=useState('bank');
+ const [search,setSearch]=useState('');
+ const [topic,setTopic]=useState('');
+ const [number,setNumber]=useState('');
+ const [level,setLevel]=useState('');
+ const [format,setFormat]=useState('');
+ const [visible,setVisible]=useState(12);
+ const [version,refresh]=useState(0);
+ const [sent,setSent]=useState<{id:number;token?:string}>();
+ const action=useAction();
+ const tasks=useData<Task[]>('/teacher/tasks');
+ const students=useData<Student[]>('/teacher/students');
+ const works=useData<Published[]>('/teacher/sets',version);
+ const preview=useRef<HTMLDialogElement>(null);
+ const cacheKey='vektor-builder:'+user.id;
+ useEffect(()=>{
+  try{const parsed=JSON.parse(localStorage.getItem(cacheKey)??'null');if(restored(parsed))setDraft(parsed)}catch{}
+  setLoaded(true);
+ },[cacheKey]);
+ useEffect(()=>{
+  if(!loaded)return;
+  try{localStorage.setItem(cacheKey,JSON.stringify(draft));setStorageError(false)}catch{setStorageError(true)}
+ },[cacheKey,draft,loaded]);
+ const update=(patch:Partial<Draft>)=>{setDraft(d=>({...d,...patch}));setSent(undefined)};
+ const all=useMemo(()=>tasks.data?.filter(t=>t.subject===draft.subject)??[],[tasks.data,draft.subject]);
+ const selected=useMemo(()=>draft.ids.map(id=>all.find(t=>t.id===id)).filter((t):t is Task=>!!t),[draft.ids,all]);
+ const options=useMemo(()=>all.filter(t=>(!topic||t.topic===topic)&&(!number||t.number===Number(number))&&(!level||t.difficulty===level)&&(!format||(t.format??'short')===format)&&(!search||(t.title+' '+t.prompt+' '+(t.topic??'')).toLocaleLowerCase('ru-RU').includes(search.toLocaleLowerCase('ru-RU')))),[all,topic,number,level,format,search]);
+ const topics=[...new Set(all.map(t=>t.topic).filter((t):t is string=>!!t))].sort((a,b)=>a.localeCompare(b,'ru'));
+ const numbers=[...new Set(all.map(t=>t.number))].sort((a,b)=>a-b);
+ const totalPoints=selected.reduce((sum,t)=>sum+t.points,0);
+ const totalMinutes=selected.reduce((sum,t)=>sum+(t.estimate??5),0);
+ const choose=(id:number)=>update({ids:draft.ids.includes(id)?draft.ids.filter(v=>v!==id):draft.ids.length<50?[...draft.ids,id]:draft.ids});
+ const addRandom=(count:number)=>{
+  const available=options.filter(t=>!draft.ids.includes(t.id));
+  for(let i=available.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[available[i],available[j]]=[available[j],available[i]]}
+  update({ids:[...selected.map(t=>t.id),...available.slice(0,Math.min(count,50-selected.length)).map(t=>t.id)]});
+ };
+ const move=(id:number,before:number)=>{
+  if(id===before)return;
+  const ids=selected.map(t=>t.id);const from=ids.indexOf(id),to=ids.indexOf(before);
+  if(from<0||to<0)return;ids.splice(from,1);ids.splice(to,0,id);update({ids});
+ };
+ const changeSubject=(subject:Subject)=>{
+  if(subject===draft.subject)return;
+  if(selected.length&&!confirm('Сменить предмет и очистить выбранные задания?'))return;
+  update({subject,ids:[]});setTopic('');setNumber('');setLevel('');setFormat('');setSearch('');setVisible(12);
+ };
+ const jump=(next:string)=>{setView(next);};
+ if(!loaded)return <Loading/>;
+ return <div className={'builder view-'+view}><Heading title="Конструктор" action={<span className="draft-state">{storageError?'Черновик только в этой вкладке':'Черновик сохраняется'}</span>}/>
+ <div className="builder-subjects" aria-label="Предмет">{Object.entries(subjects).map(([key,label])=><button className="button" type="button" aria-pressed={key===draft.subject} key={key} onClick={()=>changeSubject(key as Subject)}>{label}<span className="subject-index">{key===draft.subject?all.length:''}</span></button>)}</div>
+ <nav className="builder-steps" aria-label="Этапы сборки">{[['bank','Задания'],['variant','Вариант · '+selected.length],['publish','Публикация']].map(([key,label])=><button type="button" className="button" aria-pressed={view===key} key={key} onClick={()=>jump(key)}>{label}</button>)}</nav>
+ <ErrorLine message={tasks.error||students.error||works.error}/>
+ <div className="builder-workspace">
+ <section className="builder-bank" data-panel="bank">
+ <div className="bank-tools"><label className="search-field"><Search size={18} aria-hidden/><input type="search" aria-label="Поиск заданий" placeholder="Тема, название или условие" value={search} onChange={e=>{setSearch(e.target.value);setVisible(12)}}/></label>
+ <div className="bank-filters"><label>Тема<Select value={topic} onChange={e=>{setTopic(e.target.value);setVisible(12)}}><option value="">Все темы</option>{topics.map(t=><option key={t}>{t}</option>)}</Select></label><label>Номер<Select value={number} onChange={e=>{setNumber(e.target.value);setVisible(12)}}><option value="">Все</option>{numbers.map(n=><option key={n} value={n}>№ {n}</option>)}</Select></label><label>Сложность<Select value={level} onChange={e=>{setLevel(e.target.value);setVisible(12)}}><option value="">Любая</option>{Object.entries(levels).map(([v,l])=><option key={v} value={v}>{l}</option>)}</Select></label><label>Формат<Select value={format} onChange={e=>{setFormat(e.target.value);setVisible(12)}}><option value="">Любой</option>{Object.entries(formats).map(([v,l])=><option key={v} value={v}>{l}</option>)}</Select></label></div>
+ <div className="quick-assembly"><span>{options.length} заданий</span><div className="actions"><button className="button" type="button" disabled={!options.length||selected.length>=50} onClick={()=>addRandom(5)}>+ 5 случайных</button><button className="button" type="button" disabled={!options.length||selected.length>=50} onClick={()=>addRandom(10)}>+ 10 случайных</button>{(search||topic||number||level||format)&&<button className="button" type="button" onClick={()=>{setSearch('');setTopic('');setNumber('');setLevel('');setFormat('')}}>Сбросить</button>}</div></div></div>
+ {!tasks.data&&!tasks.error?<Loading/>:!options.length?<Empty>{all.length?'Нет заданий по выбранным фильтрам.':<>Добавьте задачу в <Link href="/teacher/tasks">банк заданий</Link>.</>}</Empty>:<div className="task-catalog">{options.slice(0,visible).map(t=>{
+ const checked=draft.ids.includes(t.id);
+ return <article className={'catalog-task '+(checked?'is-selected':'')} key={t.id}><div className="catalog-task-head"><label className="catalog-choice"><input type="checkbox" checked={checked} disabled={selected.length>=50&&!checked} onChange={()=>choose(t.id)}/><span><span className="task-kicker">№ {t.number} · {t.topic||formats[t.format??'short']}</span><strong>{t.title}</strong></span></label><span className="catalog-points">{t.points} б.</span></div><div className="task-meta"><span>{levels[t.difficulty??'basic']}</span><span>≈ {t.estimate??5} мин.</span>{t.demo_key&&<span>Демо</span>}</div><details><summary>Условие</summary><RichText text={t.prompt} media={t.media}/></details></article>;
+ })}</div>}
+ {visible<options.length&&<button className="button catalog-more" type="button" onClick={()=>setVisible(v=>v+12)}>Ещё {Math.min(12,options.length-visible)} заданий</button>}
+ </section>
+ <aside className="builder-side">
+ <section className="variant-panel" data-panel="variant"><div className="variant-header"><div><span className="eyebrow">Мой вариант</span><h2>{selected.length} <small>/ 50 заданий</small></h2></div><button className="button" type="button" disabled={!selected.length} onClick={()=>preview.current?.showModal()}>Предпросмотр</button></div>
+ <div className="variant-totals"><div><strong>{totalPoints}</strong><span>баллов</span></div><div><strong>≈ {totalMinutes}</strong><span>минут</span></div><div><strong>{new Set(selected.map(t=>t.topic).filter(Boolean)).size}</strong><span>тем</span></div></div>
+ {draft.ids.length>selected.length&&tasks.data&&<p className="muted">Недоступные задания исключены из варианта.</p>}
+ {selected.length?<><div className="variant-order"><button className="text-button" type="button" onClick={()=>update({ids:[...selected].sort((a,b)=>a.number-b.number).map(t=>t.id)})}>По номеру</button><button className="text-button" type="button" onClick={()=>{if(confirm('Очистить вариант?'))update({ids:[]})}}>Очистить</button></div><ol className="selected-tasks">{selected.map((t,i)=><li key={t.id} draggable onDragStart={e=>{e.dataTransfer.setData('text/plain',String(t.id));e.dataTransfer.effectAllowed='move'}} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();move(Number(e.dataTransfer.getData('text/plain')),t.id)}}><span className="order-index">{String(i+1).padStart(2,'0')}</span><div><strong>{t.title}</strong><small>№ {t.number} · {t.points} б.</small></div><div className="order-actions"><button className="icon-button" type="button" aria-label={'Поднять задание '+(i+1)} disabled={!i} onClick={()=>move(t.id,selected[i-1].id)}><ArrowUp size={15}/></button><button className="icon-button" type="button" aria-label={'Опустить задание '+(i+1)} disabled={i===selected.length-1} onClick={()=>move(t.id,selected[i+1].id)}><ArrowDown size={15}/></button><button className="icon-button" type="button" aria-label={'Убрать '+t.title} onClick={()=>choose(t.id)}><X size={15}/></button></div></li>)}</ol></>:<Empty>Выберите задания из банка.</Empty>}
+ <button type="button" className="button primary mobile-next" disabled={!selected.length} onClick={()=>jump('publish')}>К публикации →</button>
+ </section>
+ <form className="publish-panel form" data-panel="publish" onSubmit={e=>{
+ e.preventDefault();void action.run(async()=>{const result=await api<{id:number;token?:string}>('/teacher/works','POST',{...draft,student:draft.kind==='direct'?Number(draft.student):0,minutes:Number(draft.minutes),tasks:selected.map(t=>t.id)});setSent(result);refresh(v=>v+1)});
+ }}>
+ <h2>Публикация</h2><label>Название работы<input required maxLength={100} value={draft.title} onChange={e=>update({title:e.target.value})}/></label>
+ <label>Тип работы<Select value={draft.kind} onChange={e=>update({kind:e.target.value as Draft['kind']})}><option value="set">Набор по ссылке</option><option value="exam">Пробник по ссылке</option><option value="direct">Назначить ученику</option></Select></label>
+ {draft.kind==='direct'&&<label>Ученик<Select searchable name="student" value={draft.student} onChange={e=>update({student:e.target.value})} required><option value="">Выберите ученика</option>{students.data?.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</Select></label>}
+ {draft.kind==='direct'&&!students.data?.length&&<Link href="/teacher/students">Пригласить ученика</Link>}
+ <div className="pair"><label>Лимит времени, мин.<input type="number" min={draft.kind==='exam'?1:0} max={600} required={draft.kind==='exam'} value={draft.minutes} onChange={e=>update({minutes:e.target.value})} placeholder="Без ограничения"/></label><label>Попытки<input type="number" min="1" max="10" required value={draft.maxAttempts||''} onChange={e=>update({maxAttempts:Number(e.target.value)})}/></label></div>
+ <details className="publish-advanced"><summary>Ответы, срок и инструкция</summary><div className="form"><label>Показ эталонов<Select value={draft.feedback} onChange={e=>update({feedback:e.target.value as Draft['feedback']})}><option value="each">После каждой сдачи</option><option value="last">После последней попытки</option><option value="never">Скрыть эталоны</option></Select></label><label>Желаемая дата сдачи<input type="date" value={draft.due} onChange={e=>update({due:e.target.value})}/></label><label>Инструкция ученику<textarea maxLength={2000} value={draft.instructions} onChange={e=>update({instructions:e.target.value})} placeholder="Например, записывайте ход решения в развёрнутых задачах"/></label></div></details>
+ <ErrorLine message={action.error}/>{sent&&<div className="notice" role="status">{sent.token?<>Ссылка создана. <Link href={'/share/'+sent.token}>Открыть работу</Link><CopyLink path={'/share/'+sent.token}/></>:<>Работа назначена. <Link href={'/teacher/analytics/'+sent.id}>Открыть работу</Link></>}</div>}
+ <button className="button primary" disabled={action.busy||!selected.length||draft.kind==='direct'&&!students.data?.length}>{draft.kind==='direct'?'Назначить работу':'Создать ссылку'}<Check size={16} aria-hidden/></button>
+ </form>
+ </aside></div>
+ <details className="published-drawer"><summary>Опубликованные работы · {works.data?.length??0}</summary><div className="published-grid">{works.data?.map(s=><section className="card" key={s.id}><h3>{s.title}</h3><p className="task-meta">{s.kind==='exam'?'Пробник':'Набор'} · {s.count} зад. · {s.max_attempts} попыток</p><div className="actions"><Link className="button" href={'/share/'+s.token}>Открыть</Link><CopyLink path={'/share/'+s.token}/></div><AttemptSettings path={'/teacher/sets/'+s.id+'/settings'} maxAttempts={s.max_attempts} feedback={s.feedback} onSaved={()=>refresh(v=>v+1)}/></section>)}</div></details>
+ <dialog ref={preview} className="variant-preview" aria-label="Предпросмотр варианта"><div className="row"><h2>{draft.title||'Новый вариант'}</h2><button className="button" type="button" onClick={()=>preview.current?.close()}>Закрыть</button></div><p className="task-meta">{subjects[draft.subject]} · {selected.length} заданий · {totalPoints} баллов{draft.minutes?' · '+draft.minutes+' мин.':''}</p>{draft.instructions&&<RichText text={draft.instructions}/>}<div className="stack">{selected.map((t,i)=><article key={t.id} className="preview-question"><span className="task-kicker">{i+1} / № {t.number} · {t.points} б.</span><h3>{t.title}</h3><RichText text={t.prompt} media={t.media}/><label>Ответ {i+1}<input disabled placeholder={formats[t.format??'short']}/></label></article>)}</div></dialog>
+ </div>;
+}
+function CopyLink({path}:{path:string}){
+ const [copied,setCopied]=useState(false);
+ const action=useAction();
+ return <><button className="button" type="button" disabled={action.busy} onClick={()=>void action.run(async()=>{await navigator.clipboard.writeText(location.origin+path);setCopied(true)})}>{copied?'Скопировано':'Копировать ссылку'}</button><ErrorLine message={action.error}/></>;
+}
+

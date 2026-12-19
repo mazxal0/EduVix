@@ -1,0 +1,91 @@
+package main
+
+import (
+	"context"
+	"database/sql"
+	_ "embed"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+//go:embed demo_tasks.json
+var demoTasksJSON string
+
+func seedDemoTasks(ctx context.Context, tx *sql.Tx, teacher int64) error {
+	var id int64
+	if err := tx.QueryRowContext(ctx, "SELECT id FROM users WHERE id=$1 FOR UPDATE", teacher).Scan(&id); err != nil {
+		return err
+	}
+	var imported bool
+	if err := tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM demo_imports WHERE teacher_id=$1)", teacher).Scan(&imported); err != nil {
+		return err
+	}
+	if imported {
+		return nil
+	}
+	_, err := tx.ExecContext(ctx, "INSERT INTO tasks(teacher_id,subject,number,title,prompt,answer,points,format,solution,media,topic,difficulty,estimate,comparison,demo_key) SELECT $1,d.subject,d.number,d.title,d.prompt,d.answer,d.points,d.format,d.solution,d.media,d.topic,d.difficulty,d.estimate,d.comparison,d.key FROM jsonb_to_recordset($2::jsonb) AS d(key text,subject text,number int,title text,prompt text,answer text,points int,format text,solution text,media jsonb,topic text,difficulty text,estimate int,comparison text)", teacher, demoTasksJSON)
+	if err != nil {
+		return err
+	}
+	_, err = tx.ExecContext(ctx, "INSERT INTO demo_imports VALUES($1,'2026-11-demo-1')", teacher)
+	return err
+}
+func seedExistingTeachers(ctx context.Context, db *sql.DB) error {
+	rows, err := db.QueryContext(ctx, "SELECT id FROM users WHERE role='teacher' AND NOT EXISTS(SELECT 1 FROM demo_imports d WHERE d.teacher_id=users.id)")
+	if err != nil {
+		return err
+	}
+	var teachers []int64
+	for rows.Next() {
+		var id int64
+		if err = rows.Scan(&id); err != nil {
+			rows.Close()
+			return err
+		}
+		teachers = append(teachers, id)
+	}
+	err = rows.Err()
+	rows.Close()
+	if err != nil {
+		return err
+	}
+	for _, id := range teachers {
+		tx, err := db.BeginTx(ctx, nil)
+		if err != nil {
+			return err
+		}
+		if err = seedDemoTasks(ctx, tx, id); err != nil {
+			tx.Rollback()
+			return err
+		}
+		if err = tx.Commit(); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+func (s server) importDemoBank(c *fiber.Ctx) error {
+	tx, err := s.db.BeginTx(c.UserContext(), nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if err = seedDemoTasks(c.UserContext(), tx, current(c).ID); err != nil {
+		return err
+	}
+	if err = tx.Commit(); err != nil {
+		return err
+	}
+	return c.SendStatus(204)
+}
+func (s server) commentAttempt(c *fiber.Ctx) error {
+	var in struct{ Comment string }
+	if err := decode(c, &in); err != nil {
+		return err
+	}
+	if len([]rune(in.Comment)) > 4000 {
+		return fiber.NewError(400, "Комментарий слишком длинный")
+	}
+	result, err := s.db.ExecContext(c.UserContext(), "UPDATE attempts a SET teacher_comment=$3 FROM works w WHERE w.id=a.work_id AND w.id=$1 AND w.teacher_id=$2 AND a.attempt_no=COALESCE(NULLIF($4,0),w.current_attempt)", parseID(c.Params("id")), current(c).ID, in.Comment, parseID(c.Query("attempt")))
+	return affected(c, result, err)
+}

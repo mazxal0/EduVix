@@ -1,0 +1,38 @@
+import { NextRequest } from 'next/server';
+
+async function forward(request: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
+  const { path } = await params;
+  const target = new URL('/api/' + path.map(encodeURIComponent).join('/'), process.env.API_URL ?? 'http://127.0.0.1:8080');
+  target.search = request.nextUrl.search;
+  const headers = new Headers();
+  for (const name of ['cookie', 'content-type']) {
+    const value = request.headers.get(name);
+    if (value) headers.set(name, value);
+  }
+  const origin = request.headers.get('origin');
+  const originURL = origin ? URL.parse(origin) : null;
+  if (request.method !== 'GET' && origin && originURL?.host !== request.headers.get('host')) {
+    return Response.json({ error: 'Запрос с другого сайта запрещён' }, { status: 403 });
+  }
+  const limit = 6 * 1024 * 1024;
+  if (Number(request.headers.get('content-length')) > limit) return Response.json({ error: 'Файл слишком большой' }, { status: 413 });
+  try {
+    const body = request.method === 'GET' ? undefined : await request.arrayBuffer();
+    if (body && body.byteLength > limit) return Response.json({ error: 'Файл слишком большой' }, { status: 413 });
+    const upstream = await fetch(target, {
+      method: request.method, headers, cache: 'no-store',
+      body,
+      signal: AbortSignal.timeout(path.join('/') === 'teacher/generate' ? 35000 : 15000),
+    });
+    const responseHeaders = new Headers({ 'cache-control': 'no-store' });
+    responseHeaders.set('x-content-type-options', 'nosniff');
+    const type = upstream.headers.get('content-type');
+    if (type) responseHeaders.set('content-type', type);
+    for (const cookie of upstream.headers.getSetCookie()) responseHeaders.append('set-cookie', cookie);
+    return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });
+  } catch {
+    return Response.json({ error: 'Сервер временно недоступен' }, { status: 502 });
+  }
+}
+
+export { forward as GET, forward as POST, forward as PUT, forward as DELETE };

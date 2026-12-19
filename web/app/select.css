@@ -1,0 +1,151 @@
+.combo {
+  min-width: 0;
+  max-width: 100%;
+  display: inline-grid;
+  position: relative;
+  align-items: center;
+  vertical-align: middle;
+}
+.combo > svg {
+  position: absolute;
+  right: 11px;
+  pointer-events: none;
+  color: var(--muted);
+  transition: transform 0.15s;
+}
+.combo[data-expanded="true"] > svg {
+  transform: rotate(180deg);
+  color: var(--accent);
+}
+body .combo > select {
+  appearance: none;
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 38px;
+  line-height: 1.45;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 470;
+  padding: 8px 34px 8px 12px;
+  cursor: pointer;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+body .combo > select:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+body .combo > select:hover {
+  border-color: color-mix(in srgb, var(--muted) 55%, var(--line));
+}
+body .combo[data-expanded="true"] > select,
+body .combo > select:focus-visible {
+  outline: 2px solid var(--soft);
+  border-color: var(--accent);
+  outline-offset: 1px;
+}
+.toolbar > .combo {
+  max-width: min(242px, 100%);
+  font-size: 13px;
+}
+.form label > .combo,
+.bank-filters label > .combo {
+  width: 100%;
+  font-size: 14px;
+}
+.form label > .combo > select {
+  min-height: 42px;
+}
+.options-popup {
+  position: fixed;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow:
+    0 12px 40px #10162b1c,
+    0 2px 6px #10162b0a;
+  overflow: hidden;
+  animation: open-options 0.13s ease-out;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 450;
+}
+.options-scroll {
+  position: relative;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: 5px;
+}
+.options-scroll > [role="option"] {
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 38px;
+  padding: 8px 10px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.options-scroll > [aria-selected="true"] {
+  font-weight: 600;
+  color: var(--accent);
+}
+.options-scroll > [data-active="true"] {
+  background: var(--soft);
+}
+.options-scroll > [role="option"]:hover {
+  background: var(--hover);
+}
+.options-scroll > [aria-disabled="true"] {
+  opacity: 0.5;
+  pointer-events: none;
+}
+.options-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+  padding: 4px 14px;
+}
+.options-search input {
+  font-size: 14px;
+  padding: 8px 0;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  outline: 0;
+}
+.options-scroll p {
+  padding: 10px;
+  color: var(--muted);
+}
+@keyframes open-options {
+  from {
+    opacity: 0;
+  }
+}
+@media (max-width: 720px) {
+  .toolbar > .combo {
+    max-width: 100%;
+  }
+  .options-scroll > [role="option"] {
+    min-height: 44px;
+  }
+  .options-search input {
+    font-size: 16px;
+  }
+}

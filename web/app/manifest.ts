@@ -1,0 +1,1 @@
+export default function manifest(){return {name:'EduVix',short_name:'EduVix',start_url:'/teacher',display:'standalone' as const,background_color:'#f7f8fa',theme_color:'#5b5bd6',icons:[...[192,512].map(size=>({src:'/app-'+size+'.png',sizes:size+'x'+size,type:'image/png'})),{src:'/icon.svg',sizes:'any',type:'image/svg+xml'}]}}

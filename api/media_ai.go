@@ -1,0 +1,179 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"regexp"
+	"strings"
+	"time"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/minio/minio-go/v7"
+	"github.com/minio/minio-go/v7/pkg/credentials"
+)
+
+var mediaKey = regexp.MustCompile("^[a-f0-9]{48}$")
+
+func (s server) uploadImage(c *fiber.Ctx) error {
+	if s.storage == nil {
+		return fiber.NewError(503, "Хранилище изображений не настроено")
+	}
+	header, err := c.FormFile("image")
+	if err != nil || header.Size > 5<<20 {
+		return fiber.NewError(400, "Выберите изображение до 5 МБ")
+	}
+	file, err := header.Open()
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+	data, err := io.ReadAll(io.LimitReader(file, (5<<20)+1))
+	if err != nil {
+		return err
+	}
+	kind := http.DetectContentType(data)
+	if kind != "image/jpeg" && kind != "image/png" && kind != "image/webp" && kind != "image/gif" {
+		return fiber.NewError(400, "Поддерживаются JPEG, PNG, WebP и GIF")
+	}
+	key, err := publicToken()
+	if err != nil {
+		return err
+	}
+	ctx := c.UserContext()
+	if _, err = s.storage.PutObject(ctx, s.bucket, key, bytes.NewReader(data), int64(len(data)), minio.PutObjectOptions{ContentType: kind}); err != nil {
+		return err
+	}
+	if _, err = s.db.ExecContext(ctx, "INSERT INTO media(id,teacher_id) VALUES($1,$2)", key, current(c).ID); err != nil {
+		_ = s.storage.RemoveObject(ctx, s.bucket, key, minio.RemoveObjectOptions{})
+		return err
+	}
+	return c.Status(201).JSON(fiber.Map{"id": key})
+}
+func (s server) getImage(c *fiber.Ctx) error {
+	key := c.Params("key")
+	if s.storage == nil || !mediaKey.MatchString(key) {
+		return fiber.NewError(404, "Изображение недоступно")
+	}
+	u := current(c)
+	var allowed bool
+	err := s.db.QueryRowContext(c.UserContext(), "SELECT EXISTS(SELECT 1 FROM media WHERE id=$1 AND teacher_id=$2) OR EXISTS(SELECT 1 FROM works WHERE student_id=$2 AND (minutes=0 OR started_at IS NOT NULL) AND tasks @> jsonb_build_array(jsonb_build_object('media',jsonb_build_array($1::text))))", key, u.ID).Scan(&allowed)
+	if err != nil {
+		return err
+	}
+	if !allowed {
+		return fiber.NewError(404, "Изображение недоступно")
+	}
+	object, err := s.storage.GetObject(c.UserContext(), s.bucket, key, minio.GetObjectOptions{})
+	if err != nil {
+		return err
+	}
+	info, err := object.Stat()
+	if err != nil {
+		object.Close()
+		return fiber.NewError(404, "Изображение недоступно")
+	}
+	c.Set("Content-Type", info.ContentType)
+	c.Set("X-Content-Type-Options", "nosniff")
+	return c.SendStream(object, int(info.Size))
+}
+func initStorage() (*minio.Client, error) {
+	endpoint := os.Getenv("S3_ENDPOINT")
+	if endpoint == "" {
+		return nil, nil
+	}
+	client, err := minio.New(endpoint, &minio.Options{Creds: credentials.NewStaticV4(os.Getenv("S3_ACCESS_KEY"), os.Getenv("S3_SECRET_KEY"), ""), Secure: os.Getenv("S3_SECURE") == "true", Region: os.Getenv("S3_REGION"), BucketLookup: minio.BucketLookupPath})
+	if err != nil {
+		return nil, err
+	}
+	bucket := os.Getenv("S3_BUCKET")
+	if bucket == "" {
+		return nil, fmt.Errorf("S3_BUCKET is required")
+	}
+	if os.Getenv("S3_CREATE_BUCKET") != "true" {
+		return client, nil
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
+	defer cancel()
+	for {
+		exists, checkErr := client.BucketExists(ctx, bucket)
+		if checkErr == nil {
+			if exists {
+				return client, nil
+			}
+			checkErr = client.MakeBucket(ctx, bucket, minio.MakeBucketOptions{Region: os.Getenv("S3_REGION")})
+			if checkErr == nil {
+				return client, nil
+			}
+		}
+		select {
+		case <-ctx.Done():
+			return nil, fmt.Errorf("S3 bucket setup: %w", checkErr)
+		case <-time.After(time.Second):
+		}
+	}
+}
+
+func (s server) generateTask(c *fiber.Ctx) error {
+	key := os.Getenv("DEEPSEEK_API_KEY")
+	if key == "" {
+		return fiber.NewError(503, "Генерация недоступна: задайте DEEPSEEK_API_KEY")
+	}
+	var in struct {
+		Subject, Format, Topic string
+		Number                 int
+	}
+	if err := decode(c, &in); err != nil {
+		return err
+	}
+	in.Topic = strings.TrimSpace(in.Topic)
+	if !subject(in.Subject) || !validFormat(in.Format) || in.Number < 1 || in.Number > 99 || !validText(in.Topic, 250) {
+		return fiber.NewError(400, "Укажите тему, номер и формат")
+	}
+	model := os.Getenv("DEEPSEEK_MODEL")
+	if model == "" {
+		model = "deepseek-flash"
+	}
+	body, _ := json.Marshal(fiber.Map{"model": model, "thinking": fiber.Map{"type": "disabled"}, "max_tokens": 2400, "response_format": fiber.Map{"type": "json_object"}, "messages": []fiber.Map{
+		{"role": "system", "content": "Составь оригинальную учебную задачу в стиле ЕГЭ на русском. Верни только JSON с ключами title, prompt, answer, solution (строки). Используй $…$ и $$…$$ для формул, только самодостаточное условие без внешних файлов. Проверь вычисления. Для extended дай критерии проверки в solution. Для short дай один короткий ответ; для sequence — упорядоченные поля через точку с запятой."},
+		{"role": "user", "content": fmt.Sprintf("Предмет: %s. Номер: %d. Формат: %s. Тема: %s", map[string]string{"cs": "информатика", "math": "математика"}[in.Subject], in.Number, in.Format, in.Topic)},
+	}})
+	req, err := http.NewRequestWithContext(c.UserContext(), http.MethodPost, "https://api.deepseek.com/chat/completions", bytes.NewReader(body))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+key)
+	response, err := (&http.Client{Timeout: 30 * time.Second}).Do(req)
+	if err != nil {
+		return fiber.NewError(502, "DeepSeek временно недоступен")
+	}
+	defer response.Body.Close()
+	if response.StatusCode != 200 {
+		return fiber.NewError(502, "DeepSeek отклонил запрос. Проверьте настройки API.")
+	}
+	var output struct {
+		Choices []struct {
+			FinishReason string `json:"finish_reason"`
+			Message      struct{ Content string }
+		}
+	}
+	if err = json.NewDecoder(io.LimitReader(response.Body, 128<<10)).Decode(&output); err != nil || len(output.Choices) == 0 || output.Choices[0].FinishReason != "stop" {
+		return fiber.NewError(502, "DeepSeek вернул неполный черновик")
+	}
+	var t task
+	if err = json.Unmarshal([]byte(output.Choices[0].Message.Content), &t); err != nil || !validText(t.Title, 100) || !validText(t.Prompt, 5000) || !validText(t.Answer, 2000) || !validText(t.Solution, 5000) {
+		return fiber.NewError(502, "DeepSeek вернул черновик вне формата")
+	}
+	t.ID = 0
+	t.Subject = in.Subject
+	t.Number = in.Number
+	t.Format = in.Format
+	t.Points = 1
+	t.Media = nil
+	return c.JSON(t)
+}
