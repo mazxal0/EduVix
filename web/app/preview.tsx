@@ -1,8 +1,10 @@
 "use client";
+import {useText} from "./language";
 import { useEffect, useState } from "react";
 import { api } from "./model";
 import { Check } from "lucide-react";
 export function Preview() {
+ const tr=useText();
   const [tab, set] = useState(0),
     [done, finish] = useState(false),
     [paid, pay] = useState(false);
@@ -12,11 +14,11 @@ export function Preview() {
   return (
     <div id="demo" className="preview">
       <div className="row">
-        <b>Tuesday, 14 May</b>
-        <span className="folio">Live demo</span>
+        <b>{tr("Tuesday, 14 May")}</b>
+        <span className="folio">{tr("Live demo")}</span>
       </div>
       <div className="demo-tabs">
-        {["Schedule", "Finances", "Students"].map((v, i) => (
+        {[tr("Schedule"), tr("Finances"), tr("Students")].map((v, i) => (
           <button key={i} aria-pressed={i === tab} onClick={() => set(i)}>
             {v}
           </button>
@@ -25,20 +27,20 @@ export function Preview() {
       {tab === 0 ? (
         <>
           <div className="sample-row">
-            <time>{done ? "Done" : "14:00"}</time>
+            <time>{done ? tr("Done") : "14:00"}</time>
             <div>
-              <b>Kira L.</b>
-              <small>Algebra · Sequences</small>
+              <b>{tr("Kira L.")}</b>
+              <small>{tr("Algebra · Sequences")}</small>
             </div>
-            <b>1,500 ₽</b>
+            <b>{tr("1,500 ₽")}</b>
           </div>
           <div className="sample-row">
             <time>16:30</time>
             <div>
-              <b>Mark A.</b>
-              <small>Computer science · Graphs</small>
+              <b>{tr("Mark A.")}</b>
+              <small>{tr("Computer science · Graphs")}</small>
             </div>
-            <b>1,800 ₽</b>
+            <b>{tr("1,800 ₽")}</b>
           </div>
           <button
             className="button primary"
@@ -48,30 +50,30 @@ export function Preview() {
             }}
           >
             <Check size={18} />
-            {done ? "View payments" : "Finish lesson at 14:00"}
+            {done ? tr("View payments") : tr("Finish lesson at 14:00")}
           </button>
         </>
       ) : tab === 1 ? (
         <>
-          <h3>Kira L.</h3>
+          <h3>{tr("Kira L.")}</h3>
           <div className="sample-row">
-            Received <b>{paid ? "1,500 ₽" : "0 ₽"}</b>
+            {tr("Received")} <b>{paid ? tr("1,500 ₽") : "0 ₽"}</b>
           </div>
           <div className="sample-row">
-            {paid && !done ? "Credit" : "Due"}{" "}
-            <b>{paid !== done ? "1,500 ₽" : "0 ₽"}</b>
+            {paid && !done ? tr("Credit") : tr("Due")}{" "}
+            <b>{paid !== done ? tr("1,500 ₽") : "0 ₽"}</b>
           </div>
           <button className="button primary" onClick={() => pay(!paid)}>
-            {paid ? "Undo demo payment" : "Record 1,500 ₽"}
+            {paid ? tr("Undo demo payment") : tr("Record 1,500 ₽")}
           </button>
         </>
       ) : (
         <>
-          <h3>Kira L. · Grade 10</h3>
-          <p>Algebra · 60 minutes · 1,500 ₽</p>
-          <p>{done ? "Lesson completed" : "Lesson today at 14:00"}</p>
+          <h3>{tr("Kira L. · Grade 10")}</h3>
+          <p>{tr("Algebra · 60 minutes · 1,500 ₽")}</p>
+          <p>{done ? tr("Lesson completed") : tr("Lesson today at 14:00")}</p>
           <button className="button" onClick={() => set(0)}>
-            Open schedule
+            {tr("Open schedule")}
           </button>
         </>
       )}

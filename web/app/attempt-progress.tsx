@@ -1,4 +1,5 @@
 "use client";
+import {useText} from "./language";
 
 import { useState } from "react";
 import { Check, ArrowDownToLine } from "lucide-react";
@@ -57,28 +58,29 @@ export function AttemptProgress({count, missing, storageFailed}: {
   missing: number[];
   storageFailed: boolean;
 }) {
+ const tr=useText();
   const remaining = new Set(missing);
   return (
-    <nav aria-label="Task navigation" className={styles.panel}>
+    <nav aria-label={tr("Task navigation")} className={styles.panel}>
       <div className={styles.summary}>
-        <strong aria-live="polite">{count - missing.length} of {count} answered</strong>
+        <strong aria-live="polite">{count - missing.length} {tr("of")} {count} {tr("answered")}</strong>
         {missing.length > 0 && (
           <button type="button" onClick={()=>focusTask(missing[0])}>
-            First blank <ArrowDownToLine size={15} aria-hidden />
+            {tr("First blank")} <ArrowDownToLine size={15} aria-hidden />
           </button>
         )}
       </div>
-      <progress aria-label="Answer progress" value={count - missing.length} max={count} />
+      <progress aria-label={tr("Answer progress")} value={count - missing.length} max={count} />
       <div className={styles.numbers}>
         {Array.from({length:count}, (_,i) => (
           <button type="button" key={i} onClick={()=>focusTask(i)}
             data-complete={!remaining.has(i)}
-            aria-label={`Task ${i+1}, ${remaining.has(i) ? "unanswered" : "answered"}`}>
+            aria-label={`${tr("Task")} ${i+1}, ${remaining.has(i) ? tr("unanswered") : tr("answered")}`}>
             {i+1}{!remaining.has(i) && <Check size={12} aria-hidden />}
           </button>
         ))}
       </div>
-      {storageFailed && <p role="alert">This browser cannot save your draft. Keep this tab open until you submit.</p>}
+      {storageFailed && <p role="alert">{tr("This browser cannot save your draft. Keep this tab open until you submit.")}</p>}
     </nav>
   );
 }

@@ -1,3 +1,6 @@
+import type {Translator} from "./messages";
+import {browserText} from "./messages";
+import {useText} from "./language";
 import { Select } from "./select";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
@@ -66,9 +69,10 @@ function Amount({
   );
 }
 function Duration({ value }: { value: number }) {
+ const tr=useText();
   return (
     <label>
-      Duration, min
+      {tr("Duration, min")}
       <input
         required
         name="duration"
@@ -81,17 +85,18 @@ function Duration({ value }: { value: number }) {
   );
 }
 function Format({ info }: { info?: Info }) {
+ const tr=useText();
   return (
     <>
       <label>
-        Format
-        <Select name="format" defaultValue={info?.format}>
-          <option>Online</option>
-          <option>In person</option>
+        {tr("Format")}
+        <Select name="format" defaultValue={info?.format==="Очно"?"In person":info?.format}>
+          <option value="Online">{tr("Online")}</option>
+          <option value="In person">{tr("In person")}</option>
         </Select>
       </label>
       <label>
-        Meeting link
+        {tr("Meeting link")}
         <input
           type="url"
           name="link"
@@ -113,6 +118,7 @@ export function SettingsForm({
   error,
   onboard = false,
 }: Tools & { onboard?: boolean }) {
+ const tr=useText();
   const s = data.settings;
   return (
     <form
@@ -135,22 +141,22 @@ export function SettingsForm({
         );
       }}
     >
-      {!onboard && <h2>Lesson settings</h2>}
+      {!onboard && <h2>{tr("Lesson settings")}</h2>}
       <label>
-        Subjects
+        {tr("Subjects")}
         <input
           maxLength={80}
           name="subject"
           defaultValue={s.subject}
-          placeholder="For example, mathematics"
+          placeholder={tr("For example, mathematics")}
         />
       </label>
       <div className="pair">
-        <Amount label="Rate per lesson, ₽" value={s.rate} />
+        <Amount label={tr("Rate per lesson, ₽")} value={s.rate} />
         <Duration value={s.duration} />
       </div>
       <label>
-        How many students do you teach?
+        {tr("How many students do you teach?")}
         <input
           type="number"
           name="size"
@@ -160,7 +166,7 @@ export function SettingsForm({
         />
       </label>
       <label>
-        Time zone
+        {tr("Time zone")}
         <Select name="zone" defaultValue={s.zone}>
           {zones.map((z) => (
             <option key={z}>{z}</option>
@@ -168,10 +174,10 @@ export function SettingsForm({
         </Select>
       </label>
       <details open={!onboard}>
-        <summary>Working hours</summary>
+        <summary>{tr("Working hours")}</summary>
         <div className="pair">
           <label>
-            Start
+            {tr("Start")}
             <input
               required
               type="number"
@@ -182,7 +188,7 @@ export function SettingsForm({
             />
           </label>
           <label>
-            End
+            {tr("End")}
             <input
               required
               type="number"
@@ -194,11 +200,11 @@ export function SettingsForm({
           </label>
         </div>
         <label>
-          Calendar interval
+          {tr("Calendar interval")}
           <Select name="step" defaultValue={s.step}>
             {[15, 30, 60].map((n) => (
               <option key={n} value={n}>
-                {n} min
+                {n} {tr("min")}
               </option>
             ))}
           </Select>
@@ -206,7 +212,7 @@ export function SettingsForm({
       </details>
       <ErrorLine message={error} />
       <button className="button primary" disabled={busy}>
-        {onboard ? "Continue to student" : "Save settings"}
+        {onboard ? tr("Continue to student") : tr("Save settings")}
       </button>
       {onboard && (
         <>
@@ -228,10 +234,10 @@ export function SettingsForm({
               })
             }
           >
-            Skip
+            {tr("Skip")}
           </button>
           <Link href="/#demo" target="_blank">
-            View demo
+            {tr("View demo")}
           </Link>
         </>
       )}
@@ -239,6 +245,7 @@ export function SettingsForm({
   );
 }
 export function Editor(props: Tools & { panel: Panel; works: Work[] }) {
+ const tr=useText();
   const { panel, data, open, send, error, busy } = props;
   const { type, l, p } = panel,
     s = data.settings;
@@ -254,18 +261,18 @@ export function Editor(props: Tools & { panel: Panel; works: Work[] }) {
   if (!list.length && type !== "pupil")
     return (
       <div className="stack">
-        <p>Add a student first.</p>
+        <p>{tr("Add a student first.")}</p>
         <button
           className="button primary"
           onClick={() => open({ type: "pupil", date: type })}
         >
-          Add student
+          {tr("Add student")}
         </button>
       </div>
     );
   const select = (
     <label>
-      Student
+      {tr("Student")}
       <Select
         searchable
         required
@@ -273,12 +280,12 @@ export function Editor(props: Tools & { panel: Panel; works: Work[] }) {
         onChange={(e) => choose(+e.target.value)}
       >
         <option value="" disabled>
-          Select student
+          {tr("Select student")}
         </option>
         {list.map((v) => (
           <option key={v.id} value={v.id}>
             {v.name}
-            {v.archived ? " · archive" : ""}
+            {v.archived ? (" " + tr("· archive")) : ""}
           </option>
         ))}
       </Select>
@@ -286,9 +293,9 @@ export function Editor(props: Tools & { panel: Panel; works: Work[] }) {
   );
   const method = (
     <label>
-      Payment method
+      {tr("Payment method")}
       <Select name="method" defaultValue="transfer">
-        {options(methods)}
+        {options(methods(tr))}
       </Select>
     </label>
   );
@@ -336,7 +343,7 @@ export function Editor(props: Tools & { panel: Panel; works: Work[] }) {
     if (
       type === "payment" &&
       (kind !== "payment"
-        ? confirm(kinds[kind] + " · " + rub(cents(f.amount)) + "?")
+        ? confirm(kinds(tr)[kind] + " · " + rub(cents(f.amount)) + "?")
         : true)
     )
       send({
@@ -358,7 +365,7 @@ export function Editor(props: Tools & { panel: Panel; works: Work[] }) {
       {type === "pupil" && (
         <>
           <label>
-            Full name
+            {tr("Full name")}
             <input
               required
               name="name"
@@ -367,7 +374,7 @@ export function Editor(props: Tools & { panel: Panel; works: Work[] }) {
             />
           </label>
           <label>
-            Subject
+            {tr("Subject")}
             <input
               name="subject"
               maxLength={80}
@@ -375,22 +382,22 @@ export function Editor(props: Tools & { panel: Panel; works: Work[] }) {
             />
           </label>
           <div className="pair">
-            <Amount label="Plan, ₽" value={p?.rate ?? s.rate} />
+            <Amount label={tr("Plan, ₽")} value={p?.rate ?? s.rate} />
             <Duration value={p?.duration ?? s.duration} />
           </div>
           {p && (
             <label className="check">
               <input type="checkbox" name="future" />
-              Update future lesson rates
+              {tr("Update future lesson rates")}
             </label>
           )}
           <Format info={p?.info} />
           <details>
-            <summary>Contacts, goals and notes</summary>
+            <summary>{tr("Contacts, goals and notes")}</summary>
             <div className="stack">
               {optionsFields(p)}
               <label>
-                Time zone
+                {tr("Time zone")}
                 <Select name="zone" defaultValue={p?.info.zone ?? s.zone}>
                   {zones.map((z) => (
                     <option key={z}>{z}</option>
@@ -398,7 +405,7 @@ export function Editor(props: Tools & { panel: Panel; works: Work[] }) {
                 </Select>
               </label>
               <label>
-                Start date
+                {tr("Start date")}
                 <input
                   type="date"
                   name="since"
@@ -408,7 +415,7 @@ export function Editor(props: Tools & { panel: Panel; works: Work[] }) {
                 />
               </label>
               <label>
-                Color
+                {tr("Color")}
                 <input
                   type="color"
                   name="color"
@@ -416,7 +423,7 @@ export function Editor(props: Tools & { panel: Panel; works: Work[] }) {
                 />
               </label>
               <label>
-                Private notes
+                {tr("Private notes")}
                 <textarea name="notes" defaultValue={p?.info.notes} />
               </label>
             </div>
@@ -428,7 +435,7 @@ export function Editor(props: Tools & { panel: Panel; works: Work[] }) {
                 name="archived"
                 defaultChecked={p.archived}
               />
-              Archived
+              {tr("Archived")}
             </label>
           )}
         </>
@@ -438,20 +445,20 @@ export function Editor(props: Tools & { panel: Panel; works: Work[] }) {
           {select}
           {selected && <p>{balanceLabel(balance(data.ledger, id))}</p>}
           <label>
-            Transaction type
+            {tr("Transaction type")}
             <Select value={kind} onChange={(e) => change(e.target.value)}>
               {options({
-                payment: "Payment or prepayment",
-                refund: "Refund",
-                credit: "Student credit",
-                debit: "Extra charge",
+                payment: tr("Payment or prepayment"),
+                refund: tr("Refund"),
+                credit: tr("Student credit"),
+                debit: tr("Extra charge"),
               })}
             </Select>
           </label>
-          <Amount name="amount" label="Amount, ₽" positive />
+          <Amount name="amount" label={tr("Amount, ₽")} positive />
           {method}
           <label>
-            Comment
+            {tr("Comment")}
             <input
               required={["credit", "debit"].includes(kind)}
               name="note"
@@ -471,7 +478,7 @@ export function Editor(props: Tools & { panel: Panel; works: Work[] }) {
           {Object.entries(l.info).map(([k, v]) =>
             v ? (
               <p key={k}>
-                <b>{infoTitles[k] || k}</b> {v}
+                <b>{infoTitles(tr)[k] || k}</b> {k==="format"&&(v==="Online"||v==="In person")?tr(v):v}
               </p>
             ) : null,
           )}
@@ -485,12 +492,12 @@ export function Editor(props: Tools & { panel: Panel; works: Work[] }) {
               className="button primary"
               onClick={() => open({ type: "finish", l })}
             >
-              Finish lesson
+              {tr("Finish lesson")}
             </button>
           )}
           {select}
           <label>
-            Date and time · {s.zone}
+            {tr("Date and time ·")} {s.zone}
             <input
               required
               type="datetime-local"
@@ -500,7 +507,7 @@ export function Editor(props: Tools & { panel: Panel; works: Work[] }) {
           </label>
           <div className="stack" key={id}>
             <label>
-              Subject
+              {tr("Subject")}
               <input
                 name="subject"
                 maxLength={80}
@@ -513,7 +520,7 @@ export function Editor(props: Tools & { panel: Panel; works: Work[] }) {
               />
             </label>
             <div className="pair">
-              <Amount name="price" label="Price, ₽" value={cost} />
+              <Amount name="price" label={tr("Price, ₽")} value={cost} />
               <Duration
                 value={
                   l && l.pupil === id
@@ -523,17 +530,17 @@ export function Editor(props: Tools & { panel: Panel; works: Work[] }) {
               />
             </div>
             <label>
-              Topic
+              {tr("Topic")}
               <input name="topic" defaultValue={l?.info.topic} />
             </label>
             {!l?.id && (
               <label>
-                Repeat weekly
+                {tr("Repeat weekly")}
                 <Select name="repeat" defaultValue={1}>
-                  <option value={1}>No repeat</option>
+                  <option value={1}>{tr("No repeat")}</option>
                   {Array.from({ length: 103 }, (_, i) => (
                     <option key={i} value={i + 2}>
-                      {i + 2} wk.
+                      {i + 2} {tr("wk.")}
                     </option>
                   ))}
                 </Select>
@@ -541,17 +548,17 @@ export function Editor(props: Tools & { panel: Panel; works: Work[] }) {
             )}
             <Format info={info} />
             <label>
-              Lesson plan
+              {tr("Lesson plan")}
               <textarea name="plan" defaultValue={l?.info.plan} />
             </label>
           </div>
           {!!l?.id && (
             <label>
-              Apply changes
+              {tr("Apply changes")}
               <Select value={scope} onChange={(e) => setScope(e.target.value)}>
-                <option value="one">This lesson</option>
-                <option value="future">This and future lessons</option>
-                <option value="all">All open lessons</option>
+                <option value="one">{tr("This lesson")}</option>
+                <option value="future">{tr("This and future lessons")}</option>
+                <option value="all">{tr("All open lessons")}</option>
               </Select>
             </label>
           )}
@@ -564,17 +571,17 @@ export function Editor(props: Tools & { panel: Panel; works: Work[] }) {
           </h3>
           {["result", "performance", "repeat", "homework"].map((k) => (
             <label key={k}>
-              {infoTitles[k]}
+              {infoTitles(tr)[k]}
               <input name={k} />
             </label>
           ))}
           <label className="check">
             <input type="checkbox" name="paid" />
-            Payment received {rub(cost)}
+            {tr("Payment received")} {rub(cost)}
           </label>
           {method}
           <Link target="_blank" href="/teacher/constructor">
-            Assign via builder ↗
+            {tr("Assign via builder ↗")}
           </Link>
         </>
       )}
@@ -582,12 +589,12 @@ export function Editor(props: Tools & { panel: Panel; works: Work[] }) {
       {!done && (
         <button className="button primary" disabled={busy}>
           {type === "payment"
-            ? "Record transaction"
+            ? tr("Record transaction")
             : type === "finish"
-              ? "Complete lesson"
+              ? tr("Complete lesson")
               : type === "lesson"
-                ? "Save lesson"
-                : "Save student"}
+                ? tr("Save lesson")
+                : tr("Save student")}
         </button>
       )}
       {l && l.id > 0 && type === "lesson" && (
@@ -603,11 +610,11 @@ export function Editor(props: Tools & { panel: Panel; works: Work[] }) {
               })
             }
           >
-            Copy
+            {tr("Copy")}
           </button>
           {pending(l) && (
             <details>
-              <summary>Cancellation or absence</summary>
+              <summary>{tr("Cancellation or absence")}</summary>
               {["cancelled", "student_cancelled", "missed"].map((state) => (
                 <button
                   type="button"
@@ -617,18 +624,18 @@ export function Editor(props: Tools & { panel: Panel; works: Work[] }) {
                   onClick={() => {
                     if (
                       confirm(
-                        states[state] +
+                        states(tr)[state] +
                           " · " +
                           (scope === "one"
-                            ? "one lesson"
-                            : "selected lessons") +
+                            ? tr("one lesson")
+                            : tr("selected lessons")) +
                           "?",
                       )
                     )
                       send({ action: "cancel", id: l.id, state, scope });
                   }}
                 >
-                  {states[state]}
+                  {states(tr)[state]}
                 </button>
               ))}
             </details>
@@ -638,23 +645,23 @@ export function Editor(props: Tools & { panel: Panel; works: Work[] }) {
     </form>
   );
 }
-const infoTitles: Info = {
-  plan: "Plan",
-  topic: "Topic",
-  format: "Format",
-  link: "Meeting",
-  result: "Covered in class?",
-  performance: "Student performance?",
-  repeat: "Review topics?",
-  homework: "Homework",
-};
+const infoTitles = (tr: Translator): Info  => ({
+  plan: tr("Plan"),
+  topic: tr("Topic"),
+  format: tr("Format"),
+  link: tr("Meeting"),
+  result: tr("Covered in class?"),
+  performance: tr("Student performance?"),
+  repeat: tr("Review topics?"),
+  homework: tr("Homework"),
+});
 function optionsFields(p?: Pupil) {
   return Object.entries({
-    grade: "Grade",
-    goal: "Goal",
-    phone: "Student contact",
-    parent: "Parent contact",
-    tags: "Tags",
+    grade: browserText("Grade"),
+    goal: browserText("Goal"),
+    phone: browserText("Student contact"),
+    parent: browserText("Parent contact"),
+    tags: browserText("Tags"),
   }).map(([key, title]) => (
     <label key={key}>
       {title}
@@ -664,6 +671,7 @@ function optionsFields(p?: Pupil) {
 }
 
 function PupilProfile(props: Tools & { p: Pupil; works: Work[] }) {
+ const tr=useText();
   const { data, p, open } = props;
   const lessons = data.lessons.filter((l) => l.pupil === p.id),
     entries = data.ledger.filter((e) => e.pupil === p.id);
@@ -679,15 +687,15 @@ function PupilProfile(props: Tools & { p: Pupil; works: Work[] }) {
         <div>
           <h3>{p.name}</h3>
           <span>
-            {[p.subject, rub(p.rate) + " / " + p.duration + " min"]
+            {[p.subject, rub(p.rate) + " / " + p.duration + (" " + tr("min"))]
               .filter(Boolean)
               .join(" · ")}
           </span>
         </div>
         <button
           className="icon-btn"
-          title="Edit"
-          aria-label="Edit"
+          title={tr("Edit")}
+          aria-label={tr("Edit")}
           onClick={() => open({ type: "pupil", p })}
         >
           <Pencil size={17} />
@@ -700,16 +708,16 @@ function PupilProfile(props: Tools & { p: Pupil; works: Work[] }) {
             onClick={() => open({ type: "lesson", p })}
           >
             <Plus size={16} />
-            Add lesson
+            {tr("Add lesson")}
           </button>
         )}
         <button className="button" onClick={() => open({ type: "payment", p })}>
           <Wallet size={16} />
-          Record payment
+          {tr("Record payment")}
         </button>
       </div>
       <div className="subtabs">
-        {["Overview", "Lessons", "Finances", "Notes"].map((t, i) => (
+        {[tr("Overview"), tr("Lessons"), tr("Finances"), tr("Notes")].map((t, i) => (
           <button key={t} aria-pressed={tab === i} onClick={() => set(i)}>
             {t}
           </button>
@@ -724,9 +732,9 @@ function PupilProfile(props: Tools & { p: Pupil; works: Work[] }) {
           />
           <div className="profile-summary">
             <h3>{balanceLabel(balance(entries, p.id))}</h3>
-            <p>Lessons completed · {count}</p>
+            <p>{tr("Lessons completed ·")} {count}</p>
             <p>
-              Received ·{" "}
+              {tr("Received ·")}{" "}
               {rub(
                 entries
                   .filter((e) => ["payment", "refund"].includes(e.kind))
@@ -735,18 +743,18 @@ function PupilProfile(props: Tools & { p: Pupil; works: Work[] }) {
             </p>
             {next && (
               <p>
-                Next lesson ·{" "}
-                {dateLabel(local(next.starts, data.settings.zone))} at{" "}
+                {tr("Next lesson ·")}{" "}
+                {dateLabel(local(next.starts, data.settings.zone))} {tr("at")}{" "}
                 {local(next.starts, data.settings.zone).slice(11)}
               </p>
             )}
             {Object.entries({
-              phone: "Contact",
-              parent: "Parent",
-              grade: "Grade",
-              goal: "Goal",
-              tags: "Tags",
-              since: "Since",
+              phone: tr("Contact"),
+              parent: tr("Parent"),
+              grade: tr("Grade"),
+              goal: tr("Goal"),
+              tags: tr("Tags"),
+              since: tr("Since"),
             }).map(([k, v]) =>
               p.info[k] ? (
                 <p key={k}>
@@ -759,7 +767,7 @@ function PupilProfile(props: Tools & { p: Pupil; works: Work[] }) {
       )}
       {tab === 1 && <LessonRows {...props} rows={lessons} dates />}
       {tab === 2 && <Entries data={data} rows={entries} />}
-      {tab === 3 && <p>{p.info.notes || "No notes yet"}</p>}
+      {tab === 3 && <p>{p.info.notes || tr("No notes yet")}</p>}
     </div>
   );
 }

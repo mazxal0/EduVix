@@ -1,4 +1,5 @@
 "use client";
+import {useText} from "./language";
 import { useState } from "react";
 import { api } from "./model";
 import { useAction, ErrorLine } from "./ui";
@@ -9,6 +10,7 @@ export function AccountLink({
   mode: string;
   back: () => void;
 }) {
+ const tr=useText();
   const action = useAction();
   const [done, set] = useState(false);
   const forgot = mode === "forgot",
@@ -31,30 +33,30 @@ export function AccountLink({
     >
       <h2>
         {forgot
-          ? "Reset password"
+          ? tr("Reset password")
           : reset
-            ? "New password"
-            : "Verify email"}
+            ? tr("New password")
+            : tr("Verify email")}
       </h2>
       {done ? (
         <p role="status">
           {forgot
-            ? "Check your inbox if you have an account. The link expires in 30 minutes."
+            ? tr("Check your inbox if you have an account. The link expires in 30 minutes.")
             : reset
-              ? "Password updated. Sign in again."
-              : "Email verified."}
+              ? tr("Password updated. Sign in again.")
+              : tr("Email verified.")}
         </p>
       ) : (
         <>
           {forgot && (
             <label>
-              Your email
+              {tr("Your email")}
               <input type="email" name="email" required />
             </label>
           )}
           {reset && (
             <label>
-              New password
+              {tr("New password")}
               <input
                 type="password"
                 name="password"
@@ -67,10 +69,10 @@ export function AccountLink({
           <ErrorLine message={action.error} />
           <button className="button primary" disabled={action.busy}>
             {forgot
-              ? "Request link"
+              ? tr("Request link")
               : reset
-                ? "Update password"
-                : "Verify address"}
+                ? tr("Update password")
+                : tr("Verify address")}
           </button>
         </>
       )}
@@ -82,12 +84,13 @@ export function AccountLink({
           back();
         }}
       >
-        Back to sign in
+        {tr("Back to sign in")}
       </button>
     </form>
   );
 }
 export function Verify() {
+ const tr=useText();
   const action = useAction();
   const [sent, set] = useState(false);
   return (
@@ -103,9 +106,9 @@ export function Verify() {
           })
         }
       >
-        Verify email
+        {tr("Verify email")}
       </button>
-      {sent && <p role="status">Request received. Check your email.</p>}
+      {sent && <p role="status">{tr("Request received. Check your email.")}</p>}
       <ErrorLine message={action.error} />
     </>
   );

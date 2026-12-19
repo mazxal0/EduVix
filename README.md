@@ -52,3 +52,7 @@ Set E2E_URL to the test origin, E2E_MAIL to its Mailpit URL, E2E_ADMIN_PASSWORD 
 ## Reference
 
 [Architecture](ARCHITECTURE.md) · [API](API.md) · [Database and backups](DATABASE.md) · [Design](DESIGN_SYSTEM.md) · [Status](DEVELOPMENT_STATUS.md) · [Roadmap](ROADMAP.md)
+
+## Languages
+
+EduVix selects English for English browsers and Russian otherwise. The RU / EN switch stores the choice on this host for one year. Built-in exercises follow the authoring language at publication. User content stays unchanged.

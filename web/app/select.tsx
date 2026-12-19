@@ -1,4 +1,5 @@
 "use client";
+import {useText} from "./language";
 import {
   useId,
   useLayoutEffect,
@@ -17,6 +18,7 @@ type Props = Omit<ComponentPropsWithoutRef<"select">, "multiple" | "size"> & {
 
 // Keep the real select for form data, required validation and native touch pickers.
 export function Select({ searchable, ...props }: Props) {
+ const tr=useText();
   const control = useRef<HTMLSelectElement>(null);
   const menu = useRef<HTMLDivElement>(null);
   const search = useRef<HTMLInputElement>(null);
@@ -38,7 +40,7 @@ export function Select({ searchable, ...props }: Props) {
     : enabled[0]?.index;
   const target =
     control.current?.closest("dialog") ?? control.current?.ownerDocument.body;
-  const label = props["aria-label"] || "Select an option";
+  const label = props["aria-label"] || tr("Select an option");
   function close(focus = false) {
     setItems([]);
     filter("");
@@ -228,9 +230,9 @@ export function Select({ searchable, ...props }: Props) {
                   aria-expanded="true"
                   aria-controls={id}
                   aria-activedescendant={activeID}
-                  aria-label="Search options"
+                  aria-label={tr("Search options")}
                   autoComplete="off"
-                  placeholder="Search…"
+                  placeholder={tr("Search…")}
                   value={query}
                   onChange={(e) => {
                     filter(e.target.value);
@@ -260,7 +262,7 @@ export function Select({ searchable, ...props }: Props) {
                   {selected === o.index && <Check size={16} />}
                 </div>
               ))}
-              {!matches.length && <p role="status">No results</p>}
+              {!matches.length && <p role="status">{tr("No results")}</p>}
             </div>
           </div>,
           target,

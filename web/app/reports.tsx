@@ -1,3 +1,5 @@
+import {browserText} from "./messages";
+import {useText} from "./language";
 import { Select } from "./select";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -46,9 +48,10 @@ import {
 export function LessonRows(
   props: Tools & { rows: Lesson[]; dates?: boolean; next?: number },
 ) {
+ const tr=useText();
   const { data, rows, open, dates, next } = props;
   const zone = data.settings.zone;
-  if (!rows.length) return <Empty>No lessons yet</Empty>;
+  if (!rows.length) return <Empty>{tr("No lessons yet")}</Empty>;
   return (
     <div>
       {rows.map((l) => {
@@ -97,9 +100,9 @@ export function LessonRows(
                 <small>
                   {l.state === "done"
                     ? unpaid
-                      ? "Due " + rub(unpaid)
-                      : "Paid"
-                    : states[l.state]}
+                      ? (tr("Due") + " ") + rub(unpaid)
+                      : tr("Paid")
+                    : states(tr)[l.state]}
                 </small>
               </span>
             </button>
@@ -108,7 +111,7 @@ export function LessonRows(
                 href={l.info.link}
                 rel="noreferrer"
                 target="_blank"
-                aria-label="Video call"
+                aria-label={tr("Video call")}
                 className="icon-btn"
               >
                 <Video size={18} />
@@ -117,7 +120,7 @@ export function LessonRows(
             {pending(l) && (
               <button
                 className="icon-btn"
-                title="Finish lesson"
+                title={tr("Finish lesson")}
                 onClick={() => open({ type: "finish", l })}
               >
                 <Check size={18} />
@@ -130,6 +133,7 @@ export function LessonRows(
   );
 }
 function Trend({ data, today }: { data: Studio; today: string }) {
+ const tr=useText();
   const [period, set] = useState(7);
   const [hover, mark] = useState(-1);
   const count = period === 365 ? 12 : period === 90 ? 13 : period;
@@ -167,9 +171,9 @@ function Trend({ data, today }: { data: Studio; today: string }) {
   return (
     <section className="card stack">
       <div className="row">
-        <h2>Payments</h2>
+        <h2>{tr("Payments")}</h2>
         <Select
-          aria-label="Chart period"
+          aria-label={tr("Chart period")}
           value={period}
           onChange={(e) => {
             set(+e.target.value);
@@ -212,16 +216,17 @@ function Trend({ data, today }: { data: Studio; today: string }) {
 function optionsPeriod() {
   return (
     <>
-      <option value="7">Week</option>
-      <option value="30">Month</option>
-      <option value="90">13 weeks</option>
-      <option value="365">Year</option>
+      <option value="7">{browserText("Week")}</option>
+      <option value="30">{browserText("Month")}</option>
+      <option value="90">{browserText("13 weeks")}</option>
+      <option value="365">{browserText("Year")}</option>
     </>
   );
 }
 export function Dashboard(
   props: Tools & { name: string; now: number; works: Work[] },
 ) {
+ const tr=useText();
   const { data, open, name, now, works } = props,
     z = data.settings.zone;
   const stamp = local(now, z),
@@ -244,22 +249,22 @@ export function Dashboard(
     late = works.filter((w) => !w.submitted_at && w.due && w.due < today);
   const debtors = data.pupils.filter((p) => balance(data.ledger, p.id) < 0);
   const values = [
-    ["Received", a.received, b.received, true, Wallet],
-    ["Lessons completed", a.done.length, b.done.length, false, CalendarDays],
-    ["Active students", a.active, b.active, false, Users],
-    ["Outstanding", a.debt, b.debt, true, ChartColumn],
+    [tr("Received"), a.received, b.received, true, Wallet],
+    [tr("Lessons completed"), a.done.length, b.done.length, false, CalendarDays],
+    [tr("Active students"), a.active, b.active, false, Users],
+    [tr("Outstanding"), a.debt, b.debt, true, ChartColumn],
   ] as const;
   return (
     <>
       <Heading
         title={
           (hour < 6
-            ? "Good evening"
+            ? tr("Good evening")
             : hour < 12
-              ? "Good morning"
+              ? tr("Good morning")
               : hour < 18
-                ? "Good afternoon"
-                : "Good evening") +
+                ? tr("Good afternoon")
+                : tr("Good evening")) +
           ", " +
           name.split(" ")[0]
         }
@@ -270,13 +275,13 @@ export function Dashboard(
             onClick={() => open({ type: "lesson" })}
           >
             <Plus size={18} />
-            Add lesson
+            {tr("Add lesson")}
           </button>
         }
       />
       {!data.settings.onboarded && (
         <button className="welcome" onClick={() => open({ type: "onboard" })}>
-          Set a subject and rate to schedule lessons faster{" "}
+          {tr("Set a subject and rate to schedule lessons faster")}{" "}
           <ChevronRight size={18} />
         </button>
       )}
@@ -288,13 +293,13 @@ export function Dashboard(
               {label}
             </span>
             <strong>{money ? rub(n) : n}</strong>
-            <small title="Compared with the same dates last month">
+            <small title={tr("Compared with the same dates last month")}>
               {n > prior ? "+" : ""}
               {money ? rub(n - prior) : n - prior}
               {prior
                 ? " · " + Math.round(((n - prior) * 100) / prior) + "%"
                 : ""}{" "}
-              vs last mo.
+              {tr("vs last mo.")}
             </small>
           </article>
         ))}
@@ -304,19 +309,19 @@ export function Dashboard(
           <section className="card stack">
             <div className="row">
               <h2>
-                Today ·{" "}
+                {tr("Today ·")}{" "}
                 {rows.filter((l) => pending(l) || l.state === "done").length}
               </h2>
               <Link className="inline" href="/teacher/schedule">
-                Schedule <ArrowUpRight size={16} />
+                {tr("Schedule")} <ArrowUpRight size={16} />
               </Link>
             </div>
             {next && (
               <p className="muted">
-                {Date.parse(next.starts) < now ? "Now" : "Next up"} ·{" "}
+                {Date.parse(next.starts) < now ? tr("Now") : tr("Next up")} ·{" "}
                 {pupil(data, next.pupil).name} ·{" "}
                 {dateLabel(local(next.starts, z)) +
-                  " at " +
+                  ((" " + tr("at")) + " ") +
                   local(next.starts, z).slice(11)}
               </p>
             )}
@@ -325,7 +330,7 @@ export function Dashboard(
             ) : (
               <div className="no-day">
                 <CalendarDays size={28} />
-                <h3>No lessons today</h3>
+                <h3>{tr("No lessons today")}</h3>
                 <button
                   className="button"
                   onClick={() =>
@@ -333,16 +338,16 @@ export function Dashboard(
                   }
                 >
                   {data.pupils.length
-                    ? "Schedule lesson"
-                    : "Add first student"}
+                    ? tr("Schedule lesson")
+                    : tr("Add first student")}
                 </button>
               </div>
             )}
           </section>
           <section className="card stack">
-            <h2>Needs attention</h2>
+            <h2>{tr("Needs attention")}</h2>
             {!review.length && !late.length && !debtors.length && (
-              <p className="muted">No outstanding payments or reviews</p>
+              <p className="muted">{tr("No outstanding payments or reviews")}</p>
             )}
             {debtors.map((p) => (
               <button
@@ -363,7 +368,7 @@ export function Dashboard(
                 href={"/teacher/analytics/" + w.id}
               >
                 {w.student} · {w.title}
-                <small>{w.pending ? "Review" : "Overdue"}</small>
+                <small>{w.pending ? tr("Review") : tr("Overdue")}</small>
               </Link>
             ))}
           </section>
@@ -372,8 +377,8 @@ export function Dashboard(
           <Trend data={data} today={today} />
           <section className="card shortcuts">
             {[
-              ["pupil", "Add student"],
-              ["payment", "Record payment"],
+              ["pupil", tr("Add student")],
+              ["payment", tr("Record payment")],
             ].map(([type, title]) => (
               <button key={type} onClick={() => open({ type })}>
                 <Plus size={17} />
@@ -382,7 +387,7 @@ export function Dashboard(
             ))}
             <Link href="/teacher/constructor">
               <Plus size={17} />
-              Assign work
+              {tr("Assign work")}
             </Link>
           </section>
         </div>
@@ -422,6 +427,7 @@ export function Initials({ p }: { p: Studio["pupils"][number] }) {
   );
 }
 export function People({ data, open }: Tools) {
+ const tr=useText();
   const [q, set] = useState(""),
     [mode, modeSet] = useState("list"),
     [filter, filterSet] = useState("active"),
@@ -430,10 +436,10 @@ export function People({ data, open }: Tools) {
   const waiting = (p: Studio["pupils"][number]) =>
     !!p.invite_until && Date.parse(p.invite_until) > now;
   const groups = [
-    ["active", "Active"],
-    ["unlinked", "Unlinked"],
-    ["debt", "Unpaid"],
-    ["archive", "Archive"],
+    ["active", tr("Active")],
+    ["unlinked", tr("Unlinked")],
+    ["debt", tr("Unpaid")],
+    ["archive", tr("Archive")],
   ];
   const candidates = (key: string) =>
     data.pupils.filter((p) =>
@@ -470,24 +476,24 @@ export function People({ data, open }: Tools) {
   return (
     <section className="directory">
       <Heading
-        title="Students"
+        title={tr("Students")}
         action={
           <div className="actions">
             <button
               className="button export"
-              aria-label="Download CSV"
-              title="Download CSV"
+              aria-label={tr("Download CSV")}
+              title={tr("Download CSV")}
               onClick={() => exportPeople(data)}
             >
               <Download size={17} />
-              <span>Export</span>
+              <span>{tr("Export")}</span>
             </button>
             <button
               className="button primary"
               onClick={() => open({ type: "pupil" })}
             >
               <Plus size={17} />
-              Add student
+              {tr("Add student")}
             </button>
           </div>
         }
@@ -508,40 +514,40 @@ export function People({ data, open }: Tools) {
         <div className="roster-search">
           <Search size={16} />
           <input
-            aria-label="Find student"
+            aria-label={tr("Find student")}
             type="search"
-            placeholder="Name, subject or tag"
+            placeholder={tr("Name, subject or tag")}
             value={q}
             onChange={(e) => set(e.target.value)}
           />
         </div>
         <Select
-          aria-label="Sort"
+          aria-label={tr("Sort")}
           value={sort}
           onChange={(e) => sortSet(e.target.value)}
         >
-          <option value="name">By name</option>
-          <option value="debt">By debt</option>
-          <option value="next">By lesson</option>
+          <option value="name">{tr("By name")}</option>
+          <option value="debt">{tr("By debt")}</option>
+          <option value="next">{tr("By lesson")}</option>
         </Select>
         <Select
-          aria-label="View"
+          aria-label={tr("View")}
           value={mode}
           onChange={(e) => modeSet(e.target.value)}
         >
-          <option value="list">List</option>
-          <option value="cards">Cards</option>
-          <option value="table">Table</option>
+          <option value="list">{tr("List")}</option>
+          <option value="cards">{tr("Cards")}</option>
+          <option value="table">{tr("Table")}</option>
         </Select>
       </div>
       {rows.length ? (
         <div className={"roster " + mode}>
           <div className="roster-head">
-            <span>Student</span>
-            <span>Next lesson</span>
-            {mode === "table" && <span>Plan</span>}
-            <span>Balance</span>
-            <span>Account</span>
+            <span>{tr("Student")}</span>
+            <span>{tr("Next lesson")}</span>
+            {mode === "table" && <span>{tr("Plan lesson")}</span>}
+            <span>{tr("Balance")}</span>
+            <span>{tr("Account")}</span>
           </div>
           {rows.map(({ p, amount, next }) => {
             const show = () => open({ type: "view", p }),
@@ -553,8 +559,8 @@ export function People({ data, open }: Tools) {
                   <span>
                     <b>{p.name}</b>
                     <small>
-                      {p.subject || "No subject"}
-                      {p.info.grade ? " · " + p.info.grade + " grade." : ""}
+                      {p.subject || tr("No subject")}
+                      {p.info.grade ? " · " + p.info.grade + (" " + tr("grade.")) : ""}
                     </small>
                   </span>
                 </button>
@@ -577,13 +583,13 @@ export function People({ data, open }: Tools) {
                   ) : (
                     <>
                       <Plus size={14} />
-                      Schedule
+                      {tr("Schedule")}
                     </>
                   )}
                 </button>
                 {mode === "table" && (
                   <span className="roster-rate">
-                    {rub(p.rate)} / {p.duration} min
+                    {rub(p.rate)} / {p.duration} {tr("min")}
                   </span>
                 )}
                 <button
@@ -605,20 +611,20 @@ export function People({ data, open }: Tools) {
                   {p.account ? (
                     <>
                       <UserRoundCheck size={16} />
-                      Linked
+                      {tr("Linked")}
                     </>
                   ) : p.archived ? (
-                    "Archived"
+                    tr("Archived")
                   ) : (
                     <>
                       <Link2 size={16} />
-                      {waiting(p) ? "Link issued" : "Invite"}
+                      {waiting(p) ? tr("Link issued") : tr("Invite")}
                     </>
                   )}
                 </button>
                 <button
                   className="icon-btn roster-open"
-                  aria-label={"Record · " + p.name}
+                  aria-label={(tr("Record ·") + " ") + p.name}
                   onClick={show}
                 >
                   <ChevronRight size={17} />
@@ -630,18 +636,19 @@ export function People({ data, open }: Tools) {
       ) : (
         <Empty>
           {data.pupils.length
-            ? "No students found"
-            : "Add your first student and create a personal link in their record."}
+            ? tr("No students found")
+            : tr("Add your first student and create a personal link in their record.")}
         </Empty>
       )}
       <details className="general">
-        <summary>General link for new students</summary>
+        <summary>{tr("General link for new students")}</summary>
         <InvitePanel />
       </details>
     </section>
   );
 }
 export function Entries({ data, rows }: { data: Studio; rows: Entry[] }) {
+ const tr=useText();
   return rows.length ? (
     <div>
       {rows.map((e) => (
@@ -650,7 +657,7 @@ export function Entries({ data, rows }: { data: Studio; rows: Entry[] }) {
             <b>{pupil(data, e.pupil).name}</b>
             <small>
               {local(e.created_at, data.settings.zone).replace("T", " ")} ·{" "}
-              {kinds[e.kind]} {methods[e.method]} {e.note}
+              {kinds(tr)[e.kind]} {methods(tr)[e.method]} {e.note}
             </small>
           </div>
           <b className={e.amount > 0 ? "good" : ""}>
@@ -661,10 +668,11 @@ export function Entries({ data, rows }: { data: Studio; rows: Entry[] }) {
       ))}
     </div>
   ) : (
-    <Empty>No transactions in this period</Empty>
+    <Empty>{tr("No transactions in this period")}</Empty>
   );
 }
 export function Finance({ data, open, now }: Tools & { now: number }) {
+ const tr=useText();
   const params = useSearchParams(),
     today = local(now, data.settings.zone).slice(0, 10);
   const [from, start] = useState(
@@ -692,52 +700,52 @@ export function Finance({ data, open, now }: Tools & { now: number }) {
     return t >= from && t <= to;
   });
   const metrics = [
-    ["Received", a.received],
-    ["Earned", a.earned],
-    ["Closing debt", a.debt],
-    ["Closing credit", a.advance],
-    ["Scheduled", a.forecast],
+    [tr("Received"), a.received],
+    [tr("Earned"), a.earned],
+    [tr("Closing debt"), a.debt],
+    [tr("Closing credit"), a.advance],
+    [tr("Scheduled value"), a.forecast],
     [
-      "Average per lesson",
+      tr("Average per lesson"),
       a.done.length ? Math.round(a.earned / a.done.length) : 0,
     ],
-    ["Per hour", a.duration ? Math.round((a.earned * 60) / a.duration) : 0],
+    [tr("Per hour"), a.duration ? Math.round((a.earned * 60) / a.duration) : 0],
   ] as const;
   return (
     <>
       <Heading
-        title="Finances"
+        title={tr("Finances")}
         action={
           <button
             className="button primary"
             onClick={() => open({ type: "payment" })}
           >
             <Plus size={18} />
-            Record payment
+            {tr("Record payment")}
           </button>
         }
       />
       <div className="toolbar">
         <input
-          aria-label="From"
+          aria-label={tr("From")}
           type="date"
           value={from}
           max={to}
           onChange={(e) => start(e.target.value)}
         />
         <input
-          aria-label="To"
+          aria-label={tr("To")}
           type="date"
           value={to}
           min={from}
           onChange={(e) => end(e.target.value)}
         />
         <Select
-          aria-label="Student"
+          aria-label={tr("Student")}
           value={id}
           onChange={(e) => select(+e.target.value)}
         >
-          <option value={0}>All students</option>
+          <option value={0}>{tr("All students")}</option>
           {data.pupils.map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}
@@ -746,11 +754,11 @@ export function Finance({ data, open, now }: Tools & { now: number }) {
         </Select>
         <button className="button" onClick={() => exportMoney(data, rows)}>
           <Download size={16} />
-          Report CSV
+          {tr("Report CSV")}
         </button>
       </div>
       {!from || !to || from > to ? (
-        <p role="alert">Select a period</p>
+        <p role="alert">{tr("Select a period")}</p>
       ) : (
         <>
           <div className="stats">
@@ -763,12 +771,12 @@ export function Finance({ data, open, now }: Tools & { now: number }) {
           </div>
           <div className="dash-grid">
             <section className="card">
-              <h2>Transactions</h2>
+              <h2>{tr("Transactions")}</h2>
               <Entries data={data} rows={rows} />
             </section>
             <div className="stack">
               <section className="card stack">
-                <h2>Current balance</h2>
+                <h2>{tr("Current balance")}</h2>
                 {filtered.pupils.map((p) => (
                   <button
                     key={p.id}
@@ -781,7 +789,7 @@ export function Finance({ data, open, now }: Tools & { now: number }) {
                 ))}
               </section>
               <section className="card stack">
-                <h2>Earnings by subject</h2>
+                <h2>{tr("Earnings by subject")}</h2>
                 {Array.from(new Set(a.done.map((l) => l.subject))).map((v) => (
                   <p className="row" key={v}>
                     {v}
@@ -794,13 +802,10 @@ export function Finance({ data, open, now }: Tools & { now: number }) {
                     </b>
                   </p>
                 ))}
-                {!a.done.length && "No completed lessons"}
+                {!a.done.length && tr("No completed lessons")}
               </section>
               <details className="card">
-                <summary>How totals work</summary>Received includes payments minus
-                refunds by transaction date. Earnings use completed
-                lessons by lesson date. Scheduled totals cover open lessons. Debt and
-                credit are calculated separately for each student.
+                <summary>{tr("How totals work")}</summary>{tr("Received includes payments minus refunds by transaction date. Earnings use completed lessons by lesson date. Scheduled totals cover open lessons. Debt and credit are calculated separately for each student.")}
               </details>
             </div>
           </div>

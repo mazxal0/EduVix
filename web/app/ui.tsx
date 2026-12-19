@@ -1,4 +1,6 @@
 "use client";
+import type {Translator} from "./messages";
+import {useText,LanguageSwitch} from "./language";
 
 import { Select } from "./select";
 import { AccountLink, Verify } from "./mail";
@@ -38,29 +40,29 @@ import type { Role, User } from "./model";
 import { AdminPage } from "./admin";
 import { LearningPage } from "./learning";
 
-const navigation = {
+const navigation = (tr: Translator) => ({
   teacher: [
-    ["overview", "Home", LayoutGrid],
-    ["schedule", "Schedule", CalendarDays],
-    ["students", "Students", UsersRound],
-    ["lessons", "Lessons", Clock3],
-    ["homework", "Homework", ClipboardList],
-    ["constructor", "Builder", Workflow],
-    ["tasks", "Task bank", BookOpen],
-    ["finance", "Finances", Wallet],
-    ["analytics", "Analytics", ChartNoAxesColumn],
-    ["settings", "Settings", Settings],
+    ["overview", tr("Home"), LayoutGrid],
+    ["schedule", tr("Schedule"), CalendarDays],
+    ["students", tr("Students"), UsersRound],
+    ["lessons", tr("Lessons"), Clock3],
+    ["homework", tr("Homework"), ClipboardList],
+    ["constructor", tr("Builder"), Workflow],
+    ["tasks", tr("Task bank"), BookOpen],
+    ["finance", tr("Finances"), Wallet],
+    ["analytics", tr("Analytics"), ChartNoAxesColumn],
+    ["settings", tr("Settings"), Settings],
   ],
   student: [
-    ["overview", "My overview", LayoutGrid],
-    ["assignments", "My assignments", ClipboardList],
-    ["progress", "My progress", Activity],
+    ["overview", tr("My overview"), LayoutGrid],
+    ["assignments", tr("My assignments"), ClipboardList],
+    ["progress", tr("My progress"), Activity],
   ],
   admin: [
-    ["overview", "Activity", ChartNoAxesColumn],
-    ["users", "Users", UsersRound],
+    ["overview", tr("Activity"), ChartNoAxesColumn],
+    ["users", tr("Users"), UsersRound],
   ],
-} as const;
+} as const);
 
 const Session = createContext<{
   user: User;
@@ -74,6 +76,7 @@ export function useData<T>(
   path: string | null,
   version = 0,
 ): { data?: T; error?: string; status?: number } {
+  const locale=useText()("en-GB");
   const [state, setState] = useState<{
     path: string | null;
     version: number;
@@ -98,11 +101,12 @@ export function useData<T>(
           });
       });
     return () => controller.abort();
-  }, [path, version]);
+  }, [path, version, locale]);
   return state.path === path && state.version === version ? state : {};
 }
 
 export function useAction() {
+ const tr=useText();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const lock = useRef(false);
@@ -115,7 +119,7 @@ export function useAction() {
       await action();
     } catch (error) {
       setError(
-        error instanceof Error ? error.message : "Action failed",
+        error instanceof Error ? error.message : tr("Action failed"),
       );
     } finally {
       lock.current = false;
@@ -133,9 +137,10 @@ export function ErrorLine({ message }: { message?: string }) {
   ) : null;
 }
 export function Loading() {
+ const tr=useText();
   return (
     <p className="notice skeleton" role="status">
-      Loading…
+      {tr("Loading…")}
     </p>
   );
 }
@@ -190,8 +195,9 @@ export function Metrics({ items }: { items: [string, string | number][] }) {
   );
 }
 function Brand() {
+ const tr=useText();
   return (
-    <Link href="/" className="brand" aria-label="EduVix — home">
+    <Link href="/" className="brand" aria-label={tr("EduVix — home")}>
       <img src="/icon.svg" width="36" height="36" alt="" />
       <span>
         <strong>EduVix</strong>
@@ -207,6 +213,7 @@ export function Login({
   next?: string;
   initialRegistration?: boolean;
 }) {
+ const tr=useText();
   const [mode, change] = useState("");
   useEffect(() => {
     const type = location.hash.slice(1).split("=")[0];
@@ -245,17 +252,17 @@ export function Login({
         <Brand />
         <div>
           <h1>
-            Time for
+            {tr("Time for")}
             <br />
-            students<span>.</span>
+            {tr("students")}<span>.</span>
           </h1>
-          <p>Manage lessons, grading and payments together.</p>
+          <p>{tr("Manage lessons, grading and payments together.")}</p>
         </div>
         <Link href="/faq" className="issue">
-          Help ↗
+          {tr("Help ↗")}
         </Link>
       </div>
-      <div className="login-body">
+      <div className="login-body"><LanguageSwitch/>
         {mode ? (
           <AccountLink
             mode={mode}
@@ -267,29 +274,29 @@ export function Login({
         ) : (
           <form className="form" onSubmit={submit}>
             <div>
-              <div className="eyebrow">Dashboard</div>
-              <h2>{register ? "Create account" : "Sign in to EduVix"}</h2>
+              <div className="eyebrow">{tr("Dashboard")}</div>
+              <h2>{register ? tr("Create account") : tr("Sign in to EduVix")}</h2>
             </div>
             {register && (
               <>
                 <label>
-                  Name
+                  {tr("Name")}
                   <input name="name" required maxLength={80} />
                 </label>
                 <label>
-                  Role
+                  {tr("Role")}
                   <Select
                     name="role"
                     defaultValue={next ? "student" : "teacher"}
                   >
-                    <option value="student">Student</option>
-                    {!next && <option value="teacher">Teacher</option>}
+                    <option value="student">{tr("Student")}</option>
+                    {!next && <option value="teacher">{tr("Teacher")}</option>}
                   </Select>
                 </label>
               </>
             )}
             <label>
-              Email
+              {tr("Email")}
               <input
                 name="email"
                 type="email"
@@ -298,7 +305,7 @@ export function Login({
               />
             </label>
             <label>
-              Password
+              {tr("Password")}
               <input
                 name="password"
                 type="password"
@@ -309,7 +316,7 @@ export function Login({
             </label>
             <ErrorLine message={action.error} />
             <button className="button primary" disabled={action.busy}>
-              {register ? "Register" : "Sign in"}{" "}
+              {register ? tr("Register") : tr("Sign in")}{" "}
               <ArrowRight size={18} aria-hidden />
             </button>
             <button
@@ -320,7 +327,7 @@ export function Login({
                 setRegister(!register);
               }}
             >
-              {register ? "Already registered" : "Create account"}
+              {register ? tr("Already registered") : tr("Create account")}
             </button>
             {!register && (
               <button
@@ -328,7 +335,7 @@ export function Login({
                 className="bare"
                 onClick={() => change("forgot")}
               >
-                Forgot password?
+                {tr("Forgot password?")}
               </button>
             )}
           </form>
@@ -347,6 +354,7 @@ export function Workspace({
   section: string;
   workId?: string;
 }) {
+ const tr=useText();
   const router = useRouter();
   const session = useData<User>("/me");
   const [saved, setSaved] = useState<User>();
@@ -398,7 +406,7 @@ export function Workspace({
       <main className="gate">
         <ErrorLine message={session.error} />
         <Link className="button" href="/login">
-          Back to sign in
+          {tr("Back to sign in")}
         </Link>
       </main>
     );
@@ -419,16 +427,16 @@ export function Workspace({
             onNavigate?.();
             show(true);
           }}
-          title="Search"
+          title={tr("Search")}
         >
           <Search size={18} />
-          <span>Search</span>
+          <span>{tr("Search")}</span>
           <kbd>Ctrl K</kbd>
         </button>
       )}
 
-      <nav aria-label="Main navigation">
-        {navigation[role].map(([slug, label, Icon]) => (
+      <nav aria-label={tr("Main navigation")}>
+        {navigation(tr)[role].map(([slug, label, Icon]) => (
           <Link
             key={slug}
             data-section={slug}
@@ -442,12 +450,12 @@ export function Workspace({
           </Link>
         ))}
       </nav>
-      <div className="side-foot">
+      <div className="side-foot"><LanguageSwitch/>
         {role === "teacher" && (
           <>
-            <Link href="/faq" title="Help">
+            <Link href="/faq" title={tr("Help")}>
               <HelpCircle size={18} />
-              <span>Help</span>
+              <span>{tr("Help")}</span>
             </Link>
             <TrialLink />
           </>
@@ -455,20 +463,20 @@ export function Workspace({
         <Link
           className="identity"
           href={"/" + role + "/profile"}
-          aria-label={"Profile: " + user.name + ", " + labels[role]}
+          aria-label={(tr("Profile:") + " ") + user.name + ", " + labels(tr)[role]}
           aria-current={section === "profile" ? "page" : undefined}
           onClick={onNavigate}
         >
           <span className="avatar">{user.name.slice(0, 1).toUpperCase()}</span>
           <span>
             <b>{user.name}</b>
-            <small>{labels[role]}</small>
+            <small>{labels(tr)[role]}</small>
           </span>
         </Link>
         <button
           type="button"
           className="side-link"
-          title="Sign out"
+          title={tr("Sign out")}
           disabled={logout.busy}
           onClick={() =>
             void logout.run(async () => {
@@ -478,7 +486,7 @@ export function Workspace({
           }
         >
           <LogOut size={19} aria-hidden />
-          <span>Sign out</span>
+          <span>{tr("Sign out")}</span>
         </button>
         <ErrorLine message={logout.error} />
       </div>
@@ -491,7 +499,7 @@ export function Workspace({
         <button
           className="menu-toggle"
           type="button"
-          aria-label="Menu"
+          aria-label={tr("Menu")}
           aria-expanded={open}
           onClick={() => setOpen(true)}
         >
@@ -500,7 +508,7 @@ export function Workspace({
         <button
           className="collapse-toggle"
           type="button"
-          aria-label={collapsed ? "Expand menu" : "Collapse menu"}
+          aria-label={collapsed ? tr("Expand menu") : tr("Collapse menu")}
           aria-expanded={!collapsed}
           onClick={() => setCollapsed(!collapsed)}
         >
@@ -509,7 +517,7 @@ export function Workspace({
         <dialog
           ref={drawer}
           className="drawer"
-          aria-label="Menu"
+          aria-label={tr("Menu")}
           onClose={() => setOpen(false)}
           onClick={(event) => {
             if (event.target === event.currentTarget) setOpen(false);
@@ -519,7 +527,7 @@ export function Workspace({
             <button
               className="drawer-close"
               type="button"
-              aria-label="Close menu"
+              aria-label={tr("Close menu")}
               onClick={() => setOpen(false)}
             >
               <X size={21} aria-hidden />
@@ -549,41 +557,41 @@ export function Workspace({
         </main>
         {role === "teacher" && (
           <>
-            <nav className="bottom-nav" aria-label="Quick actions">
+            <nav className="bottom-nav" aria-label={tr("Quick actions")}>
               <Link
                 href="/teacher"
                 aria-current={section === "overview" ? "page" : undefined}
               >
                 <LayoutGrid />
-                Home
+                {tr("Home")}
               </Link>
               <Link
                 href="/teacher/schedule"
                 aria-current={section === "schedule" ? "page" : undefined}
               >
                 <CalendarDays />
-                Schedule
+                {tr("Schedule")}
               </Link>
               <button onClick={() => show(true)}>
                 <Plus />
-                Create
+                {tr("Create")}
               </button>
               <Link
                 href="/teacher/students"
                 aria-current={section === "students" ? "page" : undefined}
               >
                 <UsersRound />
-                Students
+                {tr("Students")}
               </Link>
               <button onClick={() => setOpen(true)}>
                 <Menu />
-                More
+                {tr("More")}
               </button>
             </nav>
             {palette && (
               <Palette
                 close={() => show(false)}
-                pages={navigation.teacher.map(([slug, label]) => [slug, label])}
+                pages={navigation(tr).teacher.map(([slug, label]) => [slug, label])}
               />
             )}
           </>
@@ -594,12 +602,13 @@ export function Workspace({
 }
 
 function Profile() {
+ const tr=useText();
   const { user, update } = useSession();
   const action = useAction();
   const [success, setSuccess] = useState(false);
   return (
     <>
-      <Heading tag="Settings" title="Dashboard" />
+      <Heading tag={tr("Settings")} title={tr("Dashboard")} />
       <form
         className="card form narrow"
         onSubmit={(event) => {
@@ -615,34 +624,34 @@ function Profile() {
         }}
       >
         <label>
-          Name
+          {tr("Name")}
           <input name="name" defaultValue={user.name} maxLength={80} required />
         </label>
         <label>
-          Email
+          {tr("Email")}
           <input value={user.email} readOnly />
         </label>
         {user.verified ? (
-          <p className="good">Email verified</p>
+          <p className="good">{tr("Email verified")}</p>
         ) : (
           <Verify />
         )}
         <label>
-          Topic
+          {tr("Topic")}
           <Select name="theme" defaultValue={user.theme}>
-            <option value="system">System</option>
-            <option value="light">Light</option>
-            <option value="dark">Dark</option>
+            <option value="system">{tr("System")}</option>
+            <option value="light">{tr("Light")}</option>
+            <option value="dark">{tr("Dark")}</option>
           </Select>
         </label>
         <ErrorLine message={action.error} />
         {success && (
           <p className="notice" role="status">
-            Settings saved
+            {tr("Settings saved")}
           </p>
         )}
         <button className="button primary" disabled={action.busy}>
-          Save
+          {tr("Save")}
         </button>
       </form>
     </>
@@ -650,20 +659,21 @@ function Profile() {
 }
 
 export function Hero({ student, href }: { student: boolean; href: string }) {
+ const tr=useText();
   return (
     <section className="hero">
       <div>
         <div className="eyebrow">
-          {student ? "Learning path" : "Group work"}
+          {student ? tr("Learning path") : tr("Group work")}
         </div>
-        <h2>{student ? "Exam preparation" : "Build your next assignment"}</h2>
+        <h2>{student ? tr("Exam preparation") : tr("Build your next assignment")}</h2>
         <p>
           {student
-            ? "Open assignments and track your grades."
-            : "Select tasks, assign them to a student and review their submission."}
+            ? tr("Open assignments and track your grades.")
+            : tr("Select tasks, assign them to a student and review their submission.")}
         </p>
         <Link href={href} className="button hero-button">
-          {student ? "My assignments" : "Open builder"}
+          {student ? tr("My assignments") : tr("Open builder")}
           <ChevronRight size={17} aria-hidden />
         </Link>
       </div>
@@ -671,7 +681,7 @@ export function Hero({ student, href }: { student: boolean; href: string }) {
         <span className="hero-index">EDUVIX / {student ? "02" : "01"}</span>
         <strong>{student ? "Δ" : "∑"}</strong>
         <span className="hero-coordinate">
-          {student ? "PROGRESS" : "PAPERS"} ↗
+          {student ? tr("PROGRESS") : tr("PAPERS")} ↗
         </span>
       </div>
     </section>

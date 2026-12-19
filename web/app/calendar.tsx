@@ -1,3 +1,4 @@
+import {useText} from "./language";
 import {Select} from "./select";
 import { useState } from "react";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
@@ -18,6 +19,7 @@ import {
 } from "./studio-model";
 
 export function Calendar(props: Tools & { now: number; list: boolean }) {
+ const tr=useText();
   const { data, now, open, send, busy, list } = props,
     s = data.settings,
     z = s.zone;
@@ -97,7 +99,7 @@ export function Calendar(props: Tools & { now: number; list: boolean }) {
   }
   const add = (date: string) =>
     open({ type: "lesson", p: pupil(data, id), date });
-  const monthName = new Date(day).toLocaleDateString("en-GB", {
+  const monthName = new Date(day).toLocaleDateString(tr("en-GB"), {
     month: "long",
     year: "numeric",
     timeZone: "UTC",
@@ -105,7 +107,7 @@ export function Calendar(props: Tools & { now: number; list: boolean }) {
   return (
     <>
       <Heading
-        title={list ? "Lessons" : "Schedule"}
+        title={list ? tr("Lessons") : tr("Schedule")}
         subtitle={z}
         action={
           <button
@@ -113,7 +115,7 @@ export function Calendar(props: Tools & { now: number; list: boolean }) {
             onClick={() => add(day + "T" + clock(s.day_start * 60))}
           >
             <Plus size={18} />
-            Add lesson
+            {tr("Add lesson")}
           </button>
         }
       />
@@ -122,17 +124,17 @@ export function Calendar(props: Tools & { now: number; list: boolean }) {
           <>
             <button
               className="icon-btn"
-              aria-label="Back"
+              aria-label={tr("Back")}
               onClick={() => change(-1)}
             >
               <ChevronLeft size={18} />
             </button>
             <button className="button" onClick={() => set(today)}>
-              Today
+              {tr("Today")}
             </button>
             <button
               className="icon-btn"
-              aria-label="Next"
+              aria-label={tr("Next")}
               onClick={() => change(1)}
             >
               <ChevronRight size={18} />
@@ -141,22 +143,22 @@ export function Calendar(props: Tools & { now: number; list: boolean }) {
           </>
         )}
         <Select
-          aria-label="Calendar view"
+          aria-label={tr("Calendar view")}
           value={mode}
           onChange={(e) => choose(e.target.value)}
         >
-          <option value="day">Day</option>
-          <option value="week">Week</option>
-          <option value="work">Weekdays</option>
-          <option value="month">Month</option>
-          <option value="list">List</option>
+          <option value="day">{tr("Day")}</option>
+          <option value="week">{tr("Week")}</option>
+          <option value="work">{tr("Weekdays")}</option>
+          <option value="month">{tr("Month")}</option>
+          <option value="list">{tr("List")}</option>
         </Select>
         <Select searchable
-          aria-label="Choose student"
+          aria-label={tr("Choose student")}
           value={id}
           onChange={(e) => select(+e.target.value)}
         >
-          <option value={0}>All students</option>
+          <option value={0}>{tr("All students")}</option>
           {data.pupils.map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}
@@ -164,23 +166,23 @@ export function Calendar(props: Tools & { now: number; list: boolean }) {
           ))}
         </Select>
         <Select
-          aria-label="Subject"
+          aria-label={tr("Subject")}
           value={subject}
           onChange={(e) => filter(e.target.value)}
         >
-          <option value="">All subjects</option>
+          <option value="">{tr("All subjects")}</option>
           {Array.from(new Set(data.lessons.map((l) => l.subject))).map((v) => (
             <option key={v}>{v}</option>
           ))}
         </Select>
         {agenda && (
           <Select
-            aria-label="Lesson status"
+            aria-label={tr("Lesson status")}
             value={status}
             onChange={(e) => statusSet(e.target.value)}
           >
-            <option value="">All statuses</option>
-            {Object.entries(states).map(([v, n]) => (
+            <option value="">{tr("All statuses")}</option>
+            {Object.entries(states(tr)).map(([v, n]) => (
               <option key={v} value={v}>
                 {n}
               </option>
@@ -196,7 +198,7 @@ export function Calendar(props: Tools & { now: number; list: boolean }) {
               setUndo(undefined);
             }}
           >
-            Undo move
+            {tr("Undo move")}
           </button>
         )}
       </div>
@@ -291,7 +293,7 @@ export function Calendar(props: Tools & { now: number; list: boolean }) {
                     <button
                       className="slot"
                       key={t}
-                      aria-label={"Add " + d + " " + clock(t)}
+                      aria-label={(tr("Add") + " ") + d + " " + clock(t)}
                       style={{ height }}
                       onClick={() => add(d + "T" + clock(t))}
                     />
@@ -333,7 +335,7 @@ export function Calendar(props: Tools & { now: number; list: boolean }) {
                             <i
                               draggable
                               onDragStart={() => dragging({ l, resize: true })}
-                              title="Change duration"
+                              title={tr("Change duration")}
                             />
                           )}
                         </button>

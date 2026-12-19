@@ -1,0 +1,26 @@
+.locale-switch{display:inline-flex;align-items:center;width:fit-content;flex:none;border:1px solid var(--line);border-radius:8px;padding:3px;gap:2px;background:var(--surface)}
+.locale-switch button{cursor:pointer;border:0;border-radius:5px;font:600 12px/1 "Inter Variable",sans-serif;min-height:32px;min-width:34px;background:transparent;color:var(--muted)}
+.locale-switch button[aria-pressed=true]{background:var(--soft);color:var(--accent)}
+.locale-switch button:hover{color:var(--ink)}
+.login-body>.locale-switch,.join-screen>.locale-switch{justify-self:end;margin-left:auto}
+.workspace.collapsed .sidebar .locale-switch{flex-direction:column}
+.public-header .actions{gap:10px}
+html[lang=ru] .public-site .pitch h1{font-size:clamp(39px,5vw,71px)}
+html[lang=ru] .public-site .pitch-copy p{max-width:480px}
+@media(max-width:1120px){.public-site .public-header .actions .primary{display:none}}
+@media(max-width:870px){
+.public-site .public-header{flex-wrap:wrap;gap:10px}
+.public-site .public-header nav{order:3;width:100%;justify-content:space-between}
+}
+@media(max-width:600px){
+.public-site .public-header{padding-inline:14px}
+.public-header .actions{gap:6px}
+.public-site .public-header .button{padding-inline:9px}
+.public-site .public-header nav a{padding:5px;font-size:12px}
+.public-site .public-header .public-logo{font-size:22px;gap:6px}
+.public-site .public-header .public-logo img{width:29px;height:29px}
+html[lang=ru] .public-site .pitch h1{font-size:clamp(33px,10.15vw,56px)}
+html[lang=ru] .planner .demo-tabs button{font-size:12px}
+html[lang=ru] .planner .sample-row{gap:6px;font-size:12px}
+html[lang=ru] .public-site .pitch .actions a{padding-inline:7px;font-size:12px}
+}

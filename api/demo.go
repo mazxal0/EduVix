@@ -11,6 +11,26 @@ import (
 //go:embed demo_tasks.json
 var demoTasksJSON string
 
+//go:embed demo_ru.json
+var russianDemos string
+
+func demoOverlay(c *fiber.Ctx) string {
+	if russian(c) {
+		return russianDemos
+	}
+	return "[]"
+}
+
+// Use the same projection for the teacher preview and the immutable published paper.
+const localizedTasks = `SELECT t.id,t.teacher_id,t.subject,t.number,coalesce(d.title,t.title) title,
+ coalesce(d.prompt,t.prompt) prompt,coalesce(d.answer,t.answer) answer,
+ coalesce(d.solution,t.solution) solution,coalesce(d.topic,t.topic) topic,
+ t.points,t.format,t.media,t.difficulty,t.estimate,t.comparison,t.demo_key
+ FROM tasks t LEFT JOIN jsonb_to_recordset(`
+
+const demoJoin = `::jsonb) d(key text,title text,prompt text,answer text,solution text,topic text,original text)
+ ON t.demo_key=d.key AND d.original=encode(sha256(convert_to(concat_ws(chr(31),t.topic,t.title,t.prompt,t.answer,t.solution),'UTF8')),'hex')`
+
 //go:embed legacy_demo_hashes.json
 var legacyDemoHashes string
 

@@ -1,11 +1,12 @@
+import {serverText} from "../../server-language";
 import {privateMetadata} from '../../seo';
-export const metadata={...privateMetadata,title:'Workspace — EduVix'};
+export async function generateMetadata(){const tr=await serverText();return {...privateMetadata,title:tr("Workspace — EduVix")};}
 import { notFound } from 'next/navigation';
 import { Workspace } from '../../ui';
 import type { Role } from '../../model';
 
 const sections: Record<Role, string[]> = {
-  teacher: ['overview','schedule','lessons','finance','settings','homework','tasks', 'constructor', 'students', 'analytics', 'profile'],
+  teacher: ['overview','schedule','lessons','finance','settings','homework','tasks', "constructor", 'students', 'analytics', 'profile'],
   student: ['overview', 'assignments', 'progress', 'profile'],
   admin: ['overview', 'users', 'profile'],
 };

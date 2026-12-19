@@ -139,10 +139,10 @@ func (s server) app() *fiber.App {
 	app := fiber.New(fiber.Config{BodyLimit: 6 << 20, ErrorHandler: func(c *fiber.Ctx, err error) error {
 		var problem *fiber.Error
 		if errors.As(err, &problem) {
-			return c.Status(problem.Code).JSON(fiber.Map{"error": problem.Message})
+			return c.Status(problem.Code).JSON(fiber.Map{"error": localMessage(russian(c), problem.Message)})
 		}
 		log.Printf("API error: %T", err)
-		return c.Status(500).JSON(fiber.Map{"error": "Request failed"})
+		return c.Status(500).JSON(fiber.Map{"error": localMessage(russian(c), "Request failed")})
 	}})
 	api := app.Group("/api", func(c *fiber.Ctx) error {
 		c.Set("Cache-Control", "no-store")

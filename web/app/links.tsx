@@ -1,4 +1,6 @@
 "use client";
+import {noun} from "./messages";
+import {useText,LanguageSwitch} from "./language";
 import {
   Link2,
   Copy,
@@ -30,6 +32,7 @@ export function LinkLanding({
   mode: "join" | "share";
   token: string;
 }) {
+ const tr=useText();
   const router = useRouter();
   const session = useData<User>("/me");
   const details = useData<Summary>(mode === "share" ? "/share/" + token : null);
@@ -58,17 +61,17 @@ export function LinkLanding({
   const info = details.data;
   if (mode === "join" && session.status === 401 && !invitation.data)
     return (
-      <main className="gate join-screen">
+      <main className="gate join-screen"><LanguageSwitch/>
         {invitation.error ? (
           <>
-            <h1>Link unavailable</h1>
+            <h1>{tr("Link unavailable")}</h1>
             <p>
               {invitation.status === 404
-                ? "Ask your teacher for a new invitation."
+                ? tr("Ask your teacher for a new invitation.")
                 : invitation.error}
             </p>
             <Link className="button" href="/login">
-              Sign in
+              {tr("Sign in")}
             </Link>
           </>
         ) : (
@@ -77,36 +80,36 @@ export function LinkLanding({
       </main>
     );
   return (
-    <main className="gate link-landing join-screen">
+    <main className="gate link-landing join-screen"><LanguageSwitch/>
       <Link className="public-logo" href="/">
         <img src="/icon.svg" width={32} height={32} alt="" />
         EduVix
       </Link>
       <Heading
-        tag="EduVix / EGE"
+        tag={tr("EduVix / EGE")}
         title={
           mode === "join"
             ? joined
-              ? "Account linked"
+              ? tr("Account linked")
               : invitation.data?.personal
-                ? "Personal invitation"
-                : "Teacher invitation"
-            : (info?.title ?? "Shared assignment")
+                ? tr("Personal invitation")
+                : tr("Teacher invitation")
+            : (info?.title ?? tr("Shared assignment"))
         }
         subtitle={
           info
-            ? subjects[info.subject] +
+            ? subjects(tr)[info.subject] +
               " · " +
               info.teacher +
               " · " +
               info.count +
-              " tasks" +
-              (info.minutes ? " · " + info.minutes + " min." : "")
+              (" " + noun(tr,"task",info.count)) +
+              (info.minutes ? " · " + info.minutes + (" " + tr("min.")) : "")
             : mode === "join"
               ? invitation.data
-                ? "Teacher · " + invitation.data.teacher
+                ? (tr("Teacher ·") + " ") + invitation.data.teacher
                 : ""
-              : "Open this assignment as a student."
+              : tr("Open this assignment as a student.")
         }
       />
       <ErrorLine
@@ -123,18 +126,17 @@ export function LinkLanding({
             className="button primary"
             href={"/login?next=" + next + "&register=1"}
           >
-            Register
+            {tr("Register")}
           </Link>
           <Link className="button" href={"/login?next=" + next}>
-            Already registered
+            {tr("Already registered")}
           </Link>
         </div>
       )}
       {role && role !== "student" && (
         <div className="form">
           <p>
-            This link is for students. Sign out to switch
-            accounts.
+            {tr("This link is for students. Sign out to switch accounts.")}
           </p>
           <button
             className="button"
@@ -146,7 +148,7 @@ export function LinkLanding({
               })
             }
           >
-            Switch account
+            {tr("Switch account")}
           </button>
         </div>
       )}
@@ -154,14 +156,14 @@ export function LinkLanding({
         mode === "join" &&
         (joined ? (
           <div className="form">
-            <p role="status">You are connected to your teacher.</p>
+            <p role="status">{tr("You are connected to your teacher.")}</p>
             <Link className="button primary" href="/student">
-              Open dashboard
+              {tr("Open dashboard")}
             </Link>
           </div>
         ) : joinError ? (
           <Link className="button" href="/student">
-            Dashboard
+            {tr("Dashboard")}
           </Link>
         ) : (
           <Loading />
@@ -180,7 +182,7 @@ export function LinkLanding({
             })
           }
         >
-          Open assignment
+          {tr("Open assignment")}
         </button>
       )}
       {!session.data && !session.error && <Loading />}
@@ -188,6 +190,7 @@ export function LinkLanding({
   );
 }
 export function InvitePanel() {
+ const tr=useText();
   const [link, setLink] = useState("");
   const [copied, setCopied] = useState(false);
   const action = useAction();
@@ -202,14 +205,13 @@ export function InvitePanel() {
     });
   return (
     <section className="form invite">
-      <h2>General link</h2>
+      <h2>{tr("General link")}</h2>
       <p className="muted">
-        For new students. If a record exists, use its personal
-        invitation link.
+        {tr("For new students. If a record exists, use its personal invitation link.")}
       </p>
       {link && (
         <label>
-          Invitation link
+          {tr("Invitation link")}
           <input
             readOnly
             value={link}
@@ -230,19 +232,19 @@ export function InvitePanel() {
                 })
               }
             >
-              {copied ? "Copied" : "Copy"}
+              {copied ? tr("Copied") : tr("Copy")}
             </button>
             <button
               className="button"
               disabled={action.busy}
               onClick={() => {
                 if (
-                  confirm("This will invalidate the old link. Continue?")
+                  confirm(tr("This will invalidate the old link. Continue?"))
                 )
                   invite(true);
               }}
             >
-              Renew link
+              {tr("Renew link")}
             </button>
           </>
         ) : (
@@ -251,7 +253,7 @@ export function InvitePanel() {
             disabled={action.busy}
             onClick={() => invite(false)}
           >
-            Show link
+            {tr("Show link")}
           </button>
         )}
       </div>
@@ -269,6 +271,7 @@ export function PersonalInvite({
   reload: () => void;
   zone: string;
 }) {
+ const tr=useText();
   const action = useAction();
   const [link, setLink] = useState("");
   const [expires, until] = useState(p.invite_until);
@@ -288,7 +291,7 @@ export function PersonalInvite({
   function issue() {
     if (
       active &&
-      !confirm("This will invalidate the previous link. Continue?")
+      !confirm(tr("This will invalidate the previous link. Continue?"))
     )
       return;
     void action.run(async () => {
@@ -302,7 +305,7 @@ export function PersonalInvite({
     });
   }
   function revoke() {
-    if (!confirm("Revoke invitation for " + p.name + "?")) return;
+    if (!confirm((tr("Revoke invitation for") + " ") + p.name + "?")) return;
     void action.run(async () => {
       await api(url, "DELETE");
       until(null);
@@ -316,30 +319,30 @@ export function PersonalInvite({
       <div className="bound">
         <UserRoundCheck size={18} />
         <span>
-          Account linked
+          {tr("Account linked")}
           {p.account_name && p.account_name !== p.name
             ? " · " + p.account_name
             : ""}
         </span>
-        <Link href={"/teacher/analytics?student=" + p.account}>Analytics</Link>
+        <Link href={"/teacher/analytics?student=" + p.account}>{tr("Analytics")}</Link>
       </div>
     );
   if (p.archived)
     return (
       <p className="muted">
-        Restore this student before inviting them.
+        {tr("Restore this student before inviting them.")}
       </p>
     );
   return (
     <section className="personal">
       <h3>
         <Link2 size={18} />
-        Personal link
+        {tr("Personal link")}
       </h3>
       <p>
         {active
-          ? "Valid until " +
-            new Date(expires!).toLocaleString("en-GB", {
+          ? (tr("Valid until") + " ") +
+            new Date(expires!).toLocaleString(tr("en-GB"), {
               timeZone: zone,
               day: "numeric",
               month: "long",
@@ -347,14 +350,14 @@ export function PersonalInvite({
               minute: "2-digit",
             }) +
             (link
-              ? ". Share only with this student."
-              : ". Replace this link to copy a new one.")
-          : "Signing in or registering will link the student to this record. The link expires in 7 days."}
+              ? tr(". Share only with this student.")
+              : tr(". Replace this link to copy a new one."))
+          : tr("Signing in or registering will link the student to this record. The link expires in 7 days.")}
       </p>
       {active && link && (
         <div className="copy-link">
           <input
-            aria-label="Personal student link"
+            aria-label={tr("Personal student link")}
             readOnly
             value={link}
             onFocus={(e) => e.target.select()}
@@ -375,11 +378,11 @@ export function PersonalInvite({
             }}
           >
             {copied ? <Check size={16} /> : <Copy size={16} />}
-            {copied ? "Copied" : "Copy"}
+            {copied ? tr("Copied") : tr("Copy")}
           </button>
         </div>
       )}
-      {manual && active && <small>Copy the selected link manually.</small>}
+      {manual && active && <small>{tr("Copy the selected link manually.")}</small>}
       <div className="actions">
         <button
           className={active ? "text-action" : "button"}
@@ -389,10 +392,10 @@ export function PersonalInvite({
           {active ? (
             <>
               <RefreshCw size={15} />
-              Replace link
+              {tr("Replace link")}
             </>
           ) : (
-            <>Create link</>
+            <>{tr("Create link")}</>
           )}
         </button>
         {active && (
@@ -402,11 +405,11 @@ export function PersonalInvite({
             disabled={action.busy}
           >
             <Unlink size={15} />
-            Revoke
+            {tr("Revoke")}
           </button>
         )}
       </div>
-      {revoked && <small role="status">Invitation revoked</small>}
+      {revoked && <small role="status">{tr("Invitation revoked")}</small>}
       <ErrorLine message={action.error} />
     </section>
   );

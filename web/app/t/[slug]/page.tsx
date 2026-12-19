@@ -1,9 +1,10 @@
+import {serverText} from "../../server-language";
 import { notFound } from "next/navigation";
 import { PublicShell } from "../../public-site";
 import { TutorCard, type Tutor } from "../../tutor";
 import { privateMetadata } from "../../seo";
 
-export const metadata = { ...privateMetadata, title: "Tutor profile · EduVix" };
+export async function generateMetadata(){const tr=await serverText();return { ...privateMetadata, title: tr("Tutor profile · EduVix") };}
 export const dynamic = "force-dynamic";
 
 export default async function TutorPage({

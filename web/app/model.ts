@@ -1,3 +1,5 @@
+import type {Translator} from "./messages";
+import {browserText} from "./messages";
 export type Role = 'admin' | 'teacher' | 'student';
 export type Theme = 'light' | 'dark' | 'system';
 export type Subject = 'cs' | 'math';
@@ -11,15 +13,15 @@ export type WorkDetail = Work & { tasks: Task[]; answers: string[] | null; marks
 export type Roster = { teacher_id: number; student_id: number; teacher: string; student: string };
 export type Stats = { users: number; active: number; teachers: number; students: number; works: number; attempts: number; recent: number };
 
-export const labels = { teacher: 'Teacher', student: 'Student', admin: 'Administrator' };
-export const subjects = { cs: 'Computer science', math: 'Mathematics' };
+export const labels = (tr: Translator) => ({ teacher: tr("Teacher"), student: tr("Student"), admin: tr("Administrator") });
+export const subjects = (tr: Translator) => ({ cs: tr("Computer science"), math: tr("Mathematics") });
 export const mean = (rows: Work[]) => {
   const done = rows.filter(w => w.total && w.score !== null && !w.pending);
   return done.length ? Math.round(done.reduce((sum, w) => sum + 100 * w.score! / w.total!, 0) / done.length) + '%' : '—';
 };
 export function day(date: string) {
   const value = /^\d{4}-\d{2}-\d{2}$/.test(date) ? date + 'T12:00:00' : date;
-  return new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  return new Date(value).toLocaleDateString(browserText("en-GB"), { day: 'numeric', month: 'short' });
 }
 
 export class APIError extends Error {
@@ -33,6 +35,6 @@ export async function api<T>(path: string, method = 'GET', body?: unknown, signa
   });
   if (response.status === 204) return undefined as T;
   const data = await response.json().catch(() => null);
-  if (!response.ok) throw new APIError(data?.error ?? 'Request failed', response.status);
+  if (!response.ok) throw new APIError(data?.error ?? browserText("Request failed"), response.status);
   return data as T;
 }

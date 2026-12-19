@@ -1,1 +1,2 @@
-export default function manifest(){return {lang:'en',name:'EduVix',short_name:'EduVix',start_url:'/teacher',display:'standalone' as const,background_color:'#f7f5eb',theme_color:'#185840',icons:[...[192,512].map(size=>({src:'/app-'+size+'.png',sizes:size+'x'+size,type:'image/png'})),{src:'/icon.svg',sizes:'any',type:'image/svg+xml'}]}}
+import {language} from './server-language';
+export default async function manifest(){return {lang:await language(),name:'EduVix',short_name:'EduVix',start_url:'/teacher',display:'standalone' as const,background_color:'#f7f5eb',theme_color:'#185840',icons:[...[192,512].map(size=>({src:'/app-'+size+'.png',sizes:size+'x'+size,type:'image/png'})),{src:'/icon.svg',sizes:'any',type:'image/svg+xml'}]}}

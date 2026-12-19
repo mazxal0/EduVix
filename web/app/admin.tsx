@@ -1,4 +1,5 @@
 "use client";
+import {useText} from "./language";
 import {Select} from "./select";
 import plans from "../plans.json";
 
@@ -22,21 +23,22 @@ export function AdminPage({ section }: { section: string }) {
   return <AdminOverview />;
 }
 function AdminOverview() {
+ const tr=useText();
   const { data, error } = useData<Stats>("/admin/stats");
   return (
     <>
-      <Heading tag="Administration" title="Platform activity" />
+      <Heading tag={tr("Administration")} title={tr("Platform activity")} />
       <ErrorLine message={error} />
       {data ? (
         <Metrics
           items={[
-            ["Accounts", data.users],
-            ["Active", data.active],
-            ["Teachers", data.teachers],
-            ["Students", data.students],
-            ["Assignments", data.works],
-            ["Completed", data.attempts],
-            ["Submissions in 7 days", data.recent],
+            [tr("Accounts"), data.users],
+            [tr("Active"), data.active],
+            [tr("Teachers"), data.teachers],
+            [tr("Students"), data.students],
+            [tr("Assignments"), data.works],
+            [tr("Submitted"), data.attempts],
+            [tr("Submissions in 7 days"), data.recent],
           ]}
         />
       ) : (
@@ -47,6 +49,7 @@ function AdminOverview() {
   );
 }
 function Accounts() {
+ const tr=useText();
   const [selected, select] = useState<Account | null>(null);
   const [version, refresh] = useState(0);
   const [query, search] = useState("");
@@ -55,13 +58,13 @@ function Accounts() {
   const { user } = useSession();
   const item = selected;
   const visible = data?.filter((v) =>
-    (v.name + " " + v.email + " " + labels[v.role])
+    (v.name + " " + v.email + " " + labels(tr)[v.role])
       .toLowerCase()
       .includes(query.trim().toLowerCase()),
   );
   return (
     <>
-      <Heading tag="Administration" title="Users" />
+      <Heading tag={tr("Administration")} title={tr("Users")} />
       <ErrorLine message={error} />
       <ErrorLine message={action.error} />
       {item && (
@@ -84,9 +87,9 @@ function Accounts() {
             });
           }}
         >
-          <h2>{item ? "Account settings" : "New account"}</h2>
+          <h2>{item ? tr("Account settings") : tr("New account")}</h2>
           <label>
-            Name
+            {tr("Name")}
             <input
               name="name"
               required
@@ -95,7 +98,7 @@ function Accounts() {
             />
           </label>
           <label>
-            Email
+            {tr("Email")}
             <input
               name="email"
               type="email"
@@ -103,9 +106,9 @@ function Accounts() {
               defaultValue={item?.email}
             />
           </label>
-          <p className="muted">Role: {labels[item.role]}</p>
+          <p className="muted">{tr("Role:")} {labels(tr)[item.role]}</p>
           <label>
-            {item ? "New password" : "Password"}
+            {item ? tr("New password") : tr("Password")}
             <input
               name="password"
               type="password"
@@ -122,28 +125,28 @@ function Accounts() {
                 type="checkbox"
                 defaultChecked={item.active}
               />
-              Active account
+              {tr("Active account")}
             </label>
           )}
           <div className="actions">
             <button className="button primary" disabled={action.busy}>
-              Save account
+              {tr("Save account")}
             </button>
             <button
               type="button"
               className="button"
               onClick={() => select(null)}
             >
-              Cancel
+              {tr("Cancel")}
             </button>
           </div>
         </form>
       )}
       <label className="filter-select">
-        Search
+        {tr("Search")}
         <input
           type="search"
-          placeholder="Name, email or role"
+          placeholder={tr("Name, email or role")}
           value={query}
           onChange={(e) => search(e.target.value)}
         />
@@ -156,11 +159,11 @@ function Accounts() {
                 <div>
                   <h3>{v.name}</h3>
                   <p className="muted">
-                    {v.email} · {labels[v.role]}
+                    {v.email} · {labels(tr)[v.role]}
                   </p>
                 </div>
                 <span className={"pill " + (v.active ? "success" : "")}>
-                  {v.active ? "Active" : "Disabled"}
+                  {v.active ? tr("Active") : tr("Disabled")}
                 </span>
                 <button
                   className="button"
@@ -170,13 +173,13 @@ function Accounts() {
                     window.scrollTo(0, 0);
                   }}
                 >
-                  Edit
+                  {tr("Edit")}
                 </button>
               </div>
             ))}
           </div>
         ) : (
-          <Empty>No accounts found.</Empty>
+          <Empty>{tr("No accounts found.")}</Empty>
         )
       ) : (
         !error && <Loading />
@@ -205,6 +208,7 @@ type ProductData = {
   events: Record<string, number>;
 };
 function Product() {
+ const tr=useText();
   const [version, set] = useState(0);
   const { data, error } = useData<ProductData>("/admin/product", version);
   const action = useAction();
@@ -212,21 +216,21 @@ function Product() {
   if (!data) return <ErrorLine message={error} />;
   return (
     <section className="card stack">
-      <h2>Product analytics</h2>
+      <h2>{tr("Product analytics")}</h2>
       <p>
         {Object.entries(data.metrics)
           .map(([k, n]) => k + " · " + n)
           .join(" / ")}
       </p>
       <details>
-        <summary>All-time events</summary>
+        <summary>{tr("All-time events")}</summary>
         {Object.entries(data.events).map(([k, n]) => (
           <p key={k}>
             {k} · {n}
           </p>
         ))}
       </details>
-      <h2>Teacher access</h2>
+      <h2>{tr("Teacher access")}</h2>
       <form
         className="form"
         onSubmit={(e) => {
@@ -237,7 +241,7 @@ function Product() {
           >;
           const t = data.teachers.find((v) => v.id === +f.owner)!;
           if (
-            confirm("Extend access " + t.email + " by " + f.months + " mo.?")
+            confirm((tr("Extend access") + " ") + t.email + ((" " + tr("by")) + " ") + f.months + (" " + tr("mo.?")))
           )
             void action.run(async () => {
               await api("/admin/subscription", "POST", {
@@ -254,11 +258,11 @@ function Product() {
         }}
       >
         <label>
-          Teacher
+          {tr("Teacher")}
           <Select name="owner" required>
             {data.teachers.map((t) => (
               <option key={t.id} value={t.id}>
-                {t.email} · {t.plan || "Trial"} until{" "}
+                {t.email} · {t.plan || tr("Trial")} {tr("until")}{" "}
                 {(t.paid_until || t.trial_end).slice(0, 10)}
               </option>
             ))}
@@ -266,7 +270,7 @@ function Product() {
         </label>
         <div className="pair">
           <label>
-            Plan
+            {tr("Pricing plan")}
             <Select name="plan">
               {plans.map((p) => (
                 <option key={p.name}>{p.name}</option>
@@ -274,29 +278,29 @@ function Product() {
             </Select>
           </label>
           <label>
-            Duration
+            {tr("Duration")}
             <Select name="months">
-              <option value="1">Month</option>
-              <option value="12">Year</option>
+              <option value="1">{tr("Month")}</option>
+              <option value="12">{tr("Year")}</option>
             </Select>
           </label>
         </div>
         <label>
-          Reason
+          {tr("Reason")}
           <input name="note" maxLength={200} required />
         </label>
         <ErrorLine message={action.error} />
-        {saved && <p role="status">Access extended</p>}
+        {saved && <p role="status">{tr("Access extended")}</p>}
         <button disabled={action.busy} className="button primary">
-          Activate manually
+          {tr("Activate manually")}
         </button>
       </form>
       <details>
-        <summary>Recent activations</summary>
+        <summary>{tr("Recent activations")}</summary>
         {data.audit.map((a, i) => (
           <p key={i}>
-            {a.created_at.slice(0, 10)} · Administrator №{a.actor} → №{a.owner}{" "}
-            · {a.result.plan} · {a.result.months} mo. · {a.result.reason}
+            {a.created_at.slice(0, 10)} {tr("· Administrator №")}{a.actor} → №{a.owner}{" "}
+            · {a.result.plan} · {a.result.months} {tr("mo. ·")} {a.result.reason}
           </p>
         ))}
       </details>

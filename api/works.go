@@ -76,7 +76,7 @@ func grade(tasks []task, answers []string) (int, int, []bool) {
 	return score, total, marks
 }
 func (s server) tasks(c *fiber.Ctx) error {
-	return s.list(c, "SELECT id,subject,number,title,prompt,answer,points,format,solution,media,topic,difficulty,estimate,comparison,demo_key FROM tasks WHERE teacher_id=$1 ORDER BY subject,number,id", current(c).ID)
+	return s.list(c, "SELECT id,subject,number,title,prompt,answer,points,format,solution,media,topic,difficulty,estimate,comparison,demo_key FROM ("+localizedTasks+"$2"+demoJoin+") localized WHERE teacher_id=$1 ORDER BY subject,number,id", current(c).ID, demoOverlay(c))
 }
 func (s server) saveTask(c *fiber.Ctx) error {
 	var t task
@@ -169,9 +169,9 @@ func (s server) assign(c *fiber.Ctx) error {
 	if in.Student == 0 {
 		return s.publishSet(c, in, ids)
 	}
-	const query = selectedTasks + "INSERT INTO works(teacher_id,student_id,subject,title,due_date,tasks,minutes,max_attempts,feedback,instructions) SELECT $1,$2,$3,$4,NULLIF($7,'')::date,snapshot.tasks,$8,$9,$10,$11 FROM snapshot WHERE EXISTS(SELECT 1 FROM roster r JOIN users u ON u.id=r.student_id WHERE r.teacher_id=$1 AND r.student_id=$2 AND u.active AND u.role='student') RETURNING id"
+	query := selectedTasks("$12") + "INSERT INTO works(teacher_id,student_id,subject,title,due_date,tasks,minutes,max_attempts,feedback,instructions) SELECT $1,$2,$3,$4,NULLIF($7,'')::date,snapshot.tasks,$8,$9,$10,$11 FROM snapshot WHERE EXISTS(SELECT 1 FROM roster r JOIN users u ON u.id=r.student_id WHERE r.teacher_id=$1 AND r.student_id=$2 AND u.active AND u.role='student') RETURNING id"
 	var id int64
-	err = s.db.QueryRowContext(c.UserContext(), query, current(c).ID, in.Student, in.Subject, in.Title, string(ids), len(in.Tasks), in.Due, in.Minutes, in.MaxAttempts, in.Feedback, in.Instructions).Scan(&id)
+	err = s.db.QueryRowContext(c.UserContext(), query, current(c).ID, in.Student, in.Subject, in.Title, string(ids), len(in.Tasks), in.Due, in.Minutes, in.MaxAttempts, in.Feedback, in.Instructions, demoOverlay(c)).Scan(&id)
 	if errors.Is(err, sql.ErrNoRows) {
 		return fiber.NewError(400, "Student or tasks unavailable")
 	}

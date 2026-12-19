@@ -89,7 +89,10 @@ func (s server) invite(c *fiber.Ctx) error {
 	return c.JSON(fiber.Map{"token": token})
 }
 
-const selectedTasks = "WITH selected AS (SELECT t.id,t.subject,t.number,t.title,t.prompt,t.answer,t.points,t.format,t.media,t.solution,t.topic,t.difficulty,t.estimate,t.comparison,p.ord FROM jsonb_array_elements_text($5::jsonb) WITH ORDINALITY AS p(id,ord) JOIN tasks t ON t.id=p.id::bigint WHERE t.teacher_id=$1 AND t.subject=$3), snapshot AS (SELECT jsonb_agg(to_jsonb(selected)-'ord' ORDER BY ord) AS tasks FROM selected HAVING COUNT(*)=$6 AND COUNT(DISTINCT id)=$6) "
+func selectedTasks(parameter string) string {
+	return "WITH localized AS (" + localizedTasks + parameter + demoJoin + "), selected AS (SELECT t.id,t.subject,t.number,t.title,t.prompt,t.answer,t.points,t.format,t.media,t.solution,t.topic,t.difficulty,t.estimate,t.comparison,p.ord FROM jsonb_array_elements_text($5::jsonb) WITH ORDINALITY AS p(id,ord) JOIN localized t ON t.id=p.id::bigint WHERE t.teacher_id=$1 AND t.subject=$3), snapshot AS (SELECT jsonb_agg(to_jsonb(selected)-'ord' ORDER BY ord) AS tasks FROM selected HAVING COUNT(*)=$6 AND COUNT(DISTINCT id)=$6) "
+
+}
 
 func (s server) publishSet(c *fiber.Ctx, in workInput, ids []byte) error {
 	token, err := publicToken()
@@ -97,8 +100,8 @@ func (s server) publishSet(c *fiber.Ctx, in workInput, ids []byte) error {
 		return err
 	}
 	var id int64
-	query := selectedTasks + "INSERT INTO sets(teacher_id,token,subject,title,tasks,minutes,kind,due_date,max_attempts,feedback,instructions) SELECT $1,$2,$3,$4,tasks,$7,$8,NULLIF($9,'')::date,$10,$11,$12 FROM snapshot RETURNING id"
-	err = s.db.QueryRowContext(c.UserContext(), query, current(c).ID, token, in.Subject, in.Title, string(ids), len(in.Tasks), in.Minutes, in.Kind, in.Due, in.MaxAttempts, in.Feedback, in.Instructions).Scan(&id)
+	query := selectedTasks("$13") + "INSERT INTO sets(teacher_id,token,subject,title,tasks,minutes,kind,due_date,max_attempts,feedback,instructions) SELECT $1,$2,$3,$4,tasks,$7,$8,NULLIF($9,'')::date,$10,$11,$12 FROM snapshot RETURNING id"
+	err = s.db.QueryRowContext(c.UserContext(), query, current(c).ID, token, in.Subject, in.Title, string(ids), len(in.Tasks), in.Minutes, in.Kind, in.Due, in.MaxAttempts, in.Feedback, in.Instructions, demoOverlay(c)).Scan(&id)
 	if errors.Is(err, sql.ErrNoRows) {
 		return fiber.NewError(400, "Check assignment contents")
 	}

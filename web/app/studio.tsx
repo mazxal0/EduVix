@@ -1,4 +1,6 @@
 "use client";
+import type {Translator} from "./messages";
+import {useText} from "./language";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
@@ -26,17 +28,18 @@ import {
 } from "./studio-model";
 const endpoint = "/teacher/studio";
 export function TrialLink() {
+ const tr=useText();
   const { data } =
     useData<Pick<Studio, "active" | "settings">>("/teacher/access");
   if (!data) return null;
   const s = data.settings;
   return (
-    <Link className="trial" href="/teacher/settings" title="Subscription">
+    <Link className="trial" href="/teacher/settings" title={tr("Subscription")}>
       <Clock3 size={17} />
       <span>
-        {!data.active ? "Access expired" : (s.plan ?? "Trial")}
+        {!data.active ? tr("Access expired") : (s.plan ?? tr("Trial"))}
         <small>
-          until{" "}
+          {tr("until")}{" "}
           {local(s.paid_until || s.trial_end, s.zone)
             .slice(0, 10)
             .split("-")
@@ -58,6 +61,7 @@ function Modal({
   close: () => void;
   center?: boolean;
 }) {
+ const tr=useText();
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current!;
@@ -80,7 +84,7 @@ function Modal({
       <div className="sheet-body">
         <div className="row">
           <h2>{title}</h2>
-          <button className="icon-btn" aria-label="Close" onClick={close}>
+          <button className="icon-btn" aria-label={tr("Close")} onClick={close}>
             <X size={20} />
           </button>
         </div>
@@ -96,25 +100,26 @@ export function Palette({
   pages: string[][];
   close: () => void;
 }) {
+ const tr=useText();
   const { data } = useData<Studio>(endpoint);
   const [q, set] = useState("");
   const links = [
-    ["students?new=pupil", "Add student"],
-    ["schedule?new=lesson", "Create lesson"],
-    ["finance?new=payment", "Log payment"],
-    ["constructor", "Create homework"],
+    ["students?new=pupil", tr("Add student")],
+    ["schedule?new=lesson", tr("Create lesson")],
+    ["finance?new=payment", tr("Log payment")],
+    ["constructor", tr("Create homework")],
     ...pages,
     ...(data?.pupils.map((p) => ["students?pupil=" + p.id, p.name]) ?? []),
   ].filter(([, label]) => label.toLowerCase().includes(q.trim().toLowerCase()));
   return (
-    <Modal title="Quick actions" close={close} center>
+    <Modal title={tr("Quick actions")} close={close} center>
       <div className="form">
         <label>
           <input
             autoFocus
-            aria-label="Quick search"
+            aria-label={tr("Quick search")}
             value={q}
-            placeholder="Student, action or section"
+            placeholder={tr("Student, action or section")}
             onChange={(e) => set(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter")
@@ -131,21 +136,22 @@ export function Palette({
               {label}
             </Link>
           ))}
-          {!links.length && "No results"}
+          {!links.length && tr("No results")}
         </nav>
       </div>
     </Modal>
   );
 }
-const titles: Record<string, string> = {
-  pupil: "Add student",
-  lesson: "Add lesson",
-  payment: "New transaction",
-  finish: "Finish lesson",
-  onboard: "Set up your workspace",
-  view: "Student record",
-};
+const titles = (tr: Translator): Record<string, string>  => ({
+  pupil: tr("Add student"),
+  lesson: tr("Add lesson"),
+  payment: tr("New transaction"),
+  finish: tr("Finish lesson"),
+  onboard: tr("Set up your workspace"),
+  view: tr("Student record"),
+});
 export function StudioPage({ section }: { section: string }) {
+ const tr=useText();
   const [version, refresh] = useState(0);
   const state = useData<Studio>(endpoint, version);
   const [last, remember] = useState<Studio>();
@@ -209,7 +215,7 @@ export function StudioPage({ section }: { section: string }) {
       <>
         <ErrorLine message={state.error} />
         <button className="button" onClick={() => refresh((v) => v + 1)}>
-          Retry
+          {tr("Retry")}
         </button>
       </>
     ) : (
@@ -237,10 +243,10 @@ export function StudioPage({ section }: { section: string }) {
       refresh((v) => v + 1);
       notify(
         body.action === "finish"
-          ? "Lesson completed"
+          ? tr("Lesson completed")
           : body.action === "payment"
-            ? "Transaction recorded"
-            : "Saved",
+            ? tr("Transaction recorded")
+            : tr("Saved"),
       );
       set(
         next
@@ -265,13 +271,13 @@ export function StudioPage({ section }: { section: string }) {
     <div className="studio">
       {offline && (
         <p role="alert" className="notice">
-          Offline. Check your connection before saving.
+          {tr("Offline. Check your connection before saving.")}
         </p>
       )}
       {!data.active && (
         <p className="notice">
-          Access expired. You can still view and{" "}
-          <Link href="/teacher/settings">export</Link>.
+          {tr("Access expired. You can still view and")}{" "}
+          <Link href="/teacher/settings">{tr("export")}</Link>.
         </p>
       )}
       <ErrorLine
@@ -289,11 +295,11 @@ export function StudioPage({ section }: { section: string }) {
       {section === "homework" && (
         <>
           <Heading
-            title="Homework"
+            title={tr("Homework")}
             action={
               <Link className="button primary" href="/teacher/constructor">
                 <Plus size={18} />
-                Create assignment
+                {tr("Create assignment")}
               </Link>
             }
           />
@@ -312,7 +318,7 @@ export function StudioPage({ section }: { section: string }) {
       )}
       {section === "settings" && (
         <>
-          <Heading title="Settings" />
+          <Heading title={tr("Settings")} />
           <div className="dash-grid">
             <section className="card">
               <SettingsForm {...tools} />
@@ -322,20 +328,20 @@ export function StudioPage({ section }: { section: string }) {
                 <TutorSettings />
               </section>
               <section className="card stack">
-                <h2>{s.plan || "Trial"}</h2>
+                <h2>{s.plan || tr("Trial")}</h2>
                 <p>
-                  Until{" "}
+                  {tr("Until")}{" "}
                   {local(s.paid_until || s.trial_end, s.zone).replace("T", " ")}{" "}
                   · {s.zone}
                 </p>
-                <Link href="/#plans">View plans</Link>
+                <Link href="/#plans">{tr("View plans")}</Link>
                 <p className="muted">
-                  Contact an administrator to renew. No automatic charges.
+                  {tr("Contact an administrator to renew. No automatic charges.")}
                 </p>
               </section>
               <section className="card stack">
-                <h2>Profile and data</h2>
-                <Link href="/teacher/profile">Name and theme</Link>
+                <h2>{tr("Profile and data")}</h2>
+                <Link href="/teacher/profile">{tr("Name and theme")}</Link>
                 <button
                   className="button"
                   onClick={() =>
@@ -346,7 +352,7 @@ export function StudioPage({ section }: { section: string }) {
                     )
                   }
                 >
-                  Export journal JSON
+                  {tr("Export journal JSON")}
                 </button>
               </section>
             </div>
@@ -358,10 +364,10 @@ export function StudioPage({ section }: { section: string }) {
           key={panel.type + (panel.l?.id ?? "")}
           title={
             panel.type === "pupil" && panel.p
-              ? "Edit student"
+              ? tr("Edit student")
               : panel.type === "lesson" && panel.l
-                ? "Lesson"
-                : titles[panel.type]
+                ? tr("Lesson")
+                : titles(tr)[panel.type]
           }
           close={() => {
             if (!action.busy) {

@@ -12,7 +12,7 @@ import (
 	"time"
 )
 
-func deliver(email, kind, token string) error {
+func deliver(email, kind, token string, ru bool) error {
 	host := os.Getenv("SMTP_HOST")
 	port := os.Getenv("SMTP_PORT")
 	origin := strings.TrimSuffix(os.Getenv("SITE_URL"), "/")
@@ -58,7 +58,11 @@ func deliver(email, kind, token string) error {
 	if kind == "reset" {
 		title = "Set a new password"
 	}
-	msg := "From: EduVix <" + from + ">\r\nTo: " + email + "\r\nSubject: EduVix account\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n" + title + ". This link expires in 30 minutes.\r\n" + origin + "/login#" + kind + "=" + token + "\r\nIgnore this email if you did not request it.\r\n"
+	subject := "EduVix account"
+	if ru {
+		subject = "EduVix"
+	}
+	msg := "From: EduVix <" + from + ">\r\nTo: " + email + "\r\nSubject: " + subject + "\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n" + localMessage(ru, title) + ". " + localMessage(ru, "This link expires in 30 minutes.") + "\r\n" + origin + "/login#" + kind + "=" + token + "\r\n" + localMessage(ru, "Ignore this email if you did not request it.") + "\r\n"
 	if _, err = w.Write([]byte(msg)); err != nil {
 		return err
 	}
@@ -81,13 +85,14 @@ func (s server) mailLink(c *fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	ru := russian(c)
 	// Work asynchronously to keep the public response independent of account existence.
 	go func() {
 		var id int64
 		if s.db.QueryRow("INSERT INTO account_links(actor,email,kind,hash,expires) SELECT id,email,$2,$3,now()+interval '30 minutes' FROM users WHERE email=$1 AND active ON CONFLICT(actor,kind) DO UPDATE SET hash=excluded.hash,email=excluded.email,expires=excluded.expires WHERE account_links.expires<now()+interval '29 minutes' RETURNING actor", email, kind, digest(token)).Scan(&id) != nil {
 			return
 		}
-		if deliver(email, kind, token) != nil {
+		if deliver(email, kind, token, ru) != nil {
 			_, _ = s.db.Exec("DELETE FROM account_links WHERE hash=$1", digest(token))
 		}
 	}()

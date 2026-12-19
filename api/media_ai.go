@@ -138,8 +138,12 @@ func (s server) generateTask(c *fiber.Ctx) error {
 	if model == "" {
 		model = "deepseek-flash"
 	}
+	language := "English"
+	if russian(c) {
+		language = "Russian"
+	}
 	body, _ := json.Marshal(fiber.Map{"model": model, "thinking": fiber.Map{"type": "disabled"}, "max_tokens": 2400, "response_format": fiber.Map{"type": "json_object"}, "messages": []fiber.Map{
-		{"role": "system", "content": "Create an original EGE practice problem in English. Return only JSON with keys title, prompt, answer, solution (strings). Use $…$ and $$…$$ for math. Make the question self-contained without external files. Verify calculations. For extended give grading criteria in solution. For short give one short answer; for sequence — separate ordered fields with semicolons."},
+		{"role": "system", "content": "Create an original EGE practice problem in " + language + ". Return only JSON with keys title, prompt, answer, solution (strings). Use $…$ and $$…$$ for math. Make the question self-contained without external files. Verify calculations. For extended give grading criteria in solution. For short give one short answer; for sequence — separate ordered fields with semicolons."},
 		{"role": "user", "content": fmt.Sprintf("Subject: %s. Number: %d. Format: %s. Topic: %s", map[string]string{"cs": "computer science", "math": "mathematics"}[in.Subject], in.Number, in.Format, in.Topic)},
 	}})
 	req, err := http.NewRequestWithContext(c.UserContext(), http.MethodPost, "https://api.deepseek.com/chat/completions", bytes.NewReader(body))

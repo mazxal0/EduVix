@@ -1,3 +1,4 @@
+import {language} from "../../server-language";
 import { NextRequest } from 'next/server';
 
 async function forward(request: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
@@ -5,6 +6,8 @@ async function forward(request: NextRequest, { params }: { params: Promise<{ pat
   const target = new URL('/api/' + path.map(encodeURIComponent).join('/'), process.env.API_URL ?? 'http://127.0.0.1:8080');
   target.search = request.nextUrl.search;
   const headers = new Headers();
+  const lang=await language();
+  headers.set("X-EduVix-Language",lang);
   for (const name of ['cookie', 'content-type']) {
     const value = request.headers.get(name);
     if (value) headers.set(name, value);
@@ -12,13 +15,13 @@ async function forward(request: NextRequest, { params }: { params: Promise<{ pat
   const origin = request.headers.get('origin');
   const originURL = origin ? URL.parse(origin) : null;
   if (request.method !== 'GET' && origin && originURL?.host !== request.headers.get('host')) {
-    return Response.json({ error: 'Cross-site request denied' }, { status: 403 });
+    return Response.json({ error: lang==='ru'?'Запрос с другого сайта запрещён':'Cross-site request denied' }, { status: 403 });
   }
   const limit = 6 * 1024 * 1024;
-  if (Number(request.headers.get('content-length')) > limit) return Response.json({ error: 'File too large' }, { status: 413 });
+  if (Number(request.headers.get('content-length')) > limit) return Response.json({ error: lang==='ru'?'Файл слишком большой':'File too large' }, { status: 413 });
   try {
     const body = request.method === 'GET' ? undefined : await request.arrayBuffer();
-    if (body && body.byteLength > limit) return Response.json({ error: 'File too large' }, { status: 413 });
+    if (body && body.byteLength > limit) return Response.json({ error: lang==='ru'?'Файл слишком большой':'File too large' }, { status: 413 });
     const upstream = await fetch(target, {
       method: request.method, headers, cache: 'no-store',
       body,
@@ -31,7 +34,7 @@ async function forward(request: NextRequest, { params }: { params: Promise<{ pat
     for (const cookie of upstream.headers.getSetCookie()) responseHeaders.append('set-cookie', cookie);
     return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });
   } catch {
-    return Response.json({ error: 'Server temporarily unavailable' }, { status: 502 });
+    return Response.json({ error: lang==='ru'?'Сервер временно недоступен':'Server temporarily unavailable' }, { status: 502 });
   }
 }
 

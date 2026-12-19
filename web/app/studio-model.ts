@@ -1,3 +1,5 @@
+import type {Translator} from "./messages";
+import {browserText} from "./messages";
 export type Info = Record<string, string>;
 export type Pupil = {
   id: number;
@@ -63,41 +65,41 @@ export type Tools = {
   busy: boolean;
   error: string;
 };
-export const states: Info = {
-  planned: "Scheduled",
-  moved: "Rescheduled",
-  done: "Completed",
-  cancelled: "Teacher cancellation",
-  student_cancelled: "Student cancellation",
-  missed: "Absent",
-};
-export const kinds: Info = {
-  payment: "Payment",
-  refund: "Refund",
-  charge: "Charge",
-  credit: "Adjustment +",
-  debit: "Adjustment −",
-};
-export const methods: Info = {
-  cash: "Cash",
-  transfer: "Transfer",
-  sbp: "SBP",
-  card: "Card",
-  other: "Other",
-};
+export const states = (tr: Translator): Info  => ({
+  planned: tr("Scheduled"),
+  moved: tr("Rescheduled"),
+  done: tr("Completed"),
+  cancelled: tr("Teacher cancellation"),
+  student_cancelled: tr("Student cancellation"),
+  missed: tr("Absent"),
+});
+export const kinds = (tr: Translator): Info  => ({
+  payment: tr("Payment"),
+  refund: tr("Refund"),
+  charge: tr("Charge"),
+  credit: tr("Adjustment +"),
+  debit: tr("Adjustment −"),
+});
+export const methods = (tr: Translator): Info  => ({
+  cash: tr("Cash"),
+  transfer: tr("Transfer"),
+  sbp: tr("SBP"),
+  card: tr("Card"),
+  other: tr("Other"),
+});
 export function cents(value: string) {
   const [a, b = ""] = value.trim().replace(",", ".").split(".");
   if (!/^\d{1,9}([.,]\d{1,2})?$/.test(value.trim()))
-    throw Error("Enter amount in rubles, for example 1500.50");
+    throw Error(browserText("Enter amount in rubles, for example 1500.50"));
   return Number(a) * 100 + Number(b.padEnd(2, "0"));
 }
 export const rub = (n: number) =>
-  new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 }).format(n / 100) +
+  new Intl.NumberFormat(browserText("en-GB"), { maximumFractionDigits: 2 }).format(n / 100) +
   " ₽";
 export const balance = (e: Entry[], id: number) =>
   e.reduce((a, b) => a + (b.pupil === id ? b.amount : 0), 0);
 export const balanceLabel = (n: number) =>
-  n < 0 ? "Due " + rub(-n) : n > 0 ? "Credit " + rub(n) : "Settled";
+  n < 0 ? (browserText("Due") + " ") + rub(-n) : n > 0 ? (browserText("Credit") + " ") + rub(n) : browserText("Settled");
 export const pending = (l: Lesson) => ["moved", "planned"].includes(l.state);
 export const pupil = (d: Studio, id: number) =>
   d.pupils.find((p) => p.id === id)!;
@@ -120,7 +122,7 @@ export function local(t: string | number, zone: string) {
   return cache.get(zone)!.format(new Date(t)).replace(" ", "T");
 }
 export const dateLabel = (day: string, year = false) =>
-  new Date(day.slice(0, 10) + "T12:00").toLocaleDateString("en-GB", {
+  new Date(day.slice(0, 10) + "T12:00").toLocaleDateString(browserText("en-GB"), {
     weekday: "short",
     day: "numeric",
     month: "short",
@@ -196,14 +198,14 @@ export function exportPeople(d: Studio) {
   csv(
     [
       [
-        "Name",
-        "Subject",
-        "Contact",
-        "Grade",
-        "Rate in kopecks.",
-        "Minutes",
-        "Balance in kopecks.",
-        "Archive",
+        browserText("Name"),
+        browserText("Subject"),
+        browserText("Contact"),
+        browserText("Grade"),
+        browserText("Rate in kopecks."),
+        browserText("Minutes"),
+        browserText("Balance in kopecks."),
+        browserText("Archive"),
       ],
       ...d.pupils.map((p) => [
         p.name,
@@ -213,7 +215,7 @@ export function exportPeople(d: Studio) {
         p.rate,
         p.duration,
         balance(d.ledger, p.id),
-        p.archived ? "Yes" : "No",
+        p.archived ? browserText("Yes") : browserText("No"),
       ]),
     ],
     "students",
@@ -223,20 +225,20 @@ export function exportMoney(d: Studio, rows: Entry[]) {
   csv(
     [
       [
-        "Date · " + d.settings.zone,
-        "Student",
-        "Transaction",
-        "Balance change in kopecks.",
-        "Method",
-        "№ lessons",
-        "Comment",
+        (browserText("Date ·") + " ") + d.settings.zone,
+        browserText("Student"),
+        browserText("Transaction"),
+        browserText("Balance change in kopecks."),
+        browserText("Method"),
+        browserText("№ lessons"),
+        browserText("Comment"),
       ],
       ...rows.map((e) => [
         local(e.created_at, d.settings.zone),
         pupil(d, e.pupil).name,
-        kinds[e.kind],
+        kinds(browserText)[e.kind],
         e.amount,
-        methods[e.method],
+        methods(browserText)[e.method],
         e.lesson,
         e.note,
       ]),

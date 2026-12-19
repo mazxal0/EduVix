@@ -1,4 +1,5 @@
 "use client";
+import {useText} from "./language";
 import { useState } from "react";
 import { api } from "./model";
 import { useAction, useData, ErrorLine, Loading } from "./ui";
@@ -7,10 +8,11 @@ import { TutorCard, type Tutor } from "./tutor";
 type PageData = { slug?: string; profile?: Tutor; published?: boolean };
 
 export function TutorSettings() {
+ const tr=useText();
   const { data, error } = useData<PageData>("/teacher/page");
   return (
     <>
-      <h2>Public tutor page</h2>
+      <h2>{tr("Public tutor page")}</h2>
       {error ? (
         <ErrorLine message={error} />
       ) : data ? (
@@ -23,6 +25,7 @@ export function TutorSettings() {
 }
 
 function Editor({ initial }: { initial: PageData }) {
+ const tr=useText();
   const [saved, save] = useState(initial);
   const [slug, address] = useState(initial.slug ?? "");
   const [profile, edit] = useState<Tutor>(
@@ -51,26 +54,25 @@ function Editor({ initial }: { initial: PageData }) {
   return (
     <>
       <p className="muted">
-        {saved.published ? "Published" : "Private"} · Only the details you enter
-        here can appear on this page.
+        {saved.published ? tr("Published") : tr("Private")} {tr("· Only the details you enter here can appear on this page.")}
       </p>
       {saved.published && (
         <div className="actions">
           <a href={url} target="_blank" rel="noopener noreferrer">
-            View page ↗
+            {tr("View page ↗")}
           </a>
           <button
             className="button"
             onClick={async () => {
               try {
                 await navigator.clipboard.writeText(url);
-                report("Link copied");
+                report(tr("Link copied"));
               } catch {
                 report(url);
               }
             }}
           >
-            Copy link
+            {tr("Copy link")}
           </button>
           <button
             className="button"
@@ -79,16 +81,16 @@ function Editor({ initial }: { initial: PageData }) {
               void action.run(async () => {
                 await api("/teacher/page", "DELETE");
                 save({ ...saved, published: false });
-                report("Page hidden");
+                report(tr("Page hidden"));
               })
             }
           >
-            Unpublish
+            {tr("Unpublish")}
           </button>
         </div>
       )}
       <details>
-        <summary>{saved.slug ? "Edit page" : "Create tutor page"}</summary>
+        <summary>{saved.slug ? tr("Edit page") : tr("Create tutor page")}</summary>
         <form
           className="form"
           onSubmit={(e) => {
@@ -100,7 +102,7 @@ function Editor({ initial }: { initial: PageData }) {
             if (
               publish &&
               !saved.published &&
-              !confirm("Publish these details for anyone with the link?")
+              !confirm(tr("Publish these details for anyone with the link?"))
             )
               return;
             if (!publish && saved.published) return;
@@ -113,12 +115,12 @@ function Editor({ initial }: { initial: PageData }) {
               save(result);
               address(result.slug!);
               edit(result.profile!);
-              report(publish ? "Page published" : "Draft saved");
+              report(publish ? tr("Page published") : tr("Draft saved"));
             });
           }}
         >
           <label>
-            Permanent address
+            {tr("Permanent address")}
             <input
               required
               minLength={3}
@@ -129,40 +131,40 @@ function Editor({ initial }: { initial: PageData }) {
               onChange={(e) => address(e.target.value.toLowerCase())}
             />
             <small>
-              /t/{slug || "your-name"} · Locked after the first save
+              /t/{slug || "your-name"} {tr("· Locked after the first save")}
             </small>
           </label>
           <label>
-            Public name
+            {tr("Public name")}
             <input {...field("name", 80)} />
           </label>
           <label>
-            Teaching subject
+            {tr("Teaching subject")}
             <input {...field("subject", 100)} />
           </label>
           <label>
-            Introduction
+            {tr("Introduction")}
             <textarea rows={5} {...field("bio", 1200)} />
           </label>
           <label>
-            Lesson details
+            {tr("Lesson details")}
             <input
-              placeholder="Online · 60 minutes · 1,500 ₽"
+              placeholder={tr("Online · 60 minutes · 1,500 ₽")}
               {...field("offer", 140)}
             />
           </label>
           <label>
-            Public Telegram username
+            {tr("Public Telegram username")}
             <input placeholder="@yourname" {...field("telegram", 33)} />
           </label>
           <details>
-            <summary>Preview page</summary>
+            <summary>{tr("Preview page")}</summary>
             <TutorCard profile={profile} />
           </details>
           <div className="actions">
             {!saved.published && (
               <button className="button" disabled={action.busy} value="draft">
-                Save draft
+                {tr("Save draft")}
               </button>
             )}
             <button
@@ -170,7 +172,7 @@ function Editor({ initial }: { initial: PageData }) {
               disabled={action.busy}
               value="publish"
             >
-              {saved.published ? "Update public page" : "Publish page"}
+              {saved.published ? tr("Update public page") : tr("Publish page")}
             </button>
           </div>
         </form>
