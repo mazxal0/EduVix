@@ -158,3 +158,6 @@ CREATE TABLE IF NOT EXISTS trials(id bigserial PRIMARY KEY,owner bigint NOT NULL
 
 CREATE TABLE IF NOT EXISTS bot_links(owner bigint PRIMARY KEY REFERENCES studios(owner),secret text UNIQUE,chat bigint UNIQUE,ru boolean NOT NULL,created timestamptz NOT NULL DEFAULT now());
 CREATE TABLE IF NOT EXISTS bot_sent(owner bigint,kind text,event bigint,starts timestamptz,PRIMARY KEY(owner,kind,event,starts));
+
+CREATE TABLE IF NOT EXISTS traffic(owner bigint REFERENCES studios(owner),source text NOT NULL,booked boolean NOT NULL DEFAULT false,at_time timestamptz NOT NULL DEFAULT now());
+CREATE INDEX IF NOT EXISTS traffic_day ON traffic(owner,at_time);

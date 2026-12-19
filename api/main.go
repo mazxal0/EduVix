@@ -169,7 +169,9 @@ func (s server) app() *fiber.App {
 	api.Get("/join/:token", s.inviteInfo)
 	api.Get("/tutors/:slug", s.publicTutor)
  api.Get("/tutors/:slug/trials", s.openTrials)
- api.Post("/tutors/:slug/trials/:id", s.bookTrial)
+ api.Post("/tutors/:slug/trials/:id", limiter.New(limiter.Config{Max:120,Expiration:time.Minute}),s.bookTrial)
+ api.Post("/tutors/:slug/view",limiter.New(limiter.Config{Max:600,Expiration:time.Minute}),s.trackView)
+
 	api.Post("/visit", limiter.New(limiter.Config{Max: 300, Expiration: time.Minute}), s.visit)
 	auth := api.Group("", s.authenticate)
 	auth.Post("/join/:token", allow("student"), s.join)
@@ -193,6 +195,7 @@ func (s server) app() *fiber.App {
  teacher.Get("/telegram",s.botSettings)
  teacher.Post("/telegram",s.botSettings)
  teacher.Delete("/telegram",s.botSettings)
+ teacher.Get("/traffic",s.traffic)
  teacher.Get("/trials",s.trials)
  teacher.Post("/trials",s.addTrial)
  teacher.Delete("/trials/:id",s.cancelTrial)

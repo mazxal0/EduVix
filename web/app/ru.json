@@ -726,5 +726,10 @@
   "Open Telegram and press Start within 10 minutes": "Откройте Telegram и нажмите «Старт» в течение 10 минут",
   "Check connection": "Проверить подключение",
   "Connect Telegram": "Подключить Telegram",
-  "The bot is not configured on this server.": "Бот пока не настроен на сервере."
+  "The bot is not configured on this server.": "Бот пока не настроен на сервере.",
+  "Tutor page · 30 days": "Страница преподавателя · 30 дней",
+  "Page views": "Просмотры",
+  "Bookings": "Записи",
+  "Source": "Источник",
+  "Untagged": "Без метки"
 }

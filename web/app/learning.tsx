@@ -88,6 +88,18 @@ function Assignments() {
   const { data, error } = useData<Work[]>('/works');
   return <><Heading tag={tr("My studies")} title={tr("My assignments")} /><SubjectFilter value={filter} set={setFilter} /><ErrorLine message={error} />{data ? <WorkList rows={data.filter(w => !filter || w.subject === filter)} role="student" /> : !error && <Loading />}</>;
 }
+function Traffic(){
+ const t=useText();
+ const {data,error}=useData<{day:string;source:string;views:number;bookings:number}[]>("/teacher/traffic");
+ if(error)return <ErrorLine message={error}/>;
+ if(!data?.length)return null;
+ const views=data.reduce((n,r)=>n+r.views,0),booked=data.reduce((n,r)=>n+r.bookings,0);
+ return <details className="card" style={{marginBottom:20}}>
+ <summary>{t("Tutor page · 30 days")} · {t("Page views")} {views} · {t("Bookings")} {booked} · {views?new Intl.NumberFormat(t("en-GB"),{style:"percent",maximumFractionDigits:1}).format(booked/views):"—"}</summary>
+ <div style={{overflowX:"auto"}}><table style={{width:"100%",textAlign:"left"}}><thead><tr>{[t("Date"),t("Source"),t("Page views"),t("Bookings")].map(s=><th key={s}>{s}</th>)}</tr></thead>
+ <tbody>{data.map(r=><tr key={r.day+r.source}><td>{new Date(r.day+"T12:00").toLocaleDateString(t("en-GB"))}</td><td>{r.source||t("Untagged")}</td><td>{r.views}</td><td>{r.bookings}</td></tr>)}</tbody></table></div>
+ </details>
+}
 function Analytics({ role }: { role: LearningRole }) {
  const tr=useText();
   const [filter, setFilter] = useState('');
@@ -99,7 +111,7 @@ function Analytics({ role }: { role: LearningRole }) {
   if (student) query.set('student',student);
   const { data, error } = useData<Work[]>('/analytics?' + query.toString());
   const done = data?.filter(w => w.score !== null) ?? [];
-  return <><Heading tag={tr("Results")} title={teacher ? tr("Analytics") : tr("My progress")} /><SubjectFilter value={filter} set={setFilter} />
+  return <><Heading title={teacher ? tr("Analytics") : tr("My progress")} />{teacher&&<Traffic/>}<SubjectFilter value={filter} set={setFilter} />
     {teacher && <label className="filter-select">{tr("Student")}<Select value={student} onChange={e => setStudent(e.target.value)}><option value="">{tr("All students")}</option>{group.data?.map(s => <option value={s.id} key={s.id}>{s.name}</option>)}</Select></label>}
     <ErrorLine message={error || group.error} />{data ? <>
       <Metrics items={[[teacher ? tr("Filtered attempts") : tr("My attempts"),data.length],[tr("Submitted"),done.length],[tr("Average score"),mean(data)]]} />
