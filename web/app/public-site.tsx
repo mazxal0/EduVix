@@ -76,27 +76,27 @@ export function Landing() {
   return (
     <PublicShell>
       <section className="pitch">
-        <div>
+        <div className="pitch-copy">
+          <span className="folio">The independent tutor’s planner</span>
           <h1>
-            Lessons, students and payments <em>in one place</em>
+            Lessons in order.<br/><em>Time to teach.</em>
           </h1>
           <p>
-            Schedule lessons, track payments and follow student progress
-            in a single workspace.
+            Plan your week, see who’s paid and send practice papers your students can solve on their phones.
           </p>
           <div className="actions">
             <Link className="button primary" href="/login?register=1">
               Try for free
             </Link>
             <Link className="button" href="#demo">
-              Try the demo
+              Explore the planner ↓
             </Link>
           </div>
           <small>14 days free · No card required</small>
         </div>
-        <Preview />
+        <div className="planner"><img src="/book-cat.svg" width="390" height="150" alt="" /><Preview /></div>
       </section>
-      <section className="public-section">
+      <section className="public-section process">
         <h2>From lesson to payment</h2>
         <div className="features-grid">
           {[

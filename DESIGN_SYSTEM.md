@@ -4,16 +4,18 @@ Use English for copy, metadata and accessibility labels. Preserve user content v
 
 | Token | Light | Dark |
 |---|---|---|
-| --bg | #F7F8FA | #0D0E12 |
-| --surface | #FFFFFF | #15161B |
-| --hover | #F1F3F7 | #22242C |
-| --accent | #5B5BD6 | #9291FF |
-| --ink | #18181B | #F4F4F5 |
-| --muted | #62646E | #A1A1AA |
-| --line | #E5E7EB | #292B33 |
+| --bg | #F7F5EB | #141C19 |
+| --surface | #FFFEF9 | #1B2621 |
+| --hover | #EFEFE6 | #26352D |
+| --accent | #185840 | #A9DFB6 |
+| --ink | #192F26 | #F7F3E5 |
+| --muted | #59675D | #B6C1B6 |
+| --line | #D6DACF | #36473C |
 | --positive | #15803D | #4ADE80 |
 | --warning | #B45309 | #FBBF24 |
 | --danger | #DC2626 | #F87171 |
+
+The planner theme in paper.css uses Georgia for editorial headings and Inter for controls. The orange bookmark is decorative. Pair every state colour with text or an icon. The book and sleeping cat are local SVG artwork. Regenerate social and app icons with node generate-assets.mjs from web after changing the logo.
 
 Studio styles live in studio.css and journal.css. Learning views use style.css. The sidebar collapses to a drawer at 1050 px. At 720 px use bottom navigation and sheet dialogs. Provide form alternatives for drag actions and respect reduced motion.
 

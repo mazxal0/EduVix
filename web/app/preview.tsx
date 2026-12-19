@@ -12,8 +12,8 @@ export function Preview() {
   return (
     <div id="demo" className="preview">
       <div className="row">
-        <b>Daily overview</b>
-        <span className="pill">Demo</span>
+        <b>Tuesday, 14 May</b>
+        <span className="folio">Live demo</span>
       </div>
       <div className="demo-tabs">
         {["Schedule", "Finances", "Students"].map((v, i) => (
@@ -25,7 +25,7 @@ export function Preview() {
       {tab === 0 ? (
         <>
           <div className="sample-row">
-            <time>14:00</time>
+            <time>{done ? "Done" : "14:00"}</time>
             <div>
               <b>Kira L.</b>
               <small>Algebra · Sequences</small>

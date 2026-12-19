@@ -6,6 +6,7 @@ import './style.css';
 import './studio.css';
 import './select.css';
 import './journal.css';
+import './paper.css';
 
 export const metadata: Metadata = { metadataBase:siteURL(), title:{default:'EduVix — exam preparation',template:'%s'}, description:'Build math and computer science tasks, run mock exams and track results.',applicationName:'EduVix',category:'education',formatDetection:{telephone:false},referrer:'strict-origin-when-cross-origin' };
 
