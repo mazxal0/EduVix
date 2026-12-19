@@ -24,7 +24,7 @@ Open [EduVix](http://localhost:3001) and [Mailpit](http://localhost:18025). The 
 
 The task bank includes 30 computer science and 30 mathematics examples. Search by topic, filter by difficulty or question number and preview LaTeX and images. Short answers support alternatives on separate lines. Separate sequence fields with semicolons. Teachers grade extended responses.
 
-In Builder, select and order up to 50 tasks, preview the paper and publish a set, mock exam or direct assignment. Set instructions, a time limit and 1–10 attempts. Choose whether solutions appear after each attempt, after the last attempt or never. Past submissions remain available. Starting a retry after a timeout records the expired attempt with zero points. Daily analytics use Moscow time and exclude provisional scores from averages.
+In Builder, select and order up to 50 tasks, preview the paper and publish a set, mock exam or direct assignment. Set instructions, a time limit and 1–10 attempts. Choose whether solutions appear after each attempt, after the last attempt or never. The task navigator shows how many answers are filled in. Choose a number or First blank to jump to an answer. Cancel the incomplete submission prompt to review the first missing answer. Drafts are local to the current browser and attempt. Past submissions remain available. Starting a retry after a timeout records the expired attempt with zero points. Daily analytics use Moscow time and exclude provisional scores from averages.
 
 ## Optional services
 

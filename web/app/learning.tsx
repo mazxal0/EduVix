@@ -1,5 +1,6 @@
 'use client';
 
+import {AttemptProgress,focusTask,useAttemptDraft} from "./attempt-progress";
 import {Select} from "./select";
 import Link from 'next/link';
 import { ArrowUpRight, BookOpen, Braces, Calculator, Plus } from 'lucide-react';
@@ -34,7 +35,7 @@ function SubjectFilter({ value, set }: { value: string; set: (v: string) => void
 export function WorkList({ rows, role }: { rows: Work[]; role: LearningRole }) {
   if (!rows.length) return <Empty>No assignments yet.</Empty>;
   return <div className={role === 'student' ? 'work-grid' : 'rows'}>{rows.map(w => <Link className={role === 'student' ? 'card work-card' : 'row work-row'} key={w.id+'-'+(w.attempt_no??'current')} href={'/' + role + (role === 'student' ? '/assignments/' : '/analytics/') + w.id + (w.attempt_no?'?attempt='+w.attempt_no:'')}>
-    <div><SubjectBadge subject={w.subject} /><h3>{w.title}</h3><p className="muted">{role === 'teacher' ? w.student + ' · ' : ''}{w.count} tasks.{w.attempt_no?' · Attempt '+w.attempt_no:''}{w.due && ' · Duration ' + day(w.due)}</p></div>
+    <div><SubjectBadge subject={w.subject} /><h3>{w.title}</h3><p className="muted">{role === 'teacher' ? w.student + ' · ' : ''}{w.count} {w.count===1?'task':'tasks'}{w.attempt_no?' · Attempt '+w.attempt_no:''}{w.due && ' · Due ' + day(w.due)}</p></div>
     <span className={'pill ' + (w.score !== null ? 'success' : '')}>{w.score === null ? 'Pending' : w.pending ? 'Awaiting review' : w.score + ' / ' + w.total}</span>
     <ArrowUpRight size={18} aria-hidden />
   </Link>)}</div>;
@@ -122,43 +123,43 @@ function WorkContent({data,role,onUpdate}:{data:WorkDetail;role:LearningRole;onU
  const remaining=data.ends_at?Math.max(0,Math.ceil((Date.parse(data.ends_at)-now)/1000)):null;
  const expired=student&&!review&&remaining===0;
  const storageKey='vektor-work:'+user.id+':'+data.id+':'+data.current_attempt;
- const [draft,setDraft]=useState<string[]>(()=>{
-  try{return student&&!review?JSON.parse(localStorage.getItem(storageKey)??'[]'):[]}catch{return []}
- });
+ const {answers:draft,missing,update:setAnswer,clear,storageFailed}=useAttemptDraft(storageKey,data.tasks.length,student&&!review);
  useEffect(()=>{
   if(!student||review||!data.ends_at)return;
   const timer=setInterval(()=>setNow(Date.now()),250);
   return ()=>clearInterval(timer);
  },[student,review,data.ends_at]);
- const setAnswer=(i:number,value:string)=>{
-  const next=[...draft];next[i]=value;setDraft(next);
-  try{localStorage.setItem(storageKey,JSON.stringify(next))}catch{}
- };
- return <><Link className="back" href={student?'/student/assignments':'/teacher/analytics'}>← Back to assignments</Link><Heading tag={subjects[data.subject]} title={data.title} subtitle={(student?'Independent practice':'Student: '+data.student)+(data.due?' · Duration '+day(data.due):'')} />
+
+ return <><Link className="back" href={student?'/student/assignments':'/teacher/analytics'}>← Back to assignments</Link><Heading tag={subjects[data.subject]} title={data.title} subtitle={(student?'Independent practice':'Student: '+data.student)+(data.due?' · Due '+day(data.due):'')} />
  <p className="muted">Attempt {data.attempt_no??data.current_attempt} of {data.max_attempts} · {data.feedback==='each'?'Solutions after submission':data.feedback==='last'?'Solutions after last attempt':'Solutions hidden'}</p>
  {student&&data.current_attempt<data.max_attempts&&(review||expired)&&(!data.attempt_no||data.attempt_no===data.current_attempt)&&<button className="button" disabled={action.busy} onClick={()=>{if(confirm('Start a new attempt? The timer will restart.'))void action.run(async()=>{await api('/works/'+data.id+'/retry','POST',{attempt:data.current_attempt});onUpdate(true)})}}>New attempt</button>}
  {waiting&&<section className="card form"><h2>Time limit {data.minutes} min.</h2><p>The timer starts when you press the button. Refreshing will not reset it.</p><button className="button primary" disabled={action.busy} onClick={()=>void action.run(async()=>{await api('/works/'+data.id+'/start','POST',{attempt:data.current_attempt});onUpdate()})}>Get started</button></section>}
  {student&&!review&&remaining!==null&&<div className={'exam-clock '+(remaining<60?'urgent':'')}><span>{expired?'Time is up':'Remaining'}</span><strong>{Math.floor(remaining/60)}:{String(remaining%60).padStart(2,'0')}</strong></div>}
  {data.instructions&&<details className="work-brief" open><summary>Before you start</summary><RichText text={data.instructions}/></details>}
+ {student&&!waiting&&!expired&&!review&&<AttemptProgress count={data.tasks.length} missing={missing} storageFailed={storageFailed}/>}
  {review&&<p className="notice" role="status">{data.pending?'Awaiting review. Provisional score':'Result'}: {data.score} / {data.total} points</p>}
  {review&&<AttemptComment role={role} workId={data.id} attempt={data.attempt_no??data.current_attempt} value={data.teacher_comment??''} onSaved={()=>onUpdate()}/>}
  <form className="form" onSubmit={e=>{
   e.preventDefault();
   const f=new FormData(e.currentTarget);
   void action.run(async()=>{
-   if(student&&!review&&!expired){
+   if(student&&!review&&!expired&&!waiting){
+    if(missing.length&&!confirm(`You have ${missing.length} unanswered ${missing.length===1?'task':'tasks'}. Submit anyway? Cancel to review the first blank.`)){
+      focusTask(missing[0]);
+      return;
+    }
     await api('/works/'+data.id+'/submit','POST',{attempt:data.current_attempt,answers:data.tasks.map((_,i)=>draft[i]??'')});
-    try{localStorage.removeItem(storageKey)}catch{}
+    clear();
    }else if(!student&&review&&hasManual){
     await api('/teacher/works/'+data.id+'/review?attempt='+(data.attempt_no??data.current_attempt),'PUT',{points:data.tasks.map((_,i)=>Number(f.get('points'+i)))});
    }else return;
    onUpdate();
   });
  }}>
- {data.tasks.map((t,i)=><article className="card question" key={t.id}>
- <div className="row"><span className="question-number">{String(i+1).padStart(2,'0')}</span><h2>№ {t.number} · {t.title}</h2><span className="pill">{t.format==='extended'&&review?(data.pending?'Manual grading':(data.manual_points?.[i]??0)+' / '+t.points):review?(data.marks?.[i]?'Correct':'Incorrect'):t.points+' point.'}</span></div>
+ {data.tasks.map((t,i)=><article className="card question" id={"task-"+i} style={{scrollMarginTop:80}} key={t.id}>
+ <div className="row"><span className="question-number">{String(i+1).padStart(2,'0')}</span><h2>№ {t.number} · {t.title}</h2><span className="pill">{t.format==='extended'&&review?(data.pending?'Manual grading':(data.manual_points?.[i]??0)+' / '+t.points):review?(data.marks?.[i]?'Correct':'Incorrect'):t.points+(t.points===1?' point':' points')}</span></div>
  <RichText text={t.prompt} media={t.media}/>
- {student&&!review&&<label>Answer {i+1}{t.format==='extended'?<textarea maxLength={5000} readOnly={expired} value={draft[i]??''} onChange={e=>setAnswer(i,e.target.value)}/>:<input maxLength={2000} autoComplete="off" placeholder={t.format==='sequence'?'For example: 12; 34; 56':undefined} readOnly={expired} value={draft[i]??''} onChange={e=>setAnswer(i,e.target.value)}/>}</label>}
+ {student&&!waiting&&!review&&<label>Answer {i+1}{t.format==='extended'?<textarea maxLength={5000} readOnly={expired} value={draft[i]??''} onChange={e=>setAnswer(i,e.target.value)}/>:<input maxLength={2000} autoComplete="off" placeholder={t.format==='sequence'?'For example: 12; 34; 56':undefined} readOnly={expired} value={draft[i]??''} onChange={e=>setAnswer(i,e.target.value)}/>}</label>}
  {review&&<div><b>Student answer</b><RichText text={data.answers?.[i]||'—'}/></div>}
  {t.answer&&<p className="muted">Expected answer: {t.answer}</p>}
  {t.solution&&<details><summary>Solution and criteria</summary><RichText text={t.solution}/></details>}

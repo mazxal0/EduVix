@@ -1,0 +1,46 @@
+import { test, expect } from "@playwright/test";
+
+test("mobile progress, draft recovery, review blanks and retry isolation", async ({page}) => {
+  await page.setViewportSize({width:375,height:812});
+  const api = page.request;
+  const teacher = {role:"teacher",name:"Test Teacher",email:crypto.randomUUID()+"@example.test",password:"test-password-2026"};
+  const student = {...teacher,role:"student",name:"Test Student",email:crypto.randomUUID()+"@example.test"};
+  const post = async (path:string, data:object) => {
+    const response = await api.post("/api/"+path,{data});
+    expect(response.ok(), await response.text()).toBeTruthy();
+    return response.json();
+  };
+  await post("register",teacher);
+  const {token}=await post("teacher/invite",{});
+  const user=await post("register",{...student,invite:token});
+  await post("login",{email:teacher.email,password:teacher.password});
+  const bank=await (await api.get("/api/teacher/tasks")).json();
+  const tasks=bank.filter((t:{subject:string})=>t.subject==="math").slice(0,3);
+  const {id}=await post("teacher/works",{title:"Practice",subject:"math",student:user.id,tasks:tasks.map((t:{id:number})=>t.id),maxAttempts:2});
+  await post("login",{email:student.email,password:student.password});
+  await page.goto("/student/assignments/"+id);
+  const nav=page.getByRole("navigation",{name:"Task navigation"});
+  await expect(nav).toContainText("0 of 3 answered");
+  await nav.getByRole("button",{name:"Task 3, unanswered"}).click();
+  await expect(page.getByLabel("Answer 3")).toBeFocused();
+  await page.getByLabel("Answer 3").fill("42");
+  await page.getByLabel("Answer 1").fill("   ");
+  await page.reload();
+  await expect(nav).toContainText("1 of 3 answered");
+  await expect(page.getByLabel("Answer 3")).toHaveValue("42");
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  const submit=page.getByRole("button",{name:"Submit assignment"});
+  page.once("dialog", async d=>{expect(d.message()).toContain("2 unanswered tasks");await d.dismiss()});
+  await submit.click();
+  await expect(page.getByLabel("Answer 1")).toBeFocused();
+  await page.getByLabel("Answer 1").fill("24");
+  await nav.getByRole("button",{name:"First blank"}).click();
+  await expect(page.getByLabel("Answer 2")).toBeFocused();
+  page.once("dialog",d=>d.accept());
+  await submit.click();
+  await expect(nav).toHaveCount(0);
+  page.once("dialog",d=>d.accept());
+  await page.getByRole("button",{name:"New attempt"}).click();
+  await expect(nav).toContainText("0 of 3 answered");
+  await expect(page.getByLabel("Answer 3")).toHaveValue("");
+});
