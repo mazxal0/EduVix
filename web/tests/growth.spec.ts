@@ -6,6 +6,28 @@ async function tutor(r:APIRequestContext){
  expect((await r.put("/api/teacher/page",{data:{slug,profile,published:true}})).ok()).toBeTruthy()
  return {slug,profile}
 }
+test("prepaid lessons debit once with exact kopeck remainder",async({page})=>{
+ const r=page.request,url="/api/teacher/studio"
+ await tutor(r)
+ let revision=0
+ async function post(data:object,status=200){
+ const res=await r.post(url,{data:{key:crypto.randomUUID(),revision,...data}})
+ expect(res.status(),await res.text()).toBe(status)
+ if(status===200)revision++
+ return res.json()
+ }
+ const {id:pupil}=await post({action:"pupil",name:"Anna",subject:"Math",rate:100000,duration:60})
+ await post({action:"pack",repeat:2,pupil,amount:150001,method:"cash"})
+ const {ids}=await post({action:"lesson",pupil,price:100000,starts:"2028-03-10T12:00",duration:60,subject:"Math",repeat:3})
+ await post({action:"finish",id:ids[0],paid:true},400)
+ await post({action:"finish",id:ids[0]})
+ await post({action:"finish",id:ids[0]},409)
+ await post({action:"finish",id:ids[1]})
+ await post({action:"finish",id:ids[2]})
+ const state=await (await r.get(url)).json()
+ expect(state.pupils[0].remaining).toBe(0)
+ expect(state.ledger.map((e:{amount:number})=>e.amount)).toEqual([-100000,-75001,-75000,150001])
+})
 test("bot remains disabled without a token",async({page})=>{
  await tutor(page.request)
  expect(await (await page.request.get("/api/teacher/telegram")).json()).toEqual({enabled:false,linked:false})

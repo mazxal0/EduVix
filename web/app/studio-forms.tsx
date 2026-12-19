@@ -342,12 +342,13 @@ export function Editor(props: Tools & { panel: Panel; works: Work[] }) {
     }
     if (
       type === "payment" &&
-      (kind !== "payment"
+      (kind === "pack" ? confirm(tr("Lesson package")+" × "+f.quantity+" · "+rub(cents(f.amount))+"?") : kind !== "payment"
         ? confirm(kinds(tr)[kind] + " · " + rub(cents(f.amount)) + "?")
         : true)
     )
       send({
-        action: type,
+        action: kind==="pack"?"pack":type,
+        repeat:Number(f.quantity)||0,
         pupil: id,
         amount: cents(f.amount),
         kind,
@@ -449,13 +450,15 @@ export function Editor(props: Tools & { panel: Panel; works: Work[] }) {
             <Select value={kind} onChange={(e) => change(e.target.value)}>
               {options({
                 payment: tr("Payment or prepayment"),
+ pack:tr("Lesson package"),
                 refund: tr("Refund"),
                 credit: tr("Student credit"),
                 debit: tr("Extra charge"),
               })}
             </Select>
           </label>
-          <Amount name="amount" label={tr("Amount, ₽")} positive />
+          {kind==="pack"&&<label>{tr("Lessons in package")}<input type="number" min={1} max={100} name="quantity" required defaultValue={8}/></label>}
+ <Amount name="amount" label={kind==="pack"?tr("Total package price, ₽"):tr("Amount, ₽")} positive />
           {method}
           <label>
             {tr("Comment")}
@@ -475,7 +478,8 @@ export function Editor(props: Tools & { panel: Panel; works: Work[] }) {
           <p>
             {local(l.starts, s.zone).replace("T", " ")} · {rub(l.price)}
           </p>
-          {Object.entries(l.info).map(([k, v]) =>
+          {l.pack&&<small>{tr("Lesson package")} №{l.pack}</small>}
+ {Object.entries(l.info).map(([k, v]) =>
             v ? (
               <p key={k}>
                 <b>{infoTitles(tr)[k] || k}</b> {k==="format"&&(v==="Online"||v==="In person")?tr(v):v}
@@ -567,7 +571,7 @@ export function Editor(props: Tools & { panel: Panel; works: Work[] }) {
       {type === "finish" && l && (
         <>
           <h3>
-            {selected?.name} · {rub(cost)}
+            {selected?.name} · {cost>0&&selected?.remaining?tr("Lesson package"):rub(cost)}
           </h3>
           {["result", "performance", "repeat", "homework"].map((k) => (
             <label key={k}>
@@ -575,11 +579,11 @@ export function Editor(props: Tools & { panel: Panel; works: Work[] }) {
               <input name={k} />
             </label>
           ))}
-          <label className="check">
+          {cost>0&&selected?.remaining?<p>{tr("Package after lesson")} · {selected.remaining-1}</p>:<><label className="check">
             <input type="checkbox" name="paid" />
             {tr("Payment received")} {rub(cost)}
           </label>
-          {method}
+          {method}</>}
           <Link target="_blank" href="/teacher/constructor">
             {tr("Assign via builder ↗")}
           </Link>
@@ -686,6 +690,7 @@ function PupilProfile(props: Tools & { p: Pupil; works: Work[] }) {
         <Initials p={p} />
         <div>
           <h3>{p.name}</h3>
+ {!!p.remaining&&<p>{tr("Prepaid lessons")} · {p.remaining}</p>}
           <span>
             {[p.subject, rub(p.rate) + " / " + p.duration + (" " + tr("min"))]
               .filter(Boolean)

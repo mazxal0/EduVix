@@ -23,6 +23,8 @@ func localMessage(ru bool, message string) string {
 }
 
 var russianMessages = map[string]string{
+"Check package size and price":"Проверьте количество занятий и стоимость",
+"This lesson is already covered by a package":"Это занятие уже оплачено по абонементу",
 "New trial booking":"Новая запись на пробное занятие",
 "Trial starts soon":"Скоро пробное занятие",
 "Lesson starts soon":"Скоро занятие",

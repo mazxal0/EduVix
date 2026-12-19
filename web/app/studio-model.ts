@@ -2,6 +2,7 @@ import type {Translator} from "./messages";
 import {browserText} from "./messages";
 export type Info = Record<string, string>;
 export type Pupil = {
+ remaining?:number;
   id: number;
   account: number | null;
  account_name: string|null;
@@ -15,6 +16,7 @@ export type Pupil = {
   created_at: string;
 };
 export type Lesson = {
+ pack?:number;
   id: number;
   pupil: number;
   subject: string;

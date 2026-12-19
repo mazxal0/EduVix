@@ -731,5 +731,10 @@
   "Page views": "Просмотры",
   "Bookings": "Записи",
   "Source": "Источник",
-  "Untagged": "Без метки"
+  "Untagged": "Без метки",
+  "Lesson package": "Абонемент",
+  "Lessons in package": "Занятий в абонементе",
+  "Total package price, ₽": "Стоимость всего абонемента, ₽",
+  "Package after lesson": "Остаток занятий после списания",
+  "Prepaid lessons": "Осталось занятий по абонементу"
 }

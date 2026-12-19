@@ -19,7 +19,7 @@ func stale() error {
 func (s server) studio(c *fiber.Ctx) error {
 	id := current(c).ID
 	return s.jsonQuery(c, `SELECT json_build_object('settings',to_jsonb(s),'active',greatest(s.trial_end,s.paid_until)>now(),
- 'pupils',(select coalesce(json_agg(to_jsonb(p)||jsonb_build_object('invite_until',i.expires_at,'account_name',u.name) order by p.name,p.id),'[]') from pupils p left join pupil_invitations i on p.id=i.pupil and i.used_at is null and i.expires_at>now() left join users u on u.id=p.account where p.owner=$1),
+ 'pupils',(select coalesce(json_agg(to_jsonb(p)||jsonb_build_object('remaining',(SELECT coalesce(sum(left_count),0) FROM packs WHERE pupil=p.id),'invite_until',i.expires_at,'account_name',u.name) order by p.name,p.id),'[]') from pupils p left join pupil_invitations i on p.id=i.pupil and i.used_at is null and i.expires_at>now() left join users u on u.id=p.account where p.owner=$1),
  'lessons',(select coalesce(json_agg(l order by l.starts),'[]') from lessons l where owner=$1),
  'ledger',(select coalesce(json_agg(e order by e.id desc),'[]') from ledger e where owner=$1))
  FROM studios s WHERE owner=$1`, id)
@@ -151,7 +151,14 @@ func (s server) command(c *fiber.Ctx) error {
 			}
 		}
 		out["id"] = in.ID
-	case "payment":
+	case "pack":
+  event="pack_created"
+  if in.Repeat<1||in.Repeat>100||in.Amount<int64(in.Repeat){return bad("Check package size and price")}
+  in.Kind="payment"
+  if err=record(tx,in);err==nil{
+   _,err=tx.Exec("INSERT INTO packs(owner,pupil,left_count,balance,total) VALUES($1,$2,$3,$4,$3)",in.Owner,in.Pupil,in.Repeat,in.Amount)
+  }
+ case "payment":
 		err = record(tx, in)
 		event = "payment_recorded"
 	case "lesson", "finish", "cancel":
