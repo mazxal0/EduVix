@@ -42,7 +42,7 @@ func (s server) saveTutor(c *fiber.Ctx) error {
 		return err
 	}
 	in.Slug = strings.ToLower(strings.TrimSpace(in.Slug))
-	if !tutorSlug.MatchString(in.Slug) {
+	if !tutorSlug.MatchString(in.Slug) || strings.Contains(" www admin api mail app cdn smtp support static auth "," "+in.Slug+" ") {
 		return fiber.NewError(400, "Use 3–32 letters, numbers or hyphens. Start with a letter and end with a letter or number.")
 	}
 	p := &in.Profile

@@ -6,6 +6,13 @@ async function tutor(r:APIRequestContext){
  expect((await r.put("/api/teacher/page",{data:{slug,profile,published:true}})).ok()).toBeTruthy()
  return {slug,profile}
 }
+test("host routes to published tutor only",async({page})=>{
+ const {slug}=await tutor(page.request)
+ const home=await page.request.get("/",{headers:{host:slug+".eduvix.ru"}})
+ expect(home.status()).toBe(200)
+ expect(await home.text()).toContain("Online lessons")
+ expect((await page.request.get("/",{headers:{host:"admin.eduvix.ru"}})).status()).toBe(404)
+})
 test("trial booking is exclusive and private",async({page,request})=>{
  const r=page.request,{slug}=await tutor(r),path="/api/tutors/"+slug+"/trials",admin="/api/teacher/trials";
  const slot={data:{starts:new Date(Date.now()+86400000),duration:45}};

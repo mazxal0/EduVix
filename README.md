@@ -53,6 +53,10 @@ Set E2E_URL to the test origin, E2E_MAIL to its Mailpit URL, E2E_ADMIN_PASSWORD 
 
 [Architecture](ARCHITECTURE.md) · [API](API.md) · [Database and backups](DATABASE.md) · [Design](DESIGN_SYSTEM.md) · [Status](DEVELOPMENT_STATUS.md) · [Roadmap](ROADMAP.md)
 
+## Personal domains
+
+Publish a tutor page in teacher settings. In development use /t/alex-maths. In production set SITE_URL=https://eduvix.ru and COOKIE_SECURE=true. Point the apex and wildcard DNS records at the reverse proxy only after staging. Install a certificate for eduvix.ru and *.eduvix.ru using DNS validation. Forward Host unchanged to 127.0.0.1:3001, disable shared HTML caching and keep the API private. Verify a published and an unpublished slug before switching traffic.
+
 ## Languages
 
 EduVix selects English for English browsers and Russian otherwise. The RU / EN switch stores the choice on this host for one year. Built-in exercises follow the authoring language at publication. User content stays unchanged.

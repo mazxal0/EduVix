@@ -40,7 +40,8 @@ function Editor({ initial }: { initial: PageData }) {
   );
   const [notice, report] = useState("");
   const action = useAction();
-  const url = saved.slug ? location.origin + "/t/" + saved.slug : "";
+  const domain=process.env.NEXT_PUBLIC_TUTOR_DOMAIN||"eduvix.ru";
+ const url = saved.slug ? (location.hostname===domain?"https://"+saved.slug+"."+domain:location.origin + "/t/" + saved.slug) : "";
   const field = (key: keyof Tutor, maxLength: number) => ({
     value: profile[key],
     maxLength,
@@ -132,7 +133,7 @@ function Editor({ initial }: { initial: PageData }) {
               onChange={(e) => address(e.target.value.toLowerCase())}
             />
             <small>
-              /t/{slug || "your-name"} {tr("· Locked after the first save")}
+              {slug || "your-name"}.{domain} {tr("· Locked after the first save")}
             </small>
           </label>
           <label>

@@ -153,3 +153,5 @@ CREATE TABLE IF NOT EXISTS pupil_invitations(
 );
 
 CREATE TABLE IF NOT EXISTS trials(id bigserial PRIMARY KEY,owner bigint NOT NULL REFERENCES studios(owner),starts timestamptz NOT NULL,duration int NOT NULL,guest text,email text,booked timestamptz,UNIQUE(owner,starts));
+
+
