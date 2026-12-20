@@ -51,6 +51,12 @@ test("personal link retains history, notes and balance", async ({
   await page.goto("/teacher/students");
   await page.getByText("Invite", { exact: true }).click();
   const sheet = page.getByRole("dialog", { name: "Student record" });
+  await expect(sheet.locator(".pupil-next")).toContainText("Geometry");
+  await sheet.locator(".pupil-balance").click();
+  await expect(sheet.getByText("Finances",{exact:true})).toHaveAttribute("aria-pressed","true");
+  await sheet.getByText("Lessons",{exact:true}).click();
+  await expect(sheet.getByText("Lesson history")).toBeVisible();
+  await sheet.getByText("Overview",{exact:true}).click();
   await sheet.getByText("Create link", { exact: true }).click();
   const field = sheet.getByLabel("Personal student link");
   await expect(field).toBeVisible();

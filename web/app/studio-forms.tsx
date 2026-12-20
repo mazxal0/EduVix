@@ -744,9 +744,11 @@ function PupilProfile(props: Tools & { p: Pupil; works: Work[] }) {
   const lessons = data.lessons.filter((l) => l.pupil === p.id),
     entries = data.ledger.filter((e) => e.pupil === p.id);
   const count = lessons.filter((l) => l.state === "done").length;
-  const next = lessons.find(
-    (l) => pending(l) && Date.parse(l.starts) >= Date.now(),
-  );
+  const now=Date.now();
+  const upcoming=lessons.filter(l=>pending(l)&&Date.parse(l.starts)+l.duration*60000>now);
+  const next=upcoming[0];
+  const futureIds=new Set(upcoming.map(l=>l.id));
+  const history=lessons.filter(l=>!futureIds.has(l.id)).reverse();
   const [tab, set] = useState(0);
   return (
     <div className="pupil-detail stack">
@@ -800,13 +802,16 @@ function PupilProfile(props: Tools & { p: Pupil; works: Work[] }) {
       </div>
       {tab === 0 && (
         <>
-          <PersonalInvite
-            p={p}
-            reload={props.reload}
-            zone={data.settings.zone}
-          />
+          {next && <div className="pupil-next">
+            <button type="button" onClick={()=>open({type:"lesson",l:next})}>
+              <small>{Date.parse(next.starts)<=now?tr("Now"):tr("Next up")}</small>
+              <strong>{dateLabel(local(next.starts,data.settings.zone))} · {local(next.starts,data.settings.zone).slice(11)}</strong>
+              <span>{next.info.topic||next.subject}</span>
+            </button>
+            {next.info.link?.startsWith("https://")&&<a className="button" href={next.info.link} target="_blank" rel="noopener noreferrer">{tr("Join class")}</a>}
+          </div>}
           <div className="profile-summary">
-            <h3>{balanceLabel(balance(entries, p.id))}</h3>
+            <button className="pupil-balance" onClick={()=>set(2)}>{balanceLabel(balance(entries, p.id))} <span aria-hidden>→</span></button>
             <p>
               {tr("Lessons completed ·")} {count}
             </p>
@@ -818,13 +823,9 @@ function PupilProfile(props: Tools & { p: Pupil; works: Work[] }) {
                   .reduce((a, b) => a + b.amount, 0),
               )}
             </p>
-            {next && (
-              <p>
-                {tr("Next lesson ·")}{" "}
-                {dateLabel(local(next.starts, data.settings.zone))} {tr("at")}{" "}
-                {local(next.starts, data.settings.zone).slice(11)}
-              </p>
-            )}
+          </div>
+          <PersonalInvite p={p} reload={props.reload} zone={data.settings.zone}/>
+          <div className="pupil-facts">
             {Object.entries({
               phone: tr("Contact"),
               parent: tr("Parent"),
@@ -834,17 +835,15 @@ function PupilProfile(props: Tools & { p: Pupil; works: Work[] }) {
               since: tr("Since"),
             }).map(([k, v]) =>
               p.info[k] ? (
-                <p key={k}>
-                  {v} · {p.info[k]}
-                </p>
+                <p key={k}><span>{v}</span><b>{p.info[k]}</b></p>
               ) : null,
             )}
           </div>
         </>
       )}
-      {tab === 1 && <LessonRows {...props} rows={lessons} dates />}
+      {tab === 1 && <><h3>{tr("Upcoming classes")}</h3><LessonRows {...props} rows={upcoming} dates />{!!history.length&&<><h3>{tr("Lesson history")}</h3><LessonRows {...props} rows={history} dates /></>}</>}
       {tab === 2 && <Entries data={data} rows={entries} />}
-      {tab === 3 && <p>{p.info.notes || tr("No notes yet")}</p>}
+      {tab === 3 && <p className="pupil-notes">{p.info.notes || tr("No notes yet")}</p>}
     </div>
   );
 }
