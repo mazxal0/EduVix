@@ -42,6 +42,9 @@ func passwordOK(hash, password string) bool {
 	return e == nil && f == nil && len(salt) == 16 && subtle.ConstantTimeCompare(want, derive(password, salt)) == 1
 }
 func (s server) access(c *fiber.Ctx) error {
+	if c.Method() == "DELETE" && strings.HasPrefix(c.Path(), "/api/teacher/video/") {
+		return c.Next()
+	}
 	if c.Method() != "GET" && c.Path() != "/api/teacher/studio" {
 		var ok bool
 		if err := s.db.QueryRow("SELECT greatest(trial_end,paid_until)>now() FROM studios WHERE owner=$1", current(c).ID).Scan(&ok); err != nil {

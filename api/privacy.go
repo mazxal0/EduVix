@@ -48,6 +48,7 @@ func (s server) closeAccount(c *fiber.Ctx) error {
 		"DELETE FROM sessions WHERE user_id=$1",
 		"DELETE FROM recovery_codes WHERE account=$1",
 		"DELETE FROM account_links WHERE actor=$1",
+		"DELETE FROM video_keys WHERE owner=$1",
 		"DELETE FROM bot_links WHERE owner=$1",
 		"DELETE FROM bot_sent WHERE owner=$1",
 		"DELETE FROM trials WHERE owner=$1",

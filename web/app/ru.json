@@ -887,5 +887,13 @@
   "Monthly trends": "Динамика за месяц",
   "Lesson history": "История занятий",
   "To do": "К выполнению",
-  "Skip to content": "К содержанию"
+  "Skip to content": "К содержанию",
+  "Video meetings": "Видеовстречи",
+  "VK Calls": "VK Звонки",
+  "Telemost": "Телемост",
+  "Access token": "Токен доступа",
+  "Save a personal access token. Replace it when it expires. Access is checked when creating a meeting.": "Введите личный токен доступа и замените его по истечении срока. Доступ проверяется при создании встречи.",
+  "Create meeting": "Создать встречу",
+  "Disconnect": "Отключить",
+  "Zoom": "Zoom"
 }

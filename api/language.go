@@ -23,6 +23,7 @@ func localMessage(ru bool, message string) string {
 }
 
 var russianMessages = map[string]string{
+	"Invalid access token":              "Некорректный токен доступа",
 	"Could not create meeting":          "Не удалось создать встречу",
 	"Invalid promo code":                "Некорректный промокод",
 	"Check promo code and availability": "Проверьте промокод и доступность времени",

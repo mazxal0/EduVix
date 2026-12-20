@@ -16,6 +16,7 @@ import {
 } from "./ui";
 import { WorkList } from "./learning";
 import { Dashboard, Finance, People } from "./reports";
+import {VideoSettings} from "./video";
 import { Sandbox } from "./sandbox";
 import plans from "../plans.json";
 import { Leads } from "./leads";
@@ -349,6 +350,7 @@ export function StudioPage({ section }: { section: string }) {
               <section className="card stack">
                 <TutorSettings />
               </section>
+              <VideoSettings/>
               <section className="card stack">
                 <h2>{s.plan || tr("Trial")}</h2>
                 <p>

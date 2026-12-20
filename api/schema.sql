@@ -163,6 +163,7 @@ CREATE TABLE IF NOT EXISTS bot_sent(owner bigint,kind text,event bigint,starts t
 CREATE TABLE IF NOT EXISTS traffic(owner bigint REFERENCES studios(owner),source text NOT NULL,booked boolean NOT NULL DEFAULT false,at_time timestamptz NOT NULL DEFAULT now());
 CREATE INDEX IF NOT EXISTS traffic_day ON traffic(owner,at_time);
 
+CREATE TABLE IF NOT EXISTS video_keys(owner bigint REFERENCES users(id) ON DELETE CASCADE,provider text,secret bytea NOT NULL,PRIMARY KEY(owner,provider));
 CREATE TABLE IF NOT EXISTS campaigns(owner bigint REFERENCES users(id),code text,discount int NOT NULL CHECK(discount BETWEEN 1 AND 90),active boolean DEFAULT true,PRIMARY KEY(owner,code));
 ALTER TABLE trials ADD COLUMN IF NOT EXISTS promo text NOT NULL DEFAULT '';
 ALTER TABLE trials ADD COLUMN IF NOT EXISTS discount int NOT NULL DEFAULT 0;
