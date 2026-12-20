@@ -178,6 +178,9 @@ func (s server) mfaManage(c *fiber.Ctx) error {
 			out["codes"] = codes
 		}
 	}
+	if err = recordSecurity(tx, c, u.ID, action); err != nil {
+		return err
+	}
 	if err = tx.Commit(); err != nil {
 		return err
 	}

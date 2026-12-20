@@ -650,14 +650,88 @@ function OtherSessions() {
   const tr = useText(),
     a = useAction();
   const [done, setDone] = useState(false);
+  const [version, refresh] = useState(0);
+  const { data, error } = useData<{
+    sessions: {
+      id: number;
+      device: string;
+      expires_at: string;
+      current: boolean;
+    }[];
+    events: { event: string; device: string; created_at: string }[];
+  }>("/security", version);
+  const date = (v: string) =>
+    new Date(v).toLocaleString(tr("en-GB"), {
+      dateStyle: "medium",
+      timeStyle: "short",
+    });
+  const names: Record<string, string> = {
+    login: tr("Signed in"),
+    failed: tr("Unsuccessful sign-in"),
+    register: tr("Account created"),
+    logout: tr("Signed out"),
+    reset: tr("Password reset"),
+    verify: tr("Email verified"),
+    setup: tr("Authenticator setup started"),
+    enable: tr("Authenticator enabled"),
+    disable: tr("Authenticator disabled"),
+    renew: tr("Recovery codes replaced"),
+    recovery: tr("Recovery code used"),
+    others: tr("Other sessions closed"),
+    revoke: tr("Session closed"),
+    admin: tr("Account updated by administrator"),
+  };
   return (
-    <section className="card narrow">
+    <section className="card narrow stack">
+      <div className="actions">
+        <h2>{tr("Active sessions")}</h2>
+        <button className="button" onClick={() => refresh((n) => n + 1)}>
+          {tr("Reload log")}
+        </button>
+      </div>
+      <ErrorLine message={error} />
+      {data?.sessions.map((s) => (
+        <div key={s.id} className="actions">
+          <span>
+            {s.device} · {tr("Until")} {date(s.expires_at)}
+          </span>
+          {s.current ? (
+            <strong>{tr("This session")}</strong>
+          ) : (
+            <button
+              className="button"
+              disabled={a.busy}
+              onClick={() =>
+                void a.run(async () => {
+                  await api("/sessions/" + s.id, "DELETE");
+                  refresh((n) => n + 1);
+                })
+              }
+            >
+              {tr("Close session")}
+            </button>
+          )}
+        </div>
+      ))}
+      <details>
+        <summary>{tr("Security log")}</summary>
+        {data?.events.map((e, i) => (
+          <p key={i}>
+            {names[e.event] ?? e.event}
+            <br />
+            <small>
+              {date(e.created_at)} · {e.device}
+            </small>
+          </p>
+        ))}
+      </details>
       <button
         className="button"
         disabled={a.busy}
         onClick={() =>
           void a.run(async () => {
             await api("/sessions/others", "DELETE");
+            refresh((n) => n + 1);
             setDone(true);
           })
         }

@@ -188,3 +188,9 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS mfa_session text;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS mfa_until timestamptz;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS mfa_step bigint NOT NULL DEFAULT 0;
 CREATE TABLE IF NOT EXISTS recovery_codes(account bigint REFERENCES users(id) ON DELETE CASCADE,hash text,PRIMARY KEY(account,hash));
+
+ALTER TABLE sessions ADD COLUMN IF NOT EXISTS session_id bigserial;
+ALTER TABLE sessions ADD COLUMN IF NOT EXISTS device text NOT NULL DEFAULT '—';
+CREATE UNIQUE INDEX IF NOT EXISTS session_public_id ON sessions(session_id);
+CREATE TABLE IF NOT EXISTS security_log(id bigserial PRIMARY KEY,account bigint NOT NULL REFERENCES users(id) ON DELETE CASCADE,event text NOT NULL,device text NOT NULL,created_at timestamptz NOT NULL DEFAULT now());
+CREATE INDEX IF NOT EXISTS security_by_user ON security_log(account,id DESC);

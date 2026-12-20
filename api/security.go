@@ -21,5 +21,6 @@ func (s server) revokeOthers(c *fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	_ = recordSecurity(s.db, c, current(c).ID, "others")
 	return c.SendStatus(204)
 }

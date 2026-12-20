@@ -25,7 +25,7 @@ async function forward(
   const session = request.cookies.get(sessionName)?.value;
   if (session && /^[a-f0-9]{64}$/.test(session))
     headers.set("cookie", sessionName + "=" + session);
-  for (const name of ["content-type"]) {
+  for (const name of ["content-type","user-agent"]) {
     const value = request.headers.get(name);
     if (value) headers.set(name, value);
   }

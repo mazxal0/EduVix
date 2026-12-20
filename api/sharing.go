@@ -73,12 +73,13 @@ func (s server) register(c *fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	if _, err = tx.ExecContext(ctx, "INSERT INTO sessions VALUES($1,$2,now()+interval '7 days')", digest(token), u.ID); err != nil {
+	if _, err = tx.ExecContext(ctx, "INSERT INTO sessions(token,user_id,expires_at,device) VALUES($1,$2,now()+interval '7 days',$3)", digest(token), u.ID, device(c)); err != nil {
 		return err
 	}
 	if err = tx.Commit(); err != nil {
 		return err
 	}
+	_ = recordSecurity(s.db, c, u.ID, "register")
 	s.cookie(c, token, 604800)
 	return c.Status(201).JSON(u)
 }

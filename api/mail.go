@@ -137,6 +137,9 @@ func (s server) redeem(c *fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	if err = recordSecurity(tx, c, id, in.Kind); err != nil {
+		return err
+	}
 	if err = tx.Commit(); err != nil {
 		return err
 	}

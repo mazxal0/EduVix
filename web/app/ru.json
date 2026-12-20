@@ -782,5 +782,22 @@
   "Replace recovery codes": "Заменить резервные коды",
   "Disable two-factor authentication": "Отключить двухфакторную защиту",
   "Enable protection": "Включить защиту",
-  "Set up authenticator": "Подключить приложение"
+  "Set up authenticator": "Подключить приложение",
+  "Active sessions": "Активные сеансы",
+  "Security log": "Журнал безопасности",
+  "Reload log": "Обновить журнал",
+  "This session": "Текущий сеанс",
+  "Close session": "Завершить сеанс",
+  "Signed in": "Вход выполнен",
+  "Signed out": "Выход из аккаунта",
+  "Unsuccessful sign-in": "Неудачная попытка входа",
+  "Account created": "Аккаунт создан",
+  "Password reset": "Сброс пароля",
+  "Authenticator setup started": "Начата настройка приложения",
+  "Authenticator enabled": "Двухфакторная защита включена",
+  "Authenticator disabled": "Двухфакторная защита отключена",
+  "Recovery codes replaced": "Резервные коды заменены",
+  "Recovery code used": "Вход по резервному коду",
+  "Session closed": "Сеанс завершён",
+  "Account updated by administrator": "Администратор обновил аккаунт"
 }

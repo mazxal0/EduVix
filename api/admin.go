@@ -68,6 +68,9 @@ func (s server) saveUser(c *fiber.Ctx) error {
 			return err
 		}
 	}
+	if err = recordSecurity(tx, c, target, "admin"); err != nil {
+		return err
+	}
 	if err = tx.Commit(); err != nil {
 		return err
 	}

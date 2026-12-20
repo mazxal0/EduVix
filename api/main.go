@@ -205,6 +205,8 @@ func (s server) app() *fiber.App {
 	auth.Post("/verify-email", limiter.New(limiter.Config{Max: 20, Expiration: time.Minute}), s.mailLink)
 	auth.Post("/logout", s.logout)
 	auth.Delete("/sessions/others", s.revokeOthers)
+	auth.Get("/security", s.activity)
+	auth.Delete("/sessions/:id", s.revokeSession)
 	auth.Get("/mfa", s.mfaStatus)
 	auth.Post("/mfa/:action", limiter.New(limiter.Config{Max: 10, Expiration: time.Minute, KeyGenerator: func(c *fiber.Ctx) string { return strconv.FormatInt(current(c).ID, 10) }}), s.mfaManage)
 	auth.Get("/works", allow("teacher", "student"), s.works)
@@ -324,6 +326,7 @@ func (s server) login(c *fiber.Ctx) error {
 		return fiber.NewError(401, "Incorrect email or password")
 	}
 	if !passwordOK(hash, in.Password) {
+		_ = recordSecurity(s.db, c, u.ID, "failed")
 		return fiber.NewError(401, "Incorrect email or password")
 	}
 	b := make([]byte, 32)
@@ -346,18 +349,27 @@ func (s server) login(c *fiber.Ctx) error {
 			return fiber.NewError(428, "Enter an authenticator or recovery code")
 		}
 		if err = checkFactor(tx, u.ID, in.Code); err != nil {
+			tx.Rollback()
+			_ = recordSecurity(s.db, c, u.ID, "failed")
 			return err
 		}
 	}
 	if _, err = tx.ExecContext(ctx, "DELETE FROM sessions WHERE expires_at<=now() OR token=$1", digest(c.Cookies(s.cookieName()))); err != nil {
 		return err
 	}
-	res, err := tx.ExecContext(ctx, `INSERT INTO sessions(token,user_id,expires_at) SELECT $1,id,now()+interval '7 days' FROM users WHERE id=$2 AND active AND password_hash=$3 AND email=$4 FOR UPDATE`, digest(token), u.ID, hash, u.Email)
+	res, err := tx.ExecContext(ctx, `INSERT INTO sessions(token,user_id,expires_at,device) SELECT $1,id,now()+interval '7 days',$5 FROM users WHERE id=$2 AND active AND password_hash=$3 AND email=$4 FOR UPDATE`, digest(token), u.ID, hash, u.Email, device(c))
 	if err != nil {
 		return err
 	}
 	if n, _ := res.RowsAffected(); n != 1 {
 		return fiber.ErrUnauthorized
+	}
+	event := "login"
+	if enabled && len(strings.TrimSpace(in.Code)) == 16 {
+		event = "recovery"
+	}
+	if err = recordSecurity(tx, c, u.ID, event); err != nil {
+		return err
 	}
 	if err = tx.Commit(); err != nil {
 		return err
@@ -374,6 +386,7 @@ func (s server) logout(c *fiber.Ctx) error {
 	if _, err := s.db.ExecContext(c.UserContext(), "DELETE FROM sessions WHERE token=$1", digest(c.Cookies(s.cookieName()))); err != nil {
 		return err
 	}
+	_ = recordSecurity(s.db, c, current(c).ID, "logout")
 	s.cookie(c, "", -1)
 	return c.SendStatus(204)
 }
