@@ -241,7 +241,16 @@ export function Dashboard(
       prev.slice(0, 8) +
         (today.slice(8) < prev.slice(8) ? today.slice(8) : prev.slice(8)),
     );
-  const rows = data.lessons.filter((l) => local(l.starts, z).startsWith(today));
+  const [offset,setOffset]=useState(0);
+  const day=shift(today,offset);
+  const agenda=new Map<string,Lesson[]>();
+  for(const l of data.lessons){
+    const key=local(l.starts,z).slice(0,10);
+    if(!agenda.has(key))agenda.set(key,[]);
+    agenda.get(key)!.push(l);
+  }
+  const rows=agenda.get(day)??[];
+  const schedule=()=>open(data.pupils.some(p=>!p.archived)?{type:"lesson",date:offset?day+"T10:00":undefined}:{type:"pupil"});
   const next = data.lessons.find(
     (l) => pending(l) && Date.parse(l.starts) + l.duration * 60000 > now,
   );
@@ -255,7 +264,7 @@ export function Dashboard(
     [tr("Outstanding"), a.debt, b.debt, true, ChartColumn],
   ] as const;
   return (
-    <>
+    <div className="day-home">
       <Heading
         title={
           (hour < 6
@@ -268,11 +277,11 @@ export function Dashboard(
           ", " +
           name.split(" ")[0]
         }
-        subtitle={dateLabel(today, true) + " · " + z}
+        subtitle={dateLabel(today, true)}
         action={
           <button
             className="button primary"
-            onClick={() => open({ type: "lesson" })}
+            onClick={schedule}
           >
             <Plus size={18} />
             {tr("Add lesson")}
@@ -325,14 +334,24 @@ export function Dashboard(
           <section className="card stack">
             <div className="row">
               <h2>
-                {tr("Today ·")}{" "}
+                {offset===0?tr("Today ·"):dateLabel(day)+" ·"}{" "}
                 {rows.filter((l) => pending(l) || l.state === "done").length}
               </h2>
               <Link className="inline" href="/teacher/schedule">
                 {tr("Schedule")} <ArrowUpRight size={16} />
               </Link>
             </div>
-            {next && (
+            <div className="week-strip" aria-label={z}>
+              {Array.from({length:7},(_,i)=>{
+                const d=shift(today,i);
+                const count=(agenda.get(d)??[]).filter(l=>pending(l)||l.state==="done").length;
+                return <button key={d} title={dateLabel(d)} aria-pressed={i===offset} onClick={()=>setOffset(i)}>
+                  {new Date(d+"T12:00").toLocaleDateString(tr("en-GB"),{weekday:"short"})}
+                  <b>{Number(d.slice(-2))}</b><i data-busy={count>0}/>
+                </button>
+              })}
+            </div>
+            {next && !offset && (
               <p className="muted">
                 {Date.parse(next.starts) < now ? tr("Now") : tr("Next up")} ·{" "}
                 {pupil(data, next.pupil).name} ·{" "}
@@ -346,12 +365,10 @@ export function Dashboard(
             ) : (
               <div className="no-day">
                 <CalendarDays size={28} />
-                <h3>{tr("No lessons today")}</h3>
+                <h3>{offset?tr("Free day"):tr("No lessons today")}</h3>
                 <button
                   className="button"
-                  onClick={() =>
-                    open({ type: data.pupils.length ? "lesson" : "pupil" })
-                  }
+                  onClick={schedule}
                 >
                   {data.pupils.length
                     ? tr("Schedule lesson")
@@ -360,6 +377,8 @@ export function Dashboard(
               </div>
             )}
           </section>
+        </div>
+        <div className="stack">
           <section className="card stack">
             <h2>{tr("Needs attention")}</h2>
             {!review.length && !late.length && !debtors.length && (
@@ -388,9 +407,7 @@ export function Dashboard(
               </Link>
             ))}
           </section>
-        </div>
-        <div className="stack">
-          <Trend data={data} today={today} />
+
           <section className="card shortcuts">
             {[
               ["pupil", tr("Add student")],
@@ -408,7 +425,8 @@ export function Dashboard(
           </section>
         </div>
       </div>
-    </>
+      <details className="month-trend"><summary>{tr("Monthly trends")}</summary><Trend data={data} today={today} /></details>
+    </div>
   );
 }
 

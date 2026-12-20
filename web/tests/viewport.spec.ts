@@ -98,6 +98,14 @@ test("layouts EduVix and navigation", async ({ page }) => {
         });
     }
   }
+  await page.goto("/teacher");
+  const days=page.locator(".week-strip button");
+  await expect(days).toHaveCount(7);
+  await days.nth(1).click();
+  await expect(days.nth(1)).toHaveAttribute("aria-pressed","true");
+  await page.locator(".day-home .heading button").click();
+  await expect(page.getByLabel("Date and time")).toHaveValue(/^\d{4}-\d\d-\d\dT10:00/);
+  await page.keyboard.press("Escape");
   await page.keyboard.press("Control+k");
   await expect(page.locator(".palette")).toBeVisible();
   await page.getByLabel("Quick search").fill("Kira");

@@ -12,6 +12,7 @@ import './select.css';
 import './journal.css';
 import './paper.css';
 import './locale.css';
+import './workspace.css';
 
 export async function generateMetadata(){const tr=await serverText();return { metadataBase:siteURL(), title:{default:tr("EduVix — exam preparation"),template:'%s'}, description:tr("Build math and computer science tasks, run mock exams and track results."),applicationName:'EduVix',category:'education',formatDetection:{telephone:false},referrer:'no-referrer' };}
 

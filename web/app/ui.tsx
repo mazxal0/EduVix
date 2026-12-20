@@ -45,13 +45,13 @@ const navigation = (tr: Translator) =>
   ({
     teacher: [
       ["overview", tr("Home"), LayoutGrid],
-      ["crm", tr("Leads"), Inbox],
       ["schedule", tr("Schedule"), CalendarDays],
       ["students", tr("Students"), UsersRound],
       ["lessons", tr("Lessons"), Clock3],
       ["homework", tr("Review center"), ClipboardList],
       ["constructor", tr("Builder"), Workflow],
       ["tasks", tr("Task bank"), BookOpen],
+      ["crm", tr("Leads"), Inbox],
       ["finance", tr("Finances"), Wallet],
       ["analytics", tr("Analytics"), ChartNoAxesColumn],
       ["settings", tr("Settings"), Settings],
@@ -472,6 +472,7 @@ export function Workspace({
         {navigation(tr)[role].map(([slug, label, Icon]) => (
           <Link
             key={slug}
+            data-start={role==="teacher" && ["homework","crm"].includes(slug)||undefined}
             data-section={slug}
             title={label}
             href={"/" + role + "/" + slug}
