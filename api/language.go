@@ -23,6 +23,7 @@ func localMessage(ru bool, message string) string {
 }
 
 var russianMessages = map[string]string{
+	"Could not create meeting":          "Не удалось создать встречу",
 	"Invalid promo code":                "Некорректный промокод",
 	"Check promo code and availability": "Проверьте промокод и доступность времени",
 	"Record discounted sale in CRM":     "Оформите продажу со скидкой в CRM",

@@ -30,6 +30,8 @@ services:
       - ./web/plans.json:/plans.json:ro
     environment:
       SITE_URL: ${SITE_URL:-http://localhost:${WEB_PORT:-3001}}
+      TELEMOST_TOKEN: ${TELEMOST_TOKEN:-}
+      TELEMOST_TEACHER_ID: ${TELEMOST_TEACHER_ID:-}
       MFA_KEY: ${MFA_KEY:-}
       YOO_TEST_ENABLED: ${YOO_TEST_ENABLED:-false}
       YOO_TEST_SHOP_ID: ${YOO_TEST_SHOP_ID:-}

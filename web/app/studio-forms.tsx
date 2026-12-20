@@ -4,8 +4,8 @@ import { useText } from "./language";
 import { Select } from "./select";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import { ErrorLine } from "./ui";
-import { type Work } from "./model";
+import { ErrorLine, useData, useAction } from "./ui";
+import { api, type Work } from "./model";
 import {
   balance,
   balanceLabel,
@@ -84,7 +84,10 @@ function Duration({ value }: { value: number }) {
     </label>
   );
 }
-function Format({ info }: { info?: Info }) {
+function Format({ info,meeting=false }: { info?: Info;meeting?:boolean }) {
+  const {data}=useData<{enabled:boolean}>(meeting?"/teacher/telemost":null);
+  const generate=useAction();
+  const [link,setLink]=useState(info?.link??"");
   const tr = useText();
   return (
     <>
@@ -103,10 +106,12 @@ function Format({ info }: { info?: Info }) {
         <input
           type="url"
           name="link"
-          defaultValue={info?.link}
+          value={link} onChange={e=>setLink(e.target.value)} readOnly={generate.busy}
           placeholder="https://"
         />
       </label>
+      {data?.enabled&&!link&&<button type="button" className="button" disabled={generate.busy} onClick={()=>void generate.run(async()=>setLink((await api<{link:string}>("/teacher/telemost","POST",{})).link))}>{tr("Create Telemost meeting")}</button>}
+      <ErrorLine message={generate.error}/>
     </>
   );
 }
@@ -600,7 +605,7 @@ export function Editor(props: Tools & { panel: Panel; works: Work[] }) {
                 </Select>
               </label>
             )}
-            <Format info={info} />
+            <Format info={info} meeting />
             <label>
               {tr("Lesson plan")}
               <textarea name="plan" defaultValue={l?.info.plan} />

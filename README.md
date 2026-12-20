@@ -104,3 +104,11 @@ Register a dedicated bot with BotFather. Set TELEGRAM_BOT_TOKEN and TELEGRAM_BOT
 ## Languages
 
 EduVix selects English for English browsers and Russian otherwise. The RU / EN switch stores the choice on this host for one year. Built-in exercises follow the authoring language at publication. User content stays unchanged.
+
+## Optional Telemost integration
+
+Set TELEMOST_TEACHER_ID to the numeric user ID of the teacher who owns the Yandex account and TELEMOST_TOKEN to that account's OAuth token in the private environment. Recreate the API container. Leave both empty to disable it. Never commit tokens. Only the configured teacher can create a room. In the lesson form, clear the existing link, create a meeting and save the lesson. Creating a room immediately calls Yandex even if the form is later cancelled. Recurring lessons share the saved URL. See https://yandex.ru/dev/yandex-360/telemost/ru/conferences/conference-create.
+
+## Teacher campaigns
+
+Each code belongs to one tutor. A referral URL preselects the code on the public booking form. Discounts are frozen when a slot is booked. Pausing a code stops new redemptions. Enter the full amount in the linked CRM sale and confirm the discounted price. This records a payment in the ledger without charging a card. Campaign counts exclude withdrawn bookings. Referral attribution does not trigger payouts.

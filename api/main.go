@@ -229,6 +229,8 @@ func (s server) app() *fiber.App {
 	teacher.Get("/trials", s.trials)
 	teacher.Get("/leads", s.leads)
 	teacher.Get("/campaigns", s.campaigns)
+	teacher.Get("/telemost", telemost)
+	teacher.Post("/telemost", limiter.New(limiter.Config{Max: 10, Expiration: time.Minute}), telemost)
 	teacher.Post("/campaigns", s.campaigns)
 	teacher.Post("/trials", s.addTrial)
 	teacher.Delete("/trials/:id", s.cancelTrial)
