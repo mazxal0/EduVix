@@ -193,7 +193,9 @@ export function Metrics({ items }: { items: [string, string | number][] }) {
     </div>
   );
 }
-import {LegalCheck} from "./legal/check";
+import { Factor } from "./factor";
+
+import { LegalCheck } from "./legal/check";
 function Brand() {
   const tr = useText();
   return (
@@ -219,6 +221,7 @@ export function Login({
     const type = location.hash.slice(1).split("=")[0];
     if (["reset", "verify"].includes(type)) change(type);
   }, []);
+  const [factor, askFactor] = useState(false);
   const [register, setRegister] = useState(initialRegistration);
   const router = useRouter();
   const action = useAction();
@@ -232,12 +235,21 @@ export function Login({
     event.preventDefault();
     const fields = Object.fromEntries(new FormData(event.currentTarget));
     void action.run(async () => {
-      const user = await api<User>(register ? "/register" : "/login", "POST", {
-        ...fields,
-        ...(next?.startsWith("/join/") && register
-          ? { invite: next.split("/")[2] }
-          : {}),
-      });
+      let user: User;
+      try {
+        user = await api<User>(register ? "/register" : "/login", "POST", {
+          ...fields,
+          ...(next?.startsWith("/join/") && register
+            ? { invite: next.split("/")[2] }
+            : {}),
+        });
+      } catch (e) {
+        if (e instanceof APIError && e.status === 428) {
+          askFactor(true);
+          return;
+        }
+        throw e;
+      }
       router.replace(
         next ??
           (register && user.role === "teacher"
@@ -318,7 +330,19 @@ export function Login({
                 required
               />
             </label>
-            {register&&<LegalCheck kind="terms"/>}
+            {factor && !register && (
+              <label>
+                {tr("Authenticator or recovery code")}
+                <input
+                  autoFocus
+                  required
+                  autoComplete="one-time-code"
+                  name="code"
+                  maxLength={16}
+                />
+              </label>
+            )}
+            {register && <LegalCheck kind="terms" />}
             <ErrorLine message={action.error} />
             <button className="button primary" disabled={action.busy}>
               {register ? tr("Register") : tr("Sign in")}{" "}
@@ -329,6 +353,7 @@ export function Login({
               type="button"
               onClick={() => {
                 action.clear();
+                askFactor(false);
                 setRegister(!register);
               }}
             >
@@ -698,7 +723,8 @@ function Profile() {
         </button>
       </form>
       <Link href="/legal">{tr("Legal documents (RU)")}</Link>
-<OtherSessions />
+      <Factor />
+      <OtherSessions />
     </>
   );
 }

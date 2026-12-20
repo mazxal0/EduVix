@@ -14,6 +14,12 @@ docker compose -f compose.yaml up -d --build --wait
 
 Open [EduVix](http://localhost:3001) and [Mailpit](http://localhost:18025). The API provisions an administrator when no active administrator exists. PostgreSQL and RustFS use persistent volumes. Use `docker compose -f compose.yaml down` to stop without deleting data.
 
+## Authenticator setup
+
+Set MFA_KEY in the private .env file to the hex encoding of 32 random bytes, for example generated with openssl rand -hex 32. Keep an encrypted backup separate from PostgreSQL and never commit the key. Replacing it without re-encrypting enrolled secrets breaks authenticator verification. Use separate keys for QA and production. Keep server time synchronized.
+
+In Profile, enter your password and pair a TOTP app within ten minutes. Store the eight single-use recovery codes offline. Each accepted 30-second step is consumed. For immediate sign-in after enrollment, wait for a new code. Password reset keeps the second factor enabled. Replacing codes or disabling protection requires a password and a valid second factor. Other sessions are signed out. No support bypass is implemented.
+
 ## First lesson
 
 1. Register as a teacher. Set the time zone, subject, duration and rate.

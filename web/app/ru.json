@@ -767,5 +767,20 @@
   "YooKassa sandbox": "Тестовый магазин ЮKassa",
   "Test cards only. No charges or access changes.": "Только тестовые карты. Деньги не списываются, срок доступа не меняется.",
   "Test payment": "Тестовая оплата",
-  "Check payment": "Проверить платёж"
+  "Check payment": "Проверить платёж",
+  "Two-factor authentication": "Двухфакторная аутентификация",
+  "Authenticator unavailable": "Приложение-аутентификатор пока недоступно",
+  "Save these single-use recovery codes offline. They will only appear once.": "Сохраните одноразовые резервные коды в надёжном месте. Повторно посмотреть их нельзя.",
+  "I saved the codes": "Я сохранил коды",
+  "Other devices will be signed out and old recovery codes invalidated. Continue?": "Другие сеансы завершатся, а старые резервные коды перестанут действовать. Продолжить?",
+  "Remaining recovery codes": "Осталось резервных кодов",
+  "Use an authenticator app with a 30-second code.": "Подключите приложение-аутентификатор с обновлением кода каждые 30 секунд.",
+  "Current password": "Текущий пароль",
+  "Scan within 10 minutes or enter this key manually.": "Отсканируйте QR-код в течение 10 минут или введите ключ вручную.",
+  "Authenticator or recovery code": "Код из приложения или резервный код",
+  "Six-digit code": "Шестизначный код",
+  "Replace recovery codes": "Заменить резервные коды",
+  "Disable two-factor authentication": "Отключить двухфакторную защиту",
+  "Enable protection": "Включить защиту",
+  "Set up authenticator": "Подключить приложение"
 }

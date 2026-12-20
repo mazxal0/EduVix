@@ -181,3 +181,10 @@ CREATE TABLE IF NOT EXISTS test_orders(
  shop text NOT NULL, payment text UNIQUE, status text NOT NULL DEFAULT 'created' CHECK(status IN ('created','pending','succeeded','canceled')),
  created_at timestamptz NOT NULL DEFAULT now(), UNIQUE(owner,request)
 );
+
+ALTER TABLE users ADD COLUMN IF NOT EXISTS mfa_active boolean NOT NULL DEFAULT false;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS mfa_secret bytea;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS mfa_session text;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS mfa_until timestamptz;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS mfa_step bigint NOT NULL DEFAULT 0;
+CREATE TABLE IF NOT EXISTS recovery_codes(account bigint REFERENCES users(id) ON DELETE CASCADE,hash text,PRIMARY KEY(account,hash));

@@ -13,6 +13,7 @@ services:
     environment:
       SITE_URL: https://eduvix.ru
       COOKIE_SECURE: "true"
+      MFA_KEY: ${MFA_KEY:?Set MFA_KEY to 64 random hex characters}
       YOO_TEST_ENABLED: "false"
       YOO_TEST_SHOP_ID: ""
       YOO_TEST_SECRET: ""

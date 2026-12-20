@@ -23,6 +23,9 @@ func localMessage(ru bool, message string) string {
 }
 
 var russianMessages = map[string]string{
+	"Invalid or already used code":                                 "Неверный или уже использованный код",
+	"Authenticator unavailable":                                    "Приложение-аутентификатор пока недоступно",
+	"Enter an authenticator or recovery code":                      "Введите код приложения или резервный код",
 	"Could not verify the test payment":                            "Не удалось проверить тестовый платёж",
 	"Read and confirm the current document before continuing":      "Прочитайте и подтвердите актуальную редакцию документа",
 	"Invalid image or resolution too high":                         "Повреждённое изображение или слишком большое разрешение",

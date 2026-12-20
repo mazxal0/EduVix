@@ -59,8 +59,8 @@ type task struct {
 	DemoKey    string   `json:"demo_key,omitempty"`
 }
 type accountInput struct {
-	Name, Email, Role, Password string
-	Active                      *bool
+	Name, Email, Role, Password, Code string
+	Active                            *bool
 }
 type workInput struct {
 	Title, Subject, Due, Kind string
@@ -74,6 +74,9 @@ type workInput struct {
 
 func main() {
 	if os.Getenv("COOKIE_SECURE") == "true" {
+		if _, err := mfaCipher(); err != nil {
+			log.Fatal("Configure MFA_KEY before production startup")
+		}
 		for _, key := range []string{"ADMIN_PASSWORD", "PGPASSWORD", "S3_SECRET_KEY"} {
 			value := os.Getenv(key)
 			if strings.HasPrefix(value, "replace-this-") || len(value) < 16 {
@@ -202,6 +205,8 @@ func (s server) app() *fiber.App {
 	auth.Post("/verify-email", limiter.New(limiter.Config{Max: 20, Expiration: time.Minute}), s.mailLink)
 	auth.Post("/logout", s.logout)
 	auth.Delete("/sessions/others", s.revokeOthers)
+	auth.Get("/mfa", s.mfaStatus)
+	auth.Post("/mfa/:action", limiter.New(limiter.Config{Max: 10, Expiration: time.Minute, KeyGenerator: func(c *fiber.Ctx) string { return strconv.FormatInt(current(c).ID, 10) }}), s.mfaManage)
 	auth.Get("/works", allow("teacher", "student"), s.works)
 	auth.Get("/works/:id", allow("teacher", "student"), s.work)
 	auth.Post("/works/:id/submit", allow("student"), s.submit)
@@ -326,15 +331,36 @@ func (s server) login(c *fiber.Ctx) error {
 		return err
 	}
 	token := hex.EncodeToString(b)
-	if _, err = s.db.ExecContext(ctx, "DELETE FROM sessions WHERE expires_at<=now() OR token=$1", digest(c.Cookies(s.cookieName()))); err != nil {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
 		return err
 	}
-	res, err := s.db.ExecContext(ctx, `INSERT INTO sessions(token,user_id,expires_at) SELECT $1,id,now()+interval '7 days' FROM users WHERE id=$2 AND active AND password_hash=$3 AND email=$4 FOR UPDATE`, digest(token), u.ID, hash, u.Email)
+	defer tx.Rollback()
+	var enabled bool
+	err = tx.QueryRow("SELECT mfa_active FROM users WHERE id=$1 AND active AND password_hash=$2 AND email=$3 FOR UPDATE", u.ID, hash, u.Email).Scan(&enabled)
+	if err != nil {
+		return fiber.ErrUnauthorized
+	}
+	if enabled {
+		if in.Code == "" {
+			return fiber.NewError(428, "Enter an authenticator or recovery code")
+		}
+		if err = checkFactor(tx, u.ID, in.Code); err != nil {
+			return err
+		}
+	}
+	if _, err = tx.ExecContext(ctx, "DELETE FROM sessions WHERE expires_at<=now() OR token=$1", digest(c.Cookies(s.cookieName()))); err != nil {
+		return err
+	}
+	res, err := tx.ExecContext(ctx, `INSERT INTO sessions(token,user_id,expires_at) SELECT $1,id,now()+interval '7 days' FROM users WHERE id=$2 AND active AND password_hash=$3 AND email=$4 FOR UPDATE`, digest(token), u.ID, hash, u.Email)
 	if err != nil {
 		return err
 	}
 	if n, _ := res.RowsAffected(); n != 1 {
 		return fiber.ErrUnauthorized
+	}
+	if err = tx.Commit(); err != nil {
+		return err
 	}
 	if strings.HasPrefix(hash, "$2") {
 		if next, e := passwordHash(in.Password); e == nil {

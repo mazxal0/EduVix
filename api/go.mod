@@ -6,11 +6,13 @@ require (
 	github.com/gofiber/fiber/v2 v2.52.16
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/minio/minio-go/v7 v7.0.95
+	github.com/pquerna/otp v1.5.0
 	golang.org/x/crypto v0.62.0
 	golang.org/x/image v0.49.0
 )
 
 require (
+	github.com/boombuler/barcode v1.0.1-0.20190219062509-6c824513bacc // indirect
 	github.com/dustin/go-humanize v1.0.1 // indirect
 	github.com/go-ini/ini v1.67.0 // indirect
 	github.com/goccy/go-json v0.10.5 // indirect
