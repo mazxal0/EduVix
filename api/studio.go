@@ -27,7 +27,7 @@ func (s server) studio(c *fiber.Ctx) error {
 
 type commandInput struct {
 	Action, Key, Name, Subject, Starts, State, Scope, Zone, Kind, Method, Note, Plan string
-	Owner, Revision, ID, Pupil, Amount, Rate, Price                                  int64
+	Owner, Revision, ID, Pupil, Amount, Rate, Price, Lead                            int64
 	Duration, Repeat, Step, DayStart, DayEnd, Size, Months                           int
 	Archived, Paid, Future                                                           bool
 	Info                                                                             map[string]string
@@ -151,6 +151,8 @@ func (s server) command(c *fiber.Ctx) error {
 			}
 		}
 		out["id"] = in.ID
+	case "lead":
+		err = changeLead(tx, in, out)
 	case "pack":
 		event = "pack_created"
 		if in.Repeat < 1 || in.Repeat > 100 || in.Amount < int64(in.Repeat) {
@@ -158,7 +160,20 @@ func (s server) command(c *fiber.Ctx) error {
 		}
 		in.Kind = "payment"
 		if err = record(tx, in); err == nil {
-			_, err = tx.Exec("INSERT INTO packs(owner,pupil,left_count,balance,total) VALUES($1,$2,$3,$4,$3)", in.Owner, in.Pupil, in.Repeat, in.Amount)
+			var pack int64
+			err = tx.QueryRow("INSERT INTO packs(owner,pupil,left_count,balance,total) VALUES($1,$2,$3,$4,$3) RETURNING id", in.Owner, in.Pupil, in.Repeat, in.Amount).Scan(&pack)
+			if err == nil {
+				var lead int64
+				err = tx.QueryRow(`UPDATE trials SET stage='won',pack=$3,sale=$4,sold_at=now() WHERE owner=$1 AND pupil=$2 AND stage='linked' AND ($5::bigint=0 OR lead=$5) RETURNING lead`, in.Owner, in.Pupil, pack, in.Amount, in.Lead).Scan(&lead)
+				if err == sql.ErrNoRows {
+					if in.Lead != 0 {
+						return stale()
+					}
+					err = nil
+				} else if err == nil {
+					out["lead"] = lead
+				}
+			}
 		}
 	case "payment":
 		err = record(tx, in)

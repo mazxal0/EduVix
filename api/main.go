@@ -226,6 +226,7 @@ func (s server) app() *fiber.App {
 
 	teacher.Get("/traffic", s.traffic)
 	teacher.Get("/trials", s.trials)
+	teacher.Get("/leads", s.leads)
 	teacher.Post("/trials", s.addTrial)
 	teacher.Delete("/trials/:id", s.cancelTrial)
 	teacher.Put("/page", s.saveTutor)

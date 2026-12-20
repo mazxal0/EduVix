@@ -253,7 +253,7 @@ export function Editor(props: Tools & { panel: Panel; works: Work[] }) {
   const { type, l, p } = panel,
     s = data.settings;
   const [id, choose] = useState(l?.pupil ?? p?.id ?? 0);
-  const [kind, change] = useState("payment");
+  const [kind, change] = useState(panel.lead ? "pack" : "payment");
   const [scope, setScope] = useState("one");
   const selected = pupil(data, id) as Pupil | undefined;
   const list = data.pupils.filter(
@@ -360,6 +360,7 @@ export function Editor(props: Tools & { panel: Panel; works: Work[] }) {
     )
       send({
         action: kind === "pack" ? "pack" : type,
+        lead: panel.lead,
         repeat: Number(f.quantity) || 0,
         pupil: id,
         amount: cents(f.amount),
@@ -455,11 +456,22 @@ export function Editor(props: Tools & { panel: Panel; works: Work[] }) {
       )}
       {type === "payment" && (
         <>
-          {select}
+          {panel.lead ? <strong>{selected?.name}</strong> : select}
           {selected && <p>{balanceLabel(balance(data.ledger, id))}</p>}
+          {panel.lead && (
+            <p>
+              {tr(
+                "Record only money already received. This does not charge a card.",
+              )}
+            </p>
+          )}
           <label>
             {tr("Transaction type")}
-            <Select value={kind} onChange={(e) => change(e.target.value)}>
+            <Select
+              disabled={!!panel.lead}
+              value={kind}
+              onChange={(e) => change(e.target.value)}
+            >
               {options({
                 payment: tr("Payment or prepayment"),
                 pack: tr("Lesson package"),

@@ -34,6 +34,10 @@ Open Settings → Public tutor page. Choose a permanent address such as /t/alex-
 
 Choose Classic, Portrait or Two columns, set an accent and reorder up to eight text sections before publishing. Open trial slots below the editor. Each slot blocks overlapping regular lessons. Visitors book in their local time without signing up. The teacher sees contact information in Settings. Guests receive a one-use cancellation link after booking. Keep the link private. Opening it does not cancel the lesson. Confirmation before the start removes the guest details and reopens the slot. Include ?utm_source=vk in campaign links. Analytics shows page views, successful bookings and conversion over 30 studio-local dates. Reloads count as views. Removing a booking does not erase historical conversion data.
 
+## Teacher CRM
+
+Open /teacher/crm to follow trial bookings. Confirm a booking, record attendance after its start, then select an existing pupil or create a card. Matching contacts require an explicit choice. The teacher can issue a personal invitation from the linked record. Record package sales only after receiving money. No bank transfer is initiated. Each pupil can have one open offer. The next package recorded for that pupil closes it. Conversion counts retained bookings, and sales show gross package receipts before adjustments. Withdrawing a future booking clears its notes and makes the slot available again.
+
 ## Lesson packages
 
 Choose Record payment → Lesson package, enter the lesson count and the full price received. Completing a paid lesson uses the oldest outstanding package for this pupil. The ledger divides its remaining kopecks among unused lessons and carries the remainder forward. Free and cancelled lessons consume no units. A refund entry alone does not revoke units. Package sales are bookkeeping entries and do not initiate bank transactions.

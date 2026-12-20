@@ -199,3 +199,16 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS closed_at timestamptz;
 
 ALTER TABLE trials ADD COLUMN IF NOT EXISTS withdrawal text;
 CREATE UNIQUE INDEX IF NOT EXISTS trial_withdrawal ON trials(withdrawal) WHERE withdrawal IS NOT NULL;
+
+CREATE SEQUENCE IF NOT EXISTS lead_number;
+ALTER TABLE trials ADD COLUMN IF NOT EXISTS lead bigint;
+UPDATE trials SET lead=nextval('lead_number') WHERE guest IS NOT NULL AND lead IS NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS lead_id ON trials(lead);
+ALTER TABLE trials ADD COLUMN IF NOT EXISTS source text NOT NULL DEFAULT '';
+ALTER TABLE trials ADD COLUMN IF NOT EXISTS memo text NOT NULL DEFAULT '';
+ALTER TABLE trials ADD COLUMN IF NOT EXISTS stage text NOT NULL DEFAULT 'new' CHECK(stage IN ('new','confirmed','attended','linked','won','lost'));
+ALTER TABLE trials ADD COLUMN IF NOT EXISTS pupil bigint;
+ALTER TABLE trials ADD COLUMN IF NOT EXISTS pack bigint REFERENCES packs(id);
+ALTER TABLE trials ADD COLUMN IF NOT EXISTS sale bigint;
+ALTER TABLE trials ADD COLUMN IF NOT EXISTS sold_at timestamptz;
+CREATE UNIQUE INDEX IF NOT EXISTS open_offer ON trials(owner,pupil) WHERE stage='linked';

@@ -12,7 +12,7 @@ func trialConflict() error {
 	return fiber.NewError(409, "This time is unavailable. Choose another slot.")
 }
 func (s server) trials(c *fiber.Ctx) error {
-	return s.jsonQuery(c, `SELECT coalesce(json_agg(json_build_object('id',id,'starts',starts,'duration',duration,'name',guest,'email',email) ORDER BY starts),'[]') FROM trials WHERE owner=$1 AND (starts>now() OR guest IS NOT NULL)`, current(c).ID)
+	return s.jsonQuery(c, `SELECT coalesce(json_agg(json_build_object('id',id,'starts',starts,'duration',duration,'name',guest,'email',email) ORDER BY starts),'[]') FROM trials WHERE owner=$1 AND (starts>now() OR guest IS NOT NULL) AND pupil IS NULL`, current(c).ID)
 }
 func (s server) openTrials(c *fiber.Ctx) error {
 	return s.jsonQuery(c, `SELECT coalesce(json_agg(json_build_object('id',t.id,'starts',starts,'duration',duration) ORDER BY starts),'[]') FROM trials t JOIN tutor_pages p USING(owner) JOIN users u ON u.id=p.owner WHERE p.published AND u.active AND u.role='teacher' AND p.slug=$1 AND guest IS NULL AND starts>now()`, c.Params("slug"))
@@ -68,7 +68,7 @@ func (s server) bookTrial(c *fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	res, err := s.db.ExecContext(c.UserContext(), `WITH reserved AS (UPDATE trials t SET guest=$3,email=$4,booked=now(),consent_version=$6,withdrawal=$7 FROM tutor_pages p JOIN users u ON u.id=p.owner WHERE t.owner=p.owner AND p.slug=$1 AND p.published AND u.active AND u.role='teacher' AND t.id=$2 AND t.starts>now() AND t.guest IS NULL RETURNING t.owner) INSERT INTO traffic(owner,source,booked) SELECT owner,$5,true FROM reserved`, c.Params("slug"), c.Params("id"), in.Name, in.Email, source(in.Source), in.Consent, digest(token))
+	res, err := s.db.ExecContext(c.UserContext(), `WITH reserved AS (UPDATE trials t SET lead=nextval('lead_number'),source=$5,guest=$3,email=$4,booked=now(),consent_version=$6,withdrawal=$7 FROM tutor_pages p JOIN users u ON u.id=p.owner WHERE t.owner=p.owner AND p.slug=$1 AND p.published AND u.active AND u.role='teacher' AND t.id=$2 AND t.starts>now() AND t.guest IS NULL RETURNING t.owner) INSERT INTO traffic(owner,source,booked) SELECT owner,$5,true FROM reserved`, c.Params("slug"), c.Params("id"), in.Name, in.Email, source(in.Source), in.Consent, digest(token))
 	if err != nil {
 		return err
 	}
@@ -91,7 +91,7 @@ func (s server) withdrawTrial(c *fiber.Ctx) error {
 	}
 	defer tx.Rollback()
 	var owner, id int64
-	if err = tx.QueryRow("UPDATE trials SET guest=NULL,email=NULL,booked=NULL,consent_version=NULL,withdrawal=NULL WHERE withdrawal=$1 AND starts>now() RETURNING owner,id", digest(in.Token)).Scan(&owner, &id); err != nil {
+	if err = tx.QueryRow("UPDATE trials SET lead=NULL,stage='new',source='',memo='',guest=NULL,email=NULL,booked=NULL,consent_version=NULL,withdrawal=NULL WHERE withdrawal=$1 AND starts>now() RETURNING owner,id", digest(in.Token)).Scan(&owner, &id); err != nil {
 		if err == sql.ErrNoRows {
 			return fiber.ErrNotFound
 		}
@@ -106,7 +106,7 @@ func (s server) withdrawTrial(c *fiber.Ctx) error {
 	return c.SendStatus(204)
 }
 func (s server) cancelTrial(c *fiber.Ctx) error {
-	res, err := s.db.ExecContext(c.UserContext(), "DELETE FROM trials WHERE owner=$1 AND id=$2 AND (guest IS NOT NULL)=$3", current(c).ID, c.Params("id"), c.Query("booked") == "true")
+	res, err := s.db.ExecContext(c.UserContext(), "DELETE FROM trials WHERE owner=$1 AND id=$2 AND (guest IS NOT NULL)=$3 AND pupil IS NULL", current(c).ID, c.Params("id"), c.Query("booked") == "true")
 	if err != nil {
 		return err
 	}

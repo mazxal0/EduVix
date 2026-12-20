@@ -375,7 +375,12 @@ function Editor({ initial }: { initial: PageData }) {
           </div>
         </form>
       </details>
-      {saved.slug && <Trials />}
+      {saved.slug && (
+        <>
+          <a href="/teacher/crm">{tr("Leads")} ↗</a>
+          <Trials />
+        </>
+      )}
       {notice && <p role="status">{notice}</p>}
       <ErrorLine message={action.error} />
     </>

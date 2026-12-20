@@ -6,6 +6,7 @@ import { Select } from "./select";
 import { AccountLink, Verify } from "./mail";
 import { StudioPage, Palette, TrialLink } from "./studio";
 import {
+  Inbox,
   CalendarDays,
   Wallet,
   Settings,
@@ -44,6 +45,7 @@ const navigation = (tr: Translator) =>
   ({
     teacher: [
       ["overview", tr("Home"), LayoutGrid],
+      ["crm", tr("Leads"), Inbox],
       ["schedule", tr("Schedule"), CalendarDays],
       ["students", tr("Students"), UsersRound],
       ["lessons", tr("Lessons"), Clock3],
@@ -582,6 +584,7 @@ export function Workspace({
           {role === "teacher" &&
           [
             "overview",
+            "crm",
             "schedule",
             "lessons",
             "students",

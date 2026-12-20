@@ -1,6 +1,6 @@
 "use client";
-import type {Translator} from "./messages";
-import {useText} from "./language";
+import type { Translator } from "./messages";
+import { useText } from "./language";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
@@ -16,8 +16,9 @@ import {
 } from "./ui";
 import { WorkList } from "./learning";
 import { Dashboard, Finance, People } from "./reports";
-import {Sandbox} from "./sandbox";
+import { Sandbox } from "./sandbox";
 import plans from "../plans.json";
+import { Leads } from "./leads";
 import { TutorSettings } from "./tutor-settings";
 import { Calendar } from "./calendar";
 import { Editor, SettingsForm } from "./studio-forms";
@@ -30,7 +31,7 @@ import {
 } from "./studio-model";
 const endpoint = "/teacher/studio";
 export function TrialLink() {
- const tr=useText();
+  const tr = useText();
   const { data } =
     useData<Pick<Studio, "active" | "settings">>("/teacher/access");
   if (!data) return null;
@@ -63,7 +64,7 @@ function Modal({
   close: () => void;
   center?: boolean;
 }) {
- const tr=useText();
+  const tr = useText();
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current!;
@@ -102,7 +103,7 @@ export function Palette({
   pages: string[][];
   close: () => void;
 }) {
- const tr=useText();
+  const tr = useText();
   const { data } = useData<Studio>(endpoint);
   const [q, set] = useState("");
   const links = [
@@ -144,7 +145,7 @@ export function Palette({
     </Modal>
   );
 }
-const titles = (tr: Translator): Record<string, string>  => ({
+const titles = (tr: Translator): Record<string, string> => ({
   pupil: tr("Add student"),
   lesson: tr("Add lesson"),
   payment: tr("New transaction"),
@@ -153,7 +154,7 @@ const titles = (tr: Translator): Record<string, string>  => ({
   view: tr("Student record"),
 });
 export function StudioPage({ section }: { section: string }) {
- const tr=useText();
+  const tr = useText();
   const [version, refresh] = useState(0);
   const state = useData<Studio>(endpoint, version);
   const [last, remember] = useState<Studio>();
@@ -185,7 +186,11 @@ export function StudioPage({ section }: { section: string }) {
     if (state.data) remember(state.data);
   }, [state.data]);
   useEffect(() => {
-    if (section !== "students" || (panel && panel.type !== "view")) return;
+    if (
+      (section !== "students" && section !== "crm") ||
+      (panel && panel.type !== "view")
+    )
+      return;
     const update = () => {
       if (!document.hidden) refresh((v) => v + 1);
     };
@@ -293,6 +298,7 @@ export function StudioPage({ section }: { section: string }) {
           works={work.data ?? []}
         />
       )}
+      {section === "crm" && <Leads {...tools} version={version} now={now} />}
       {section === "students" && <People {...tools} />}
       {section === "homework" && (
         <>
@@ -336,12 +342,26 @@ export function StudioPage({ section }: { section: string }) {
                   {local(s.paid_until || s.trial_end, s.zone).replace("T", " ")}{" "}
                   · {s.zone}
                 </p>
-                <label>{tr("Image storage")} · {Math.ceil((data.media_bytes??0)/1048576)} / {plans.find(p=>p.name===s.plan)?.storageMiB??512} {tr("MiB")}
- <progress style={{width:"100%"}} value={data.media_bytes??0} max={(plans.find(p=>p.name===s.plan)?.storageMiB??512)*1048576}/></label>
- <Link href="/#plans">{tr("View plans")}</Link>
-<Sandbox/>
+                <label>
+                  {tr("Image storage")} ·{" "}
+                  {Math.ceil((data.media_bytes ?? 0) / 1048576)} /{" "}
+                  {plans.find((p) => p.name === s.plan)?.storageMiB ?? 512}{" "}
+                  {tr("MiB")}
+                  <progress
+                    style={{ width: "100%" }}
+                    value={data.media_bytes ?? 0}
+                    max={
+                      (plans.find((p) => p.name === s.plan)?.storageMiB ??
+                        512) * 1048576
+                    }
+                  />
+                </label>
+                <Link href="/#plans">{tr("View plans")}</Link>
+                <Sandbox />
                 <p className="muted">
-                  {tr("Contact an administrator to renew. No automatic charges.")}
+                  {tr(
+                    "Contact an administrator to renew. No automatic charges.",
+                  )}
                 </p>
               </section>
               <section className="card stack">
