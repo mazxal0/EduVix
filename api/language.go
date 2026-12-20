@@ -23,6 +23,9 @@ func localMessage(ru bool, message string) string {
 }
 
 var russianMessages = map[string]string{
+	"Invalid promo code":                "Некорректный промокод",
+	"Check promo code and availability": "Проверьте промокод и доступность времени",
+	"Record discounted sale in CRM":     "Оформите продажу со скидкой в CRM",
 	"This email already has a record. Select it or restore the archived student.": "Карточка с этой почтой уже есть. Выберите её или восстановите ученика из архива.",
 	"An open offer already exists for this student":                               "У этого ученика уже есть заявка, ожидающая оплаты.",
 	"Invalid or already used code":                                                "Неверный или уже использованный код",

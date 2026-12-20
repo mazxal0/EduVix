@@ -3,7 +3,8 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { ArrowUpRight, RefreshCw, Search } from "lucide-react";
 import { useText } from "./language";
-import { Heading, ErrorLine, Loading, useData } from "./ui";
+import {api} from "./model";
+import { useAction, Heading, ErrorLine, Loading, useData } from "./ui";
 import { type Tools, rub } from "./studio-model";
 import { Select } from "./select";
 import css from "./leads.module.css";
@@ -26,12 +27,36 @@ type Lead = {
   duration: number;
   memo: string;
   pupil?: number;
+  promo:string; discount:number;
   sale?: number;
   total?: number;
   left_count?: number;
   sold_at?: string;
   attended_count: number;
 };
+function Campaigns({version}:{version:number}){
+ const t=useText(), action=useAction(), [rev,refresh]=useState(0);
+ const path="/teacher/campaigns";
+ const page=useData<{slug?:string;published:boolean}>("/teacher/page");
+ const {data,error}=useData<{code:string;discount:number;active:boolean;bookings:number;sales:number}[]>(path,rev+version);
+ const save=(code:string,discount:number,active:boolean)=>void action.run(async()=>{
+   await api(path,"POST",{code,discount,active});refresh(x=>x+1);
+ });
+ return <details className="card">
+ <summary>{t("Promo codes and referrals")}</summary>
+ <form className="form" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);save(String(f.get("code")),Number(f.get("discount")),true)}}>
+ <label>{t("Promo code")}<input required name="code" pattern="[a-zA-Z0-9_\\-]{3,24}" placeholder="SPRING25"/></label>
+ <label>{t("Discount, %")}<input type="number" name="discount" min={1} max={90} required defaultValue={10}/></label>
+ <button className="button" disabled={action.busy}>{t("Save")}</button></form>
+ <ErrorLine message={action.error||error}/>
+ {data?.map(c=><article key={c.code} className="stack">
+ <strong>{c.code} · −{c.discount}%</strong>
+ <small>{t("Sales / requests")} · {c.sales}/{c.bookings}</small>
+ {c.active&&(page.data?.published?<label>{t("Referral link")}<input style={{width:"100%"}} readOnly onFocus={e=>e.target.select()} value={location.origin+"/t/"+page.data.slug+"?ref="+c.code+"&utm_source=ref_"+c.code.toLowerCase()}/></label>:<Link href="/teacher/settings">{t("Publish tutor page")}</Link>)}
+ <button className="button" disabled={action.busy} onClick={()=>save(c.code,c.discount,!c.active)}>{c.active?t("Pause code"):t("Resume code")}</button>
+ </article>)}</details>
+}
+
 export function Leads({
   version,
   now,
@@ -129,6 +154,7 @@ export function Leads({
           </div>
         }
       />
+      <Campaigns version={version}/>
       <ErrorLine message={error} />
       {!rows && !error && <Loading />}
       {rows && (
@@ -218,6 +244,7 @@ export function Leads({
                   <header>
                     <small>
                       {names[current.stage]} · {current.source || t("Untagged")}
+                      {current.promo && <b> · {current.promo} −{current.discount}%</b>}
                     </small>
                     <h2>{current.name}</h2>
                     <a href={"mailto:" + encodeURIComponent(current.email)}>
@@ -269,7 +296,7 @@ export function Leads({
                         disabled={busy || p.archived}
                         className="button primary"
                         onClick={() =>
-                          open({ type: "payment", lead: current.id, p })
+                          open({ type: "payment", lead: current.id, discount: current.discount, p })
                         }
                       >
                         {t("Record package sale")}

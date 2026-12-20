@@ -219,8 +219,16 @@ test("mobile booking and schedule conflict", async ({ page }) => {
     data: { starts: "2035-06-11T09:00:00Z", duration: 45 },
   });
   expect(slot.status()).toBe(204);
-  await page.goto("/t/" + slug);
+  await page.goto("/teacher/crm");
+  await page.getByText("Promo codes and referrals").click();
+  await page.locator("input[name=code]").fill("CLASS20");
+  await page.locator("input[name=discount]").fill("20");
+  await page.locator("details form button").first().click();
+  const url=await page.getByLabel("Referral link").inputValue();
+  expect(url).toContain("/t/"+slug+"?ref=CLASS20");
+  await page.goto(url);
   await page.locator("button[aria-pressed]").filter({ hasText: "45" }).click();
+  await expect(page.locator("input[name=promo]")).toHaveValue("CLASS20");
   await page.getByLabel("Your name").fill("Alice Teacher");
   await page.getByLabel("Email", { exact: true }).fill("visitor@example.test");
   await page.locator("input[name=consent]").check();

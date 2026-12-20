@@ -862,5 +862,13 @@
   "Manual review": "Ручная проверка",
   "Check answer": "Проверьте ответ",
   "Language": "Язык",
-  "Appearance": "Оформление"
+  "Appearance": "Оформление",
+  "Promo code": "Промокод",
+  "Promo codes and referrals": "Промокоды и рекомендации",
+  "Referral link": "Реферальная ссылка",
+  "Pause code": "Приостановить код",
+  "Resume code": "Включить код",
+  "Discount, %": "Скидка, %",
+  "Enter price before discount": "Введите цену до скидки",
+  "Publish tutor page": "Опубликовать страницу преподавателя"
 }

@@ -155,6 +155,19 @@ func (s server) command(c *fiber.Ctx) error {
 		err = changeLead(tx, in, out)
 	case "pack":
 		event = "pack_created"
+		var discount int
+		if err = tx.QueryRow("SELECT discount FROM trials WHERE owner=$1 AND pupil=$2 AND stage='linked' AND ($3::bigint=0 OR lead=$3) FOR UPDATE", in.Owner, in.Pupil, in.Lead).Scan(&discount); err != nil && err != sql.ErrNoRows {
+			return err
+		}
+		if discount > 0 {
+			if in.Lead == 0 {
+				return bad("Record discounted sale in CRM")
+			}
+			if in.Amount < 1 || in.Amount > 10000000000 {
+				return bad("Check package size and price")
+			}
+			in.Amount = (in.Amount*int64(100-discount) + 50) / 100
+		}
 		if in.Repeat < 1 || in.Repeat > 100 || in.Amount < int64(in.Repeat) {
 			return bad("Check package size and price")
 		}

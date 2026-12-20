@@ -59,7 +59,7 @@ export type Studio = {
   lessons: Lesson[];
   ledger: Entry[];
 };
-export type Panel = { type: string; lead?:number; p?: Pupil; l?: Lesson; date?: string };
+export type Panel = { type: string; lead?:number; discount?:number; p?: Pupil; l?: Lesson; date?: string };
 export type Tools = {
   data: Studio;
   reload:()=>void;

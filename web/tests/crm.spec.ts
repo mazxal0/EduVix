@@ -26,7 +26,7 @@ async function teacher(r: APIRequestContext) {
   return slug;
 }
 const studio = "/api/teacher/studio";
-async function book(r: APIRequestContext, slug: string, delay: number) {
+async function book(r: APIRequestContext, slug: string, delay: number, promo="") {
   const starts = new Date(Date.now() + delay);
   expect(
     (
@@ -43,7 +43,7 @@ async function book(r: APIRequestContext, slug: string, delay: number) {
       name: "Nina",
       email: "nina@example.test",
       consent: "draft-1",
-      source: "vk",
+      source: "vk",promo,
     },
   });
   expect(response.status(), await response.text()).toBe(200);
@@ -56,7 +56,10 @@ test("mobile lead to pupil to paid package and first debit", async ({
   test.setTimeout(40000);
   const r = page.request,
     slug = await teacher(r);
-  const { starts } = await book(r, slug, 4000);
+  const campaign={code:"MAY",discount:15,active:true};
+  expect((await r.post("/api/teacher/campaigns",{data:campaign})).ok()).toBeTruthy();
+  const { starts } = await book(r, slug, 4000,"may");
+  await r.post("/api/teacher/campaigns",{data:{...campaign,active:false}});
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/teacher/crm");
   await expect(page.getByText("nina@example.test")).toBeVisible();
@@ -81,14 +84,15 @@ test("mobile lead to pupil to paid package and first debit", async ({
   await page.locator("input[name=amount]").fill("6000");
   page.once("dialog", (d) => d.accept());
   await page.getByRole("button", { name: "Record transaction" }).click();
-  await expect(page.getByText("Package sold · vk")).toBeVisible();
+  await expect(page.getByText(/Package sold · vk/)).toBeVisible();
   const state = async () => await (await r.get(studio)).json();
   const d = await state();
   expect(d.pupils).toHaveLength(1);
   expect(d.pupils[0].remaining).toBe(4);
   expect(d.ledger).toHaveLength(1);
   const [lead] = await (await r.get("/api/teacher/leads")).json();
-  expect(lead.sale).toBe(600000);
+  expect(lead.sale).toBe(510000);
+  expect(lead.discount).toBe(15);
   await page.getByText("Conversion by source").click();
   await expect(page.getByTestId("source-summary")).toContainText("1/1 · 100%");
   await expect(page.getByTestId("source-summary")).toContainText("0/1");

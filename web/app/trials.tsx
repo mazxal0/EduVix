@@ -193,6 +193,7 @@ export function Trials({ slug }: { slug?: string }) {
             Email
             <input type="email" required name="email" maxLength={254} />
           </label>
+          <label>{t("Promo code")}<input name="promo" maxLength={24} defaultValue={new URLSearchParams(location.search).get("ref")??""}/></label>
           <LegalCheck kind="consent" />
           <small>
             {t("Your name and email will be shared with this tutor.")}

@@ -51,7 +51,7 @@ func (s server) addTrial(c *fiber.Ctx) error {
 	return c.SendStatus(204)
 }
 func (s server) bookTrial(c *fiber.Ctx) error {
-	var in struct{ Name, Email, Source, Consent string }
+	var in struct{ Name, Email, Source, Consent, Promo string }
 	if err := decode(c, &in); err != nil {
 		return err
 	}
@@ -68,11 +68,18 @@ func (s server) bookTrial(c *fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	res, err := s.db.ExecContext(c.UserContext(), `WITH reserved AS (UPDATE trials t SET lead=nextval('lead_number'),source=$5,guest=$3,email=$4,booked=now(),consent_version=$6,withdrawal=$7 FROM tutor_pages p JOIN users u ON u.id=p.owner WHERE t.owner=p.owner AND p.slug=$1 AND p.published AND u.active AND u.role='teacher' AND t.id=$2 AND t.starts>now() AND t.guest IS NULL RETURNING t.owner) INSERT INTO traffic(owner,source,booked) SELECT owner,$5,true FROM reserved`, c.Params("slug"), c.Params("id"), in.Name, in.Email, source(in.Source), in.Consent, digest(token))
+	in.Promo = strings.ToUpper(strings.TrimSpace(in.Promo))
+	if len(in.Promo) > 24 {
+		return bad("Invalid promo code")
+	}
+	res, err := s.db.ExecContext(c.UserContext(), `WITH reserved AS (UPDATE trials t SET lead=nextval('lead_number'),promo=$8,discount=coalesce(a.discount,0),source=$5,guest=$3,email=$4,booked=now(),consent_version=$6,withdrawal=$7 FROM tutor_pages p JOIN users u ON u.id=p.owner LEFT JOIN campaigns a ON a.owner=p.owner AND a.code=$8 AND a.active WHERE ($8='' OR a.code IS NOT NULL) AND t.owner=p.owner AND p.slug=$1 AND p.published AND u.active AND u.role='teacher' AND t.id=$2 AND t.starts>now() AND t.guest IS NULL RETURNING t.owner) INSERT INTO traffic(owner,source,booked) SELECT owner,$5,true FROM reserved`, c.Params("slug"), c.Params("id"), in.Name, in.Email, source(in.Source), in.Consent, digest(token), in.Promo)
 	if err != nil {
 		return err
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
+		if in.Promo != "" {
+			return bad("Check promo code and availability")
+		}
 		return trialConflict()
 	}
 	return c.JSON(fiber.Map{"token": token})
@@ -91,7 +98,7 @@ func (s server) withdrawTrial(c *fiber.Ctx) error {
 	}
 	defer tx.Rollback()
 	var owner, id int64
-	if err = tx.QueryRow("UPDATE trials SET lead=NULL,stage='new',source='',memo='',guest=NULL,email=NULL,booked=NULL,consent_version=NULL,withdrawal=NULL WHERE withdrawal=$1 AND starts>now() RETURNING owner,id", digest(in.Token)).Scan(&owner, &id); err != nil {
+	if err = tx.QueryRow("UPDATE trials SET promo='',discount=0,lead=NULL,stage='new',source='',memo='',guest=NULL,email=NULL,booked=NULL,consent_version=NULL,withdrawal=NULL WHERE withdrawal=$1 AND starts>now() RETURNING owner,id", digest(in.Token)).Scan(&owner, &id); err != nil {
 		if err == sql.ErrNoRows {
 			return fiber.ErrNotFound
 		}

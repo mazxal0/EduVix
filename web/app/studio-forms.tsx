@@ -351,7 +351,7 @@ export function Editor(props: Tools & { panel: Panel; works: Work[] }) {
               " × " +
               f.quantity +
               " · " +
-              rub(cents(f.amount)) +
+              rub(Math.round(cents(f.amount)*(100-(panel.discount||0))/100)) +
               "?",
           )
         : kind !== "payment"
@@ -494,6 +494,7 @@ export function Editor(props: Tools & { panel: Panel; works: Work[] }) {
               />
             </label>
           )}
+          {!!panel.discount&&<strong>{tr("Enter price before discount")} · −{panel.discount}%</strong>}
           <Amount
             name="amount"
             label={

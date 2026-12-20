@@ -3,12 +3,37 @@ package main
 import (
 	"database/sql"
 	"github.com/gofiber/fiber/v2"
+	"regexp"
 	"strings"
 )
 
+func (s server) campaigns(c *fiber.Ctx) error {
+	owner := current(c).ID
+	if c.Method() == "POST" {
+		var in struct {
+			Code     string
+			Discount int
+			Active   bool
+		}
+		if err := decode(c, &in); err != nil {
+			return err
+		}
+		in.Code = strings.ToUpper(strings.TrimSpace(in.Code))
+		if !regexp.MustCompile("^[A-Z0-9_-]{3,24}$").MatchString(in.Code) || in.Discount < 1 || in.Discount > 90 {
+			return bad("Invalid promo code")
+		}
+		_, err := s.db.ExecContext(c.UserContext(), "INSERT INTO campaigns(owner,code,discount,active) VALUES($1,$2,$3,$4) ON CONFLICT(owner,code) DO UPDATE SET active=excluded.active,discount=excluded.discount", owner, in.Code, in.Discount, in.Active)
+		if err != nil {
+			return err
+		}
+		return c.SendStatus(204)
+	}
+	return s.jsonQuery(c, `SELECT coalesce(json_agg(t),'[]') FROM (SELECT c.code,c.discount,c.active,count(l.lead) bookings,count(l.sale) sales FROM campaigns c LEFT JOIN trials l ON l.owner=c.owner AND l.promo=c.code WHERE c.owner=$1 GROUP BY c.owner,c.code ORDER BY c.code)t`, owner)
+}
+
 func (s server) leads(c *fiber.Ctx) error {
 	return s.jsonQuery(c, `SELECT coalesce(json_agg(t ORDER BY t.starts DESC),'[]') FROM (
- SELECT l.lead AS id,l.guest AS name,l.email,l.starts,l.duration,l.booked,l.stage,l.source,l.memo,l.pupil,l.sale,l.sold_at,p.total,p.left_count,
+ SELECT l.promo,l.discount,l.lead AS id,l.guest AS name,l.email,l.starts,l.duration,l.booked,l.stage,l.source,l.memo,l.pupil,l.sale,l.sold_at,p.total,p.left_count,
  (SELECT count(*) FROM lessons a WHERE a.owner=l.owner AND a.pupil=l.pupil AND a.state='done'
  AND a.starts>=l.sold_at AND a.starts<=now()) AS attended_count
  FROM trials l LEFT JOIN packs p ON p.owner=l.owner AND l.pack=p.id WHERE l.owner=$1 AND l.guest IS NOT NULL)t`, current(c).ID)
