@@ -291,7 +291,7 @@ export function Login({
         ) : (
           <form className="form" onSubmit={submit}>
             <div>
-              <div className="eyebrow">{tr("Dashboard")}</div>
+
               <h2>
                 {register ? tr("Create account") : tr("Sign in to EduVix")}
               </h2>

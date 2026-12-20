@@ -83,3 +83,37 @@
 .workspace .content .question .row{flex-wrap:wrap}
 .workspace .content .question .row h2{flex:1 1 150px;overflow-wrap:anywhere}
 }
+.skip-public{position:fixed;top:-150px;left:16px;z-index:100;padding:14px;background:var(--surface);color:var(--accent);border-radius:10px}
+.skip-public:focus{top:12px}
+.public-site .public-header nav a:hover,.public-site .public-footer nav a:hover{background:var(--soft);border-radius:10px;color:var(--accent)}
+.public-site .public-section{scroll-margin-top:24px}
+.public-site .feature-steps,.public-site .process .features-grid{gap:16px}
+.public-site :is(.feature-steps,.features-grid) article{padding:clamp(18px,3vw,32px);border:1px solid var(--line);border-radius:20px;background:var(--surface);min-width:0}
+.public-site .feature-steps .chapter{display:inline-block;background:var(--soft);color:var(--accent);border-radius:12px;padding:8px 12px}
+.public-site .feature-steps article h2{font-size:clamp(24px,3vw,36px);margin:18px 0 12px}
+.public-site .public-prose>p{max-width:65ch;line-height:1.75}
+.public-site .public-prose>h2{font-size:clamp(24px,3vw,34px);margin-top:36px}
+.public-site .faq-list{display:grid;gap:10px;max-width:850px}
+.public-site .faq-list details{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:0}
+.public-site .faq-list summary{display:flex;align-items:center;justify-content:space-between;gap:16px;cursor:pointer;padding:18px;line-height:1.45;font-weight:600}
+.public-site .faq-list summary::-webkit-details-marker{display:none}
+.public-site .faq-list summary:after{content:"+";font-size:21px;color:var(--accent)}
+.public-site .faq-list details[open] summary:after{content:"−"}
+.public-site .faq-list details[open]{border-color:var(--accent)}
+.public-site .faq-list p{padding:0 18px 18px;margin:0}
+.public-site #plans article{border-radius:20px}
+.public-site .public-section:has(.start-title){background:var(--soft);border-radius:22px;display:flex;gap:18px;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:clamp(22px,5vw,56px)}
+.public-site .start-title{margin:0}
+.login .login-body form,.gate.join-screen,.tutor-public .tutor-sheet{border-radius:22px;border:1px solid var(--line);background:var(--surface);padding:clamp(18px,3vw,32px);min-width:0}
+.login .login-body form{width:min(100%,440px)}
+.login .login-body{grid-template-columns:minmax(0,1fr);align-content:center;gap:18px}
+.login .login-body :is(input:not([type=checkbox]),button,.button),.join-screen .button,.tutor-sheet .button{border-radius:12px}
+.tutor-public .tutor-sheet[data-layout=column]{border-top-width:14px}
+.tutor-sheet .button[aria-pressed=true]{outline:2px solid currentColor;outline-offset:2px}
+@media(max-width:620px){
+.public-site .public-header nav{flex-wrap:wrap;gap:3px}
+.public-site .public-header nav a{padding:6px;font-size:13px}
+.public-site .feature-steps,.public-site .process .features-grid{grid-template-columns:minmax(0,1fr)}
+.login .login-body form{border:none;background:transparent;padding:4px}
+.public-site .faq-list summary{font-size:16px}
+}

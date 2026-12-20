@@ -18,6 +18,11 @@ test("mobile progress, draft recovery, review blanks and retry isolation", async
   const tasks=bank.filter((t:{subject:string})=>t.subject==="math").slice(0,3);
   const {id}=await post("teacher/works",{title:"Practice",subject:"math",student:user.id,tasks:tasks.map((t:{id:number})=>t.id),maxAttempts:2});
   await post("login",{email:student.email,password:student.password});
+  await page.goto("/student/assignments");
+  await page.locator(".atelier-row").getByText("Submitted",{exact:true}).click();
+  await expect(page.locator(".work-card")).toHaveCount(0);
+  await page.locator(".atelier-row").getByText("To do",{exact:true}).click();
+  await expect(page.locator(".work-card")).toHaveCount(1);
   await page.goto("/student/assignments/"+id);
   const nav=page.getByRole("navigation",{name:"Task navigation"});
   await expect(nav).toContainText("0 of 3 answered");

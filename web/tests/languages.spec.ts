@@ -2,6 +2,18 @@ import {test,expect} from "@playwright/test";
 import {noun,translator} from "../app/messages";
 
 test.use({locale:"ru-RU"});
+test("public pages fit small screens and FAQ focuses one answer",async({page})=>{
+  await page.setViewportSize({width:360,height:800});
+  for(const path of ["/","/about","/features","/login","/login?register=1","/faq"]){
+    await page.goto(path);
+    await page.evaluate(()=>document.fonts.ready);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth),path).toBeLessThanOrEqual(360);
+  }
+  const questions=page.locator(".faq-list summary");
+  await questions.first().click();
+  await questions.nth(1).click();
+  await expect(page.locator(".faq-list details[open]")).toHaveCount(1);
+});
 test("plural forms",()=>{
   expect([1,2,11,21].map(n=>noun(translator("ru"),"task",n))).toEqual(["задание","задания","заданий","задание"]);
 });

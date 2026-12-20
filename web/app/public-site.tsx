@@ -45,6 +45,7 @@ export async function PublicShell({ children }: { children: React.ReactNode }) {
  const tr=await serverText();
   return (
     <div className="public-site">
+      <a href="#public-content" className="skip-public">{tr("Skip to content")}</a>
       <header className="public-header">
         <Link href="/" className="public-logo" aria-label={tr("EduVix — home")}>
           <img width="36" height="36" src="/icon.svg" alt="" />
@@ -63,7 +64,7 @@ export async function PublicShell({ children }: { children: React.ReactNode }) {
           </Link>
         </div>
       </header>
-      <main>{children}</main>
+      <main id="public-content">{children}</main>
       <footer className="public-footer">
         <Link href="/">EduVix</Link>
         <p>{tr("A workspace for teachers and students.")}</p>
@@ -136,7 +137,7 @@ export async function Landing() {
         <Link href="/faq">{tr("View all FAQs →")}</Link>
       </section>
       <section className="public-section">
-        <h2>{tr("Schedule your first lesson")}</h2>
+        <h2 className="start-title">{tr("Schedule your first lesson")}</h2>
         <Link href="/login?register=1" className="button primary">
           {tr("Try for free")}
         </Link>
@@ -149,7 +150,7 @@ export async function FAQList({ items }: { items?: string[][] }) {
   return (
     <div className="faq-list">
       {(items ?? faq(tr)).map(([q, a]) => (
-        <details key={q}>
+        <details key={q} name="common-questions">
           <summary>{q}</summary>
           <p>{a}</p>
         </details>
