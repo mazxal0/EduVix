@@ -33,6 +33,7 @@ test("user can inspect and revoke only their other session", async ({
       ).toBe(404);
     }
     await page.goto("/student/profile");
+  await page.locator("#sessions > summary").click();
     await page
       .getByRole("button", { name: "Close session", exact: true })
       .click();

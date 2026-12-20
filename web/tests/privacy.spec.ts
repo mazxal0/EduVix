@@ -28,6 +28,7 @@ test("profile export and irreversible account closure", async ({
   expect(exported.account.email).toBe(data.email);
   expect(JSON.stringify(exported)).not.toMatch(/password|secret|token|hash/);
   await page.goto("/teacher/profile");
+  await page.locator("#privacy summary").click();
   await page
     .getByRole("button", { name: "Withdraw publication consent" })
     .click();

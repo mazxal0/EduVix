@@ -42,6 +42,7 @@ test("authenticator setup, replay protection, recovery and removal", async ({
   ).toBe(201);
   await request.post("/api/login", { data: { email, password } });
   await page.goto("/student/profile");
+  await page.locator("#factor summary").click();
   await page.getByLabel("Current password").fill(password);
   const response = page.waitForResponse((r) => r.url().endsWith("/mfa/setup"));
   await page.getByRole("button", { name: "Set up authenticator" }).click();

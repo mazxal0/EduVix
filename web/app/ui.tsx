@@ -484,16 +484,7 @@ export function Workspace({
         ))}
       </nav>
       <div className="side-foot">
-        <LanguageSwitch />
-        {role === "teacher" && (
-          <>
-            <Link href="/faq" title={tr("Help")}>
-              <HelpCircle size={18} />
-              <span>{tr("Help")}</span>
-            </Link>
-            <TrialLink />
-          </>
-        )}
+        {role === "teacher" && <TrialLink />}
         <Link
           className="identity"
           href={"/" + role + "/profile"}
@@ -754,7 +745,10 @@ function Profile() {
   const [success, setSuccess] = useState(false);
   return (
     <>
-      <Heading tag={tr("Settings")} title={tr("Dashboard")} />
+      <Heading title={tr("Account settings")} />
+      <div className="account-grid">
+      <section>
+      <div className="account-title"><span className="avatar">{user.name.slice(0,1).toUpperCase()}</span><div><strong>{user.name}</strong><br/><small>{labels(tr)[user.role]}</small></div></div>
       <form
         className="card form narrow"
         onSubmit={(event) => {
@@ -783,7 +777,7 @@ function Profile() {
           <Verify />
         )}
         <label>
-          {tr("Topic")}
+          {tr("Appearance")}
           <Select name="theme" defaultValue={user.theme}>
             <option value="system">{tr("System")}</option>
             <option value="light">{tr("Light")}</option>
@@ -800,10 +794,15 @@ function Profile() {
           {tr("Save")}
         </button>
       </form>
-      <Link href="/legal">{tr("Legal documents (RU)")}</Link>
-      <Factor />
-      <OtherSessions />
-      <Privacy />
+      </section>
+      <section className="account-options">
+        <div className="row"><strong>{tr("Language")}</strong><LanguageSwitch /></div>
+        <details id="factor"><summary>{tr("Two-factor authentication")}</summary><Factor /></details>
+        <details id="sessions"><summary>{tr("Active sessions")}</summary><OtherSessions /></details>
+        <details id="privacy"><summary>{tr("Data and permissions")}</summary><Privacy /></details>
+        <Link href="/faq"><HelpCircle size={17}/> {tr("Help")}</Link>
+      </section>
+      </div>
     </>
   );
 }

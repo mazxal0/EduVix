@@ -35,7 +35,12 @@ test("language persists across routes, forms, task lists and snapshots", async (
   const set=await api.post("/api/teacher/works",{data:{kind:"set",title:"Контрольная",subject:"cs",tasks:[task.id]}});
   expect(set.status(),await set.text()).toBe(201);
   const {token}=await set.json();
-  await page.locator("aside.sidebar").getByRole("button",{name:"EN",exact:true}).click();
+  await expect(page.locator("aside.sidebar .locale-switch")).toHaveCount(0);
+  await page.goto("/teacher/profile");
+  await expect(page.locator(".account-options details[open]")).toHaveCount(0);
+  await page.getByRole("button",{name:"EN",exact:true}).click();
+  await expect(lang).toHaveAttribute("lang","en");
+  await page.goto("/teacher/constructor");
   await expect(page.getByText("Shortest route")).toBeVisible();
   await page.reload();
   await expect(lang).toHaveAttribute("lang","en");

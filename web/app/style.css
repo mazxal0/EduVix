@@ -316,6 +316,18 @@ th,td{padding:8px;border-bottom:1px solid var(--line)}
 .paper-map span{padding:5px 8px;font-size:12px;font-variant-numeric:tabular-nums;background:var(--positive-bg);color:var(--positive);border-radius:6px}
 .paper-map [data-level=medium]{background:var(--soft);color:var(--accent)}
 .paper-map [data-level=hard]{background:#ffe5cb;color:#824019}
+.account-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr));align-items:start;gap:24px;max-width:1060px}
+.account-grid>section{min-width:0;overflow-wrap:anywhere}
+.account-title,.account-options>a{display:flex;align-items:center;gap:14px}
+.account-title{padding:20px;background:var(--soft);border-radius:18px 18px 0 0}
+.account-title .avatar{width:50px;height:50px;font-size:23px;background:var(--accent);color:var(--surface)}
+.account-grid .card.narrow{margin:0;max-width:none;width:100%;border-radius:0 0 18px 18px}
+.account-options{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:0 20px}
+.account-options summary,.account-options>.row,.account-options>a{padding:20px 0;cursor:pointer}
+.account-options summary::marker{color:var(--accent)}
+.account-options details,.account-options>a{border-top:1px solid var(--line)}
+.account-options details .card{padding:10px 0;border:none;box-shadow:none}
+.account-options details h2:first-child{display:none}
 .proof-bar{position:sticky;bottom:0;background:var(--surface);display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:14px 0;border-top:1px solid var(--line)}
 .proof-mark{margin-top:12px;padding:12px;border-left:3px solid #d98440;background:var(--bg)}
 .proof-mark[data-pass=true]{border-color:var(--positive);background:var(--positive-bg)}
