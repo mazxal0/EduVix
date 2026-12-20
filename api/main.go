@@ -192,6 +192,8 @@ func (s server) app() *fiber.App {
 	api.Post("/visit", limiter.New(limiter.Config{Max: 300, Expiration: time.Minute}), s.visit)
 	api.Post("/sandbox/yookassa", limiter.New(limiter.Config{Max: 120, Expiration: time.Minute}), s.sandboxNotice)
 	auth := api.Group("", s.authenticate)
+	auth.Get("/reminders", allow("teacher", "student"), s.reminders)
+	auth.Put("/reminders", allow("teacher", "student"), s.reminders)
 	auth.Get("/subscription", allow("teacher"), s.subscription)
 	auth.Post("/subscription", allow("teacher"), limiter.New(limiter.Config{Max: 20, Expiration: time.Minute}), s.subscription)
 	auth.Delete("/subscription/:id", allow("teacher"), s.subscription)

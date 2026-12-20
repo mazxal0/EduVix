@@ -163,6 +163,7 @@ CREATE TABLE IF NOT EXISTS bot_sent(owner bigint,kind text,event bigint,starts t
 CREATE TABLE IF NOT EXISTS traffic(owner bigint REFERENCES studios(owner),source text NOT NULL,booked boolean NOT NULL DEFAULT false,at_time timestamptz NOT NULL DEFAULT now());
 CREATE INDEX IF NOT EXISTS traffic_day ON traffic(owner,at_time);
 
+ALTER TABLE users ADD COLUMN IF NOT EXISTS remind_minutes int NOT NULL DEFAULT 30;
 CREATE TABLE IF NOT EXISTS plan_requests(id bigserial PRIMARY KEY,owner bigint REFERENCES studios(owner),plan text NOT NULL,months int NOT NULL,amount bigint NOT NULL,status text NOT NULL DEFAULT 'pending',created_at timestamptz NOT NULL DEFAULT now());
 CREATE UNIQUE INDEX IF NOT EXISTS one_pending_plan ON plan_requests(owner) WHERE status='pending';
 CREATE TABLE IF NOT EXISTS video_keys(owner bigint REFERENCES users(id) ON DELETE CASCADE,provider text,secret bytea NOT NULL,PRIMARY KEY(owner,provider));

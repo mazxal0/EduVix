@@ -101,14 +101,45 @@ func (s server) telegram(base string) {
 		time.Sleep(5 * time.Second)
 	}
 }
+func (s server) reminders(c *fiber.Ctx) error {
+	id := current(c).ID
+	if c.Method() == "PUT" {
+		var in struct{ Minutes *int }
+		if err := decode(c, &in); err != nil {
+			return err
+		}
+		if in.Minutes == nil {
+			return fiber.ErrBadRequest
+		}
+		switch *in.Minutes {
+		case 0, 10, 15, 30, 60:
+		default:
+			return fiber.ErrBadRequest
+		}
+		_, err := s.db.Exec("UPDATE users SET remind_minutes=$2 WHERE id=$1", id, *in.Minutes)
+		if err != nil {
+			return err
+		}
+		return c.SendStatus(204)
+	}
+	return s.jsonQuery(c, `WITH events AS (
+ SELECT 'lesson' kind,l.starts FROM lessons l JOIN pupils p ON p.owner=l.owner AND p.id=l.pupil JOIN users t ON t.id=p.owner AND t.active
+ WHERE (l.owner=$1 OR (p.account=$1 AND NOT p.archived)) AND l.state IN ('planned','moved') AND l.starts BETWEEN now() AND now()+interval '1 hour'
+ UNION ALL SELECT 'trial',starts FROM trials WHERE owner=$1 AND guest IS NOT NULL AND stage IN ('new','confirmed') AND starts BETWEEN now() AND now()+interval '1 hour'
+ UNION ALL SELECT 'access',greatest(trial_end,paid_until) FROM studios WHERE owner=$1
+ )
+ SELECT json_build_object('minutes',u.remind_minutes,'events',coalesce((SELECT json_agg(e ORDER BY e.starts) FROM events e WHERE u.remind_minutes>0 AND e.starts>now() AND e.starts<=now()+CASE WHEN e.kind='access' THEN interval '3 days' ELSE make_interval(mins=>u.remind_minutes) END),'[]')) FROM users u WHERE u.id=$1`, id)
+}
+
 func (s server) sendDue(base string) {
 	rows, err := s.db.Query(`WITH events AS (
- SELECT owner,'booking' kind,id,starts,booked FROM trials WHERE booked IS NOT NULL
- UNION ALL SELECT owner,'trial',id,starts,NULL FROM trials WHERE booked IS NOT NULL
+ SELECT owner,'booking' kind,lead AS id,starts,booked FROM trials WHERE booked IS NOT NULL AND lead IS NOT NULL AND stage IN ('new','confirmed')
+ UNION ALL SELECT owner,'trial',lead,starts,NULL FROM trials WHERE booked IS NOT NULL AND lead IS NOT NULL AND stage IN ('new','confirmed')
+ UNION ALL SELECT owner,'access',owner,greatest(trial_end,paid_until),NULL FROM studios
  UNION ALL SELECT owner,'lesson',id,starts,NULL FROM lessons WHERE state IN ('planned','moved')
  )
  SELECT b.owner,b.chat,b.ru,s.zone,e.kind,e.id,e.starts FROM events e JOIN studios s USING(owner) JOIN bot_links b USING(owner) JOIN users u ON u.id=b.owner
- WHERE b.chat IS NOT NULL AND u.active AND e.starts>now() AND (e.booked>=b.created OR (e.booked IS NULL AND e.starts<=now()+interval '30 minutes'))
+ WHERE b.chat IS NOT NULL AND u.active AND u.remind_minutes>0 AND e.starts>now() AND (e.booked>=b.created OR (e.booked IS NULL AND e.starts<=now()+CASE WHEN e.kind='access' THEN interval '3 days' ELSE make_interval(mins=>u.remind_minutes) END))
  AND NOT EXISTS(SELECT FROM bot_sent x WHERE x.owner=b.owner AND x.kind=e.kind AND x.event=e.id AND x.starts=e.starts) ORDER BY e.starts LIMIT 40`)
 	if err != nil {
 		return
@@ -126,7 +157,7 @@ func (s server) sendDue(base string) {
 		if err != nil {
 			continue
 		}
-		title := map[string]string{"booking": "New trial booking", "trial": "Trial starts soon", "lesson": "Lesson starts soon"}[kind]
+		title := map[string]string{"booking": "New trial booking", "trial": "Trial starts soon", "lesson": "Lesson starts soon", "access": "Access ends soon"}[kind]
 		if botSend(base, chat, localMessage(ru, title)+" · "+starts.In(loc).Format("02.01 15:04")+" "+zone) {
 			s.db.Exec("INSERT INTO bot_sent VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING", owner, kind, id, starts)
 		}

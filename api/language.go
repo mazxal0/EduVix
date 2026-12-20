@@ -23,6 +23,7 @@ func localMessage(ru bool, message string) string {
 }
 
 var russianMessages = map[string]string{
+	"Access ends soon":                  "Доступ скоро закончится",
 	"Review the pending request first":  "Сначала обработайте заявку преподавателя",
 	"Invalid access token":              "Некорректный токен доступа",
 	"Could not create meeting":          "Не удалось создать встречу",

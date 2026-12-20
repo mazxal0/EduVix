@@ -1,0 +1,25 @@
+import {test,expect} from "@playwright/test";
+import {local} from "../app/studio-model";
+test("reminders respect personal time windows and isolate unrelated users",async({page,request})=>{
+ const add=(role:string)=>({terms:"draft-1",email:crypto.randomUUID()+"@example.test",name:"Anna",password:"sample-password",role});
+ const r=page.request,path="/api/reminders";
+ await r.post("/api/register",{data:add("teacher")});
+ const {token}=await (await r.post("/api/teacher/invite",{data:{}})).json();
+ await request.post("/api/register",{data:{...add("student"),invite:token}});
+ const studio="/api/teacher/studio";
+ const {pupils,settings}=await (await r.get(studio)).json();
+ const created=await r.post(studio,{data:{action:"lesson",pupil:pupils[0].id,key:crypto.randomUUID(),revision:settings.revision,starts:local(Date.now()+20*60000,settings.zone).slice(0,16),subject:"Math",price:50000,duration:60,repeat:1}});
+ expect(created.ok(),await created.text()).toBeTruthy();
+ expect((await (await request.get(path)).json()).events).toHaveLength(1);
+ await page.goto("/teacher/profile");
+ await expect(page.getByText(/Lesson starts soon/)).toBeVisible();
+ await page.locator("summary").filter({hasText:"Reminders"}).click();
+ await page.locator("select[name=reminder]").selectOption("10");
+ await expect(page.getByText(/Lesson starts soon/)).toHaveCount(0);
+ await expect.poll(async()=> (await (await r.get(path)).json()).minutes).toBe(10);
+ expect((await request.put(path,{data:{minutes:99}})).status()).toBe(400);
+ await request.put(path,{data:{minutes:0}});
+ expect((await (await request.get(path)).json()).events).toEqual([]);
+ await r.post("/api/register",{data:add("teacher")});
+ expect((await (await r.get(path)).json()).events).toEqual([]);
+});

@@ -573,6 +573,7 @@ export function Workspace({
           </div>
         </dialog>
         <main className="content" data-page={section} key={role + section + (workId ?? "")}>
+          {role!=="admin"&&<Reminders/>}
           {role === "teacher" &&
           [
             "overview",
@@ -739,6 +740,32 @@ function OtherSessions() {
     </section>
   );
 }
+type ReminderData={minutes:number;events:{kind:"access"|"trial"|"lesson";starts:string}[]};
+function Reminders({settings=false}:{settings?:boolean}){
+ const tr=useText(),{user}=useSession(),a=useAction();
+ const [tick,refresh]=useState(0);
+ const path="/reminders";
+ const {data,error}=useData<ReminderData>(path,tick);
+ useEffect(()=>{
+ const reload=()=>refresh(n=>n+1);
+ window.addEventListener("reminders-change",reload);
+ const timer=settings?undefined:window.setInterval(reload,60000);
+ return ()=>{window.clearInterval(timer);window.removeEventListener("reminders-change",reload)};
+ },[settings]);
+ if(settings)return <details><summary>{tr("Reminders")}</summary>
+ {data&&<label>{tr("Notify before class")}<Select name="reminder" value={String(data.minutes)} disabled={a.busy} onChange={e=>{
+ const minutes=Number(e.target.value);
+ void a.run(async()=>{await api(path,"PUT",{minutes});window.dispatchEvent(new Event("reminders-change"))})
+ }}>{[0,10,15,30,60].map(m=><option key={m} value={m}>{m?m+" "+tr("min"):tr("Off")}</option>)}</Select></label>}
+ <p>{tr("Reminders appear here while the app is open.")}</p>
+ {user.role==="teacher"&&<p>{tr("Also controls connected Telegram and the three-day access reminder.")}</p>}
+ <ErrorLine message={a.error||error}/></details>;
+ if(!data?.events.length)return null;
+ const titles={lesson:tr("Lesson starts soon"),trial:tr("Trial starts soon"),access:tr("Access ends soon")};
+ return <div className="notice" role="status">{data.events.map((e,i)=><div key={i}>
+ <Link href={user.role==="student"?"/student":e.kind==="access"?"/teacher/settings":e.kind==="trial"?"/teacher/crm":"/teacher/schedule"}>{titles[e.kind]} · {new Date(e.starts).toLocaleString(tr("en-GB"),{dateStyle:"short",timeStyle:"short"})}</Link></div>)}</div>
+}
+
 function Profile() {
   const tr = useText();
   const { user, update } = useSession();
@@ -798,6 +825,7 @@ function Profile() {
       </section>
       <section className="account-options">
         <div className="row"><strong>{tr("Language")}</strong><LanguageSwitch /></div>
+        {user.role!=="admin"&&<Reminders settings/>}
         <details id="factor"><summary>{tr("Two-factor authentication")}</summary><Factor /></details>
         <details id="sessions"><summary>{tr("Active sessions")}</summary><OtherSessions /></details>
         <details id="privacy"><summary>{tr("Data and permissions")}</summary><Privacy /></details>

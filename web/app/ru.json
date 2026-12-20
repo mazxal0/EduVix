@@ -903,5 +903,13 @@
   "Awaiting confirmation": "Ожидает подтверждения",
   "Plan requests": "Заявки на тариф",
   "No automatic charges. Access changes after administrator confirmation.": "Автосписаний нет. Доступ изменится после подтверждения администратором.",
-  "Activated": "Активирован"
+  "Activated": "Активирован",
+  "Reminders": "Напоминания",
+  "Notify before class": "До начала занятия",
+  "Off": "Выключено",
+  "Reminders appear here while the app is open.": "Напоминания видны, пока открыт кабинет.",
+  "Also controls connected Telegram and the three-day access reminder.": "Настройка действует и для подключённого Telegram. Об окончании доступа напомним за три дня.",
+  "Lesson starts soon": "Скоро занятие",
+  "Trial starts soon": "Скоро пробное занятие",
+  "Access ends soon": "Доступ скоро закончится"
 }
