@@ -16,6 +16,7 @@ import {
 } from "./ui";
 import { WorkList } from "./learning";
 import { Dashboard, Finance, People } from "./reports";
+import {Sandbox} from "./sandbox";
 import plans from "../plans.json";
 import { TutorSettings } from "./tutor-settings";
 import { Calendar } from "./calendar";
@@ -338,6 +339,7 @@ export function StudioPage({ section }: { section: string }) {
                 <label>{tr("Image storage")} · {Math.ceil((data.media_bytes??0)/1048576)} / {plans.find(p=>p.name===s.plan)?.storageMiB??512} {tr("MiB")}
  <progress style={{width:"100%"}} value={data.media_bytes??0} max={(plans.find(p=>p.name===s.plan)?.storageMiB??512)*1048576}/></label>
  <Link href="/#plans">{tr("View plans")}</Link>
+<Sandbox/>
                 <p className="muted">
                   {tr("Contact an administrator to renew. No automatic charges.")}
                 </p>

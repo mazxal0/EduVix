@@ -30,6 +30,9 @@ services:
       - ./web/plans.json:/plans.json:ro
     environment:
       SITE_URL: ${SITE_URL:-http://localhost:${WEB_PORT:-3001}}
+      YOO_TEST_ENABLED: ${YOO_TEST_ENABLED:-false}
+      YOO_TEST_SHOP_ID: ${YOO_TEST_SHOP_ID:-}
+      YOO_TEST_SECRET: ${YOO_TEST_SECRET:-}
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
       TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME:-}
       SMTP_HOST: ${SMTP_HOST:-mailpit}

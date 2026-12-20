@@ -69,6 +69,12 @@ Publish a tutor page in teacher settings. In development use /t/alex-maths. In p
 
 Keep pricing and image quotas in web/plans.json. Rebuild web and recreate api together after changes. Prices are provisional whole ruble totals for one or twelve months. Go calculates kopecks from this catalog. The trial includes 512 MiB. Lowering a quota does not remove existing files. New uploads must fit the current quota.
 
+## YooKassa test shop
+
+Off by default. On an isolated local instance use a clean test database and synthetic accounts. Set YOO_TEST_ENABLED=true, YOO_TEST_SHOP_ID and YOO_TEST_SECRET from a dedicated test shop. The key must start with test_. Keep SITE_URL=http://localhost:3001 for a local return. Recreate api. Production Compose forces this off. Do not expose a local instance publicly to receive callbacks.
+
+In teacher settings choose a term and use only provider test cards. Check payment retrieves the status. The history shows the latest 20 test orders. A configured HTTPS test receiver can accept payment.succeeded and payment.canceled at /api/sandbox/yookassa. The handler independently retrieves the provider object. Payment status never changes a real subscription, issues a receipt or transfers funds. The local simulator covers creation, confirmation, cancellation, duplicates, amount mismatch, merchant mismatch and sandbox isolation. Merchant validation, reconciliation, refunds and fiscal integration remain separate release gates.
+
 ## Production rollout
 
 Use a fresh server-side .env with restrictive permissions, unique database, storage and administrator secrets, and a real STARTTLS mail account. Never upload local test data. Set WEB_PORT=3001. Run the following in a dedicated project directory.

@@ -23,6 +23,7 @@ func localMessage(ru bool, message string) string {
 }
 
 var russianMessages = map[string]string{
+	"Could not verify the test payment":                            "Не удалось проверить тестовый платёж",
 	"Read and confirm the current document before continuing":      "Прочитайте и подтвердите актуальную редакцию документа",
 	"Invalid image or resolution too high":                         "Повреждённое изображение или слишком большое разрешение",
 	"Image quota reached":                                          "Достигнут лимит хранения изображений",

@@ -27,6 +27,7 @@ import (
 var schema string
 
 type server struct {
+	sandbox *sandboxShop
 	db      *sql.DB
 	secure  bool
 	storage *minio.Client
@@ -136,7 +137,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	s := server{db: db, secure: os.Getenv("COOKIE_SECURE") == "true", storage: storage, bucket: os.Getenv("S3_BUCKET")}
+	s := server{sandbox: configuredShop(), db: db, secure: os.Getenv("COOKIE_SECURE") == "true", storage: storage, bucket: os.Getenv("S3_BUCKET")}
 	address := os.Getenv("LISTEN_ADDR")
 	if address == "" {
 		address = ":8080"
@@ -185,7 +186,11 @@ func (s server) app() *fiber.App {
 	api.Post("/tutors/:slug/view", limiter.New(limiter.Config{Max: 600, Expiration: time.Minute}), s.trackView)
 
 	api.Post("/visit", limiter.New(limiter.Config{Max: 300, Expiration: time.Minute}), s.visit)
+	api.Post("/sandbox/yookassa", limiter.New(limiter.Config{Max: 120, Expiration: time.Minute}), s.sandboxNotice)
 	auth := api.Group("", s.authenticate)
+	auth.Get("/sandbox/orders", allow("teacher"), s.sandboxHistory)
+	auth.Post("/sandbox/orders", allow("teacher"), limiter.New(limiter.Config{Max: 10, Expiration: time.Minute, KeyGenerator: func(c *fiber.Ctx) string { return strconv.FormatInt(current(c).ID, 10) }}), s.createSandbox)
+	auth.Post("/sandbox/orders/:id/check", allow("teacher"), limiter.New(limiter.Config{Max: 30, Expiration: time.Minute}), s.checkSandbox)
 	auth.Post("/join/:token", allow("student"), s.join)
 	auth.Post("/share/:token/claim", allow("student"), s.claimSet)
 	auth.Get("/media/:key", s.getImage)

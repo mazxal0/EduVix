@@ -174,3 +174,10 @@ ALTER TABLE trials ADD COLUMN IF NOT EXISTS consent_version text;
 ALTER TABLE tutor_pages ADD COLUMN IF NOT EXISTS publication_version text;
 ALTER TABLE tutor_pages ADD COLUMN IF NOT EXISTS publication_at timestamptz;
 ALTER TABLE tutor_pages ADD COLUMN IF NOT EXISTS withdrawn_at timestamptz;
+
+CREATE TABLE IF NOT EXISTS test_orders(
+ id text PRIMARY KEY, owner bigint NOT NULL REFERENCES studios(owner), request text NOT NULL,
+ plan text NOT NULL, months int NOT NULL CHECK(months IN (1,12)), amount bigint NOT NULL CHECK(amount>0),
+ shop text NOT NULL, payment text UNIQUE, status text NOT NULL DEFAULT 'created' CHECK(status IN ('created','pending','succeeded','canceled')),
+ created_at timestamptz NOT NULL DEFAULT now(), UNIQUE(owner,request)
+);

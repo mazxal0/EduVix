@@ -13,6 +13,9 @@ services:
     environment:
       SITE_URL: https://eduvix.ru
       COOKIE_SECURE: "true"
+      YOO_TEST_ENABLED: "false"
+      YOO_TEST_SHOP_ID: ""
+      YOO_TEST_SECRET: ""
       SMTP_HOST: ${SMTP_HOST:?Set a production SMTP host}
       SMTP_PORT: ${SMTP_PORT:-587}
       MAIL_FROM: ${MAIL_FROM:?Set a verified sender}
