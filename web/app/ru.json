@@ -808,5 +808,13 @@
   "Permanently close this account?": "Закрыть аккаунт без возможности восстановления?",
   "Access, profile, invitations and tutor bookings will be removed. Lesson records, files, submissions and financial history may remain. Export your data first.": "Доступ, профиль, приглашения и заявки к преподавателю будут удалены. Журнал занятий, файлы, ответы и история расчётов могут сохраниться. Сначала скачайте свои данные.",
   "Confirm password": "Подтвердите пароль",
-  "Close my account permanently": "Закрыть аккаунт навсегда"
+  "Close my account permanently": "Закрыть аккаунт навсегда",
+  "Save this private link to cancel before the lesson.": "Сохраните личную ссылку. Отменить запись можно до начала занятия.",
+  "Manage booking": "Управление записью",
+  "Copy cancellation link": "Скопировать ссылку для отмены",
+  "Booking cancelled and contact details removed.": "Запись отменена. Контактные данные удалены из заявки.",
+  "Cancelling releases the time slot and removes your name and email from the booking.": "После отмены время снова станет доступно, а имя и почта будут удалены из заявки.",
+  "Cancel this trial lesson?": "Отменить запись на пробное занятие?",
+  "This link has expired or the booking was already cancelled.": "Срок действия ссылки истёк или запись уже отменена.",
+  "Cancel and withdraw consent": "Отменить запись и отозвать согласие"
 }

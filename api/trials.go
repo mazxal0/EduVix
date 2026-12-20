@@ -1,6 +1,7 @@
 package main
 
 import (
+	"database/sql"
 	"github.com/gofiber/fiber/v2"
 	"net/mail"
 	"strings"
@@ -63,12 +64,44 @@ func (s server) bookTrial(c *fiber.Ctx) error {
 	if !validText(in.Name, 80) || err != nil || a.Address != in.Email || len(in.Email) > 254 {
 		return fiber.NewError(400, "Check your name and email.")
 	}
-	res, err := s.db.ExecContext(c.UserContext(), `WITH reserved AS (UPDATE trials t SET guest=$3,email=$4,booked=now(),consent_version=$6 FROM tutor_pages p JOIN users u ON u.id=p.owner WHERE t.owner=p.owner AND p.slug=$1 AND p.published AND u.active AND u.role='teacher' AND t.id=$2 AND t.starts>now() AND t.guest IS NULL RETURNING t.owner) INSERT INTO traffic(owner,source,booked) SELECT owner,$5,true FROM reserved`, c.Params("slug"), c.Params("id"), in.Name, in.Email, source(in.Source), in.Consent)
+	token, err := publicToken()
+	if err != nil {
+		return err
+	}
+	res, err := s.db.ExecContext(c.UserContext(), `WITH reserved AS (UPDATE trials t SET guest=$3,email=$4,booked=now(),consent_version=$6,withdrawal=$7 FROM tutor_pages p JOIN users u ON u.id=p.owner WHERE t.owner=p.owner AND p.slug=$1 AND p.published AND u.active AND u.role='teacher' AND t.id=$2 AND t.starts>now() AND t.guest IS NULL RETURNING t.owner) INSERT INTO traffic(owner,source,booked) SELECT owner,$5,true FROM reserved`, c.Params("slug"), c.Params("id"), in.Name, in.Email, source(in.Source), in.Consent, digest(token))
 	if err != nil {
 		return err
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
 		return trialConflict()
+	}
+	return c.JSON(fiber.Map{"token": token})
+}
+func (s server) withdrawTrial(c *fiber.Ctx) error {
+	var in struct{ Token string }
+	if err := decode(c, &in); err != nil {
+		return err
+	}
+	if len(in.Token) != 48 {
+		return fiber.ErrNotFound
+	}
+	tx, err := s.db.BeginTx(c.UserContext(), nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	var owner, id int64
+	if err = tx.QueryRow("UPDATE trials SET guest=NULL,email=NULL,booked=NULL,consent_version=NULL,withdrawal=NULL WHERE withdrawal=$1 AND starts>now() RETURNING owner,id", digest(in.Token)).Scan(&owner, &id); err != nil {
+		if err == sql.ErrNoRows {
+			return fiber.ErrNotFound
+		}
+		return err
+	}
+	if _, err = tx.Exec("DELETE FROM bot_sent WHERE owner=$1 AND event=$2 AND kind IN ('booking','trial')", owner, id); err != nil {
+		return err
+	}
+	if err = tx.Commit(); err != nil {
+		return err
 	}
 	return c.SendStatus(204)
 }

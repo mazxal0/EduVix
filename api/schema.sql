@@ -196,3 +196,6 @@ CREATE TABLE IF NOT EXISTS security_log(id bigserial PRIMARY KEY,account bigint 
 CREATE INDEX IF NOT EXISTS security_by_user ON security_log(account,id DESC);
 
 ALTER TABLE users ADD COLUMN IF NOT EXISTS closed_at timestamptz;
+
+ALTER TABLE trials ADD COLUMN IF NOT EXISTS withdrawal text;
+CREATE UNIQUE INDEX IF NOT EXISTS trial_withdrawal ON trials(withdrawal) WHERE withdrawal IS NOT NULL;

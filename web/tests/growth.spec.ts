@@ -4,7 +4,8 @@ async function tutor(r: APIRequestContext) {
   expect(
     (
       await r.post("/api/register", {
-        data: {terms:"draft-1",
+        data: {
+          terms: "draft-1",
           role: "teacher",
           email: slug + "@example.test",
           name: "Alex Morgan",
@@ -23,7 +24,7 @@ async function tutor(r: APIRequestContext) {
   expect(
     (
       await r.put("/api/teacher/page", {
-        data: {publication:"draft-1", slug, profile, published: true },
+        data: { publication: "draft-1", slug, profile, published: true },
       })
     ).ok(),
   ).toBeTruthy();
@@ -89,7 +90,7 @@ test("edit, reorder and publish a teacher site on mobile", async ({ page }) => {
     await page.getByLabel("Section text " + n).fill("Body " + n);
   }
   await page.getByRole("button", { name: "Move up" }).last().click();
-  await page.locator('input[name=publication]').check();
+  await page.locator("input[name=publication]").check();
   await page.getByRole("button", { name: "Update public page" }).click();
   await expect(page.getByText("Page published")).toBeVisible();
   await page.goto("/t/" + slug);
@@ -103,7 +104,8 @@ test("edit, reorder and publish a teacher site on mobile", async ({ page }) => {
   expect(
     (
       await page.request.put("/api/teacher/page", {
-        data: {publication:"draft-1",
+        data: {
+          publication: "draft-1",
           slug,
           published: true,
           profile: { ...profile, accent: "invalid" },
@@ -151,7 +153,12 @@ test("trial booking is exclusive and private", async ({ page, request }) => {
     ["Ana", "Ben"].map(async (name) =>
       (
         await request.post(path + "/" + s.id, {
-          data: { consent:"draft-1", name, source: "vk", email: "guest@example.test" },
+          data: {
+            consent: "draft-1",
+            name,
+            source: "vk",
+            email: "guest@example.test",
+          },
         })
       ).status(),
     ),
@@ -159,7 +166,7 @@ test("trial booking is exclusive and private", async ({ page, request }) => {
   expect(await (await r.get("/api/teacher/traffic")).json()).toMatchObject([
     { source: "vk", views: 1, bookings: 1 },
   ]);
-  expect(statuses.sort()).toEqual([204, 409]);
+  expect(statuses.sort()).toEqual([200, 409]);
   expect(await (await request.get(path)).json()).toEqual([]);
   expect((await (await r.get(admin)).json())[0].email).toBe(
     "guest@example.test",
@@ -172,6 +179,38 @@ test("trial booking is exclusive and private", async ({ page, request }) => {
   ).toBe(204);
 });
 
+test("private withdrawal link is single-use and releases the slot", async ({
+  page,
+  request,
+}) => {
+  const r = page.request,
+    { slug } = await tutor(r);
+  await r.post("/api/teacher/trials", {
+    data: { starts: new Date(Date.now() + 86400000), duration: 45 },
+  });
+  const path = "/api/tutors/" + slug + "/trials";
+  const [s] = await (await request.get(path)).json();
+  const book = () =>
+    request.post(path + "/" + s.id, {
+      data: { consent: "draft-1", name: "Guest", email: "test@example.test" },
+    });
+  const { token } = await (await book()).json();
+  await page.goto("/booking#" + token);
+  expect(await (await request.get(path)).json()).toEqual([]);
+  page.once("dialog", (d) => d.accept());
+  await page
+    .getByRole("button", { name: "Cancel and withdraw consent" })
+    .click();
+  await expect(
+    page.getByText("Booking cancelled and contact details removed."),
+  ).toBeVisible();
+  expect(await (await request.get(path)).json()).toHaveLength(1);
+  expect((await book()).ok()).toBeTruthy();
+  expect(
+    (await request.post("/api/trial-withdrawal", { data: { token } })).status(),
+  ).toBe(404);
+  expect(await (await request.get(path)).json()).toEqual([]);
+});
 test("mobile booking and schedule conflict", async ({ page }) => {
   const r = page.request,
     { slug } = await tutor(r);

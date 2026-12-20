@@ -186,6 +186,7 @@ func (s server) app() *fiber.App {
 	api.Get("/tutors/:slug", s.publicTutor)
 	api.Get("/tutors/:slug/trials", s.openTrials)
 	api.Post("/tutors/:slug/trials/:id", limiter.New(limiter.Config{Max: 120, Expiration: time.Minute}), s.bookTrial)
+	api.Post("/trial-withdrawal", limiter.New(limiter.Config{Max: 30, Expiration: time.Minute}), s.withdrawTrial)
 	api.Post("/tutors/:slug/view", limiter.New(limiter.Config{Max: 600, Expiration: time.Minute}), s.trackView)
 
 	api.Post("/visit", limiter.New(limiter.Config{Max: 300, Expiration: time.Minute}), s.visit)

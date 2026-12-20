@@ -23,6 +23,8 @@ export function Trials({ slug }: { slug?: string }) {
   const [version, refresh] = useState(0),
     [chosen, pick] = useState<Slot>(),
     [done, finish] = useState<Slot>();
+  const [link, setLink] = useState(""),
+    [copied, mark] = useState(false);
   useEffect(() => {
     if (slug)
       void api("/tutors/" + slug + "/view", "POST", { source: source() }).catch(
@@ -39,10 +41,31 @@ export function Trials({ slug }: { slug?: string }) {
     format.format(new Date(s.starts)) + " · " + s.duration + " " + t("min.");
   if (done)
     return (
-      <p role="status">
-        {t("Trial booked")} · {label(done)} ·{" "}
-        {format.resolvedOptions().timeZone}
-      </p>
+      <div className="card stack">
+        <p role="status">
+          {t("Trial booked")} · {label(done)} ·{" "}
+          {format.resolvedOptions().timeZone}
+        </p>
+        <small>
+          {t("Save this private link to cancel before the lesson.")}
+        </small>
+        <div className="actions">
+          <a href={link}>{t("Manage booking")}</a>
+          <button
+            className="button"
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(link);
+                mark(true);
+              } catch {
+                window.prompt(t("Manage booking"), link);
+              }
+            }}
+          >
+            {copied ? t("Link copied") : t("Copy cancellation link")}
+          </button>
+        </div>
+      </div>
     );
   if (slug && !data?.length && !error && !action.error) return null;
   return (
@@ -142,10 +165,18 @@ export function Trials({ slug }: { slug?: string }) {
             const f = new FormData(e.currentTarget);
             void action.run(async () => {
               try {
-                await api(path + "/" + chosen.id, "POST", {
-                  ...Object.fromEntries(f),
-                  source: source(),
-                });
+                const result = await api<{ token: string }>(
+                  path + "/" + chosen.id,
+                  "POST",
+                  {
+                    ...Object.fromEntries(f),
+                    source: source(),
+                  },
+                );
+                const origin = location.hostname.endsWith(".eduvix.ru")
+                  ? "https://eduvix.ru"
+                  : location.origin;
+                setLink(origin + "/booking#" + result.token);
                 finish(chosen);
               } finally {
                 pick(undefined);
