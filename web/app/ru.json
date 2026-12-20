@@ -895,5 +895,13 @@
   "Save a personal access token. Replace it when it expires. Access is checked when creating a meeting.": "Введите личный токен доступа и замените его по истечении срока. Доступ проверяется при создании встречи.",
   "Create meeting": "Создать встречу",
   "Disconnect": "Отключить",
-  "Zoom": "Zoom"
+  "Zoom": "Zoom",
+  "Confirm payment and activate": "Подтвердить оплату и активировать",
+  "mo.": "мес.",
+  "Request plan": "Оставить заявку",
+  "Cancel request": "Отменить заявку",
+  "Awaiting confirmation": "Ожидает подтверждения",
+  "Plan requests": "Заявки на тариф",
+  "No automatic charges. Access changes after administrator confirmation.": "Автосписаний нет. Доступ изменится после подтверждения администратором.",
+  "Activated": "Активирован"
 }

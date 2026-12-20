@@ -189,6 +189,7 @@ function Accounts() {
 }
 
 type ProductData = {
+ requests:{id:number;owner:number;plan:string;months:number;amount:number}[];
   teachers: {
     id: number;
     name: string;
@@ -231,6 +232,19 @@ function Product() {
         ))}
       </details>
       <h2>{tr("Teacher access")}</h2>
+      {data.requests.map(r=>{
+        const teacher=data.teachers.find(v=>v.id===r.owner);
+        if(!teacher)return null;
+        const summary=[teacher.email,r.plan,r.months+" "+tr("mo."),r.amount/100+" ₽"].join(" · ");
+        return <article className="card stack" key={r.id}>
+          <strong>{summary}</strong>
+          <button type="button" className="button" disabled={action.busy} onClick={()=>{
+            if(confirm(tr("Confirm payment and activate")+" · "+summary+"?"))void action.run(async()=>{
+              await api("/admin/subscription","POST",{action:"activate",owner:r.owner,id:r.id,revision:teacher.revision,key:"subscription-"+r.id,plan:r.plan,months:r.months,note:"Manual confirmation #"+r.id});set(v=>v+1);
+            });
+          }}>{tr("Confirm payment and activate")}</button>
+        </article>
+      })}
       <form
         className="form"
         onSubmit={(e) => {

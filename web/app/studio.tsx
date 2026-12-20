@@ -17,6 +17,7 @@ import {
 import { WorkList } from "./learning";
 import { Dashboard, Finance, People } from "./reports";
 import {VideoSettings} from "./video";
+import {Subscription} from "./subscription";
 import { Sandbox } from "./sandbox";
 import plans from "../plans.json";
 import { Leads } from "./leads";
@@ -373,12 +374,9 @@ export function StudioPage({ section }: { section: string }) {
                   />
                 </label>
                 <Link href="/#plans">{tr("View plans")}</Link>
+                <Subscription/>
                 <Sandbox />
-                <p className="muted">
-                  {tr(
-                    "Contact an administrator to renew. No automatic charges.",
-                  )}
-                </p>
+
               </section>
               <section className="card stack">
                 <h2>{tr("Profile and data")}</h2>

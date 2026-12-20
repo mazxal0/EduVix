@@ -69,10 +69,45 @@ func (s server) visit(c *fiber.Ctx) error {
 }
 func (s server) product(c *fiber.Ctx) error {
 	return s.jsonQuery(c, `SELECT json_build_object(
+ 'requests',(select coalesce(json_agg(r order by r.id),'[]') from plan_requests r where status='pending'),
  'teachers',(select coalesce(json_agg(t),'[]') from (select name,email,id,revision,trial_end,paid_until,plan from studios join users on owner=id where closed_at is null order by id desc)t),
  'audit',(select coalesce(json_agg(t),'[]') from (select owner,actor,event,created_at,result from changes where event like 'subscription_%' order by created_at desc limit 100)t),
  'metrics',(select json_build_object('DAU',count(distinct actor) filter(where created_at>now()-interval '1 day'),'WAU',count(distinct actor) filter(where created_at>now()-interval '7 days'),'MAU',count(distinct actor)) from product_events where event='active' and created_at>now()-interval '30 days'),
  'events',(select coalesce(json_object_agg(event,n),'{}') from (select event,count(*) n from product_events where event<>'active' group by event)t))`)
+}
+func (s server) subscription(c *fiber.Ctx) error {
+	id := current(c).ID
+	if c.Method() == "GET" {
+		return s.list(c, "SELECT id,plan,months,amount,status,created_at FROM plan_requests WHERE owner=$1 ORDER BY id DESC LIMIT 20", id)
+	}
+	if c.Method() == "DELETE" {
+		r, err := s.db.Exec("UPDATE plan_requests SET status='cancelled' WHERE owner=$1 AND id=$2 AND status='pending'", id, parseID(c.Params("id")))
+		return affected(c, r, err)
+	}
+	var in struct {
+		Plan   string
+		Months int
+	}
+	if err := decode(c, &in); err != nil {
+		return err
+	}
+	list, err := plans()
+	if err != nil {
+		return err
+	}
+	amount, err := quote(list, in.Plan, in.Months)
+	if err != nil {
+		return err
+	}
+	var request int64
+	err = s.db.QueryRow("INSERT INTO plan_requests(owner,plan,months,amount) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING RETURNING id", id, in.Plan, in.Months, amount).Scan(&request)
+	if err == sql.ErrNoRows {
+		return stale()
+	}
+	if err != nil {
+		return err
+	}
+	return c.Status(201).JSON(fiber.Map{"id": request, "amount": amount})
 }
 func activate(tx *sql.Tx, in commandInput) (string, error) {
 	list, err := plans()
@@ -81,6 +116,23 @@ func activate(tx *sql.Tx, in commandInput) (string, error) {
 	}
 	if _, err = quote(list, in.Plan, in.Months); err != nil || !validText(strings.TrimSpace(in.Note), 200) {
 		return "", bad("Choose a plan, duration and reason")
+	}
+	if in.ID != 0 {
+		r, e := tx.Exec("UPDATE plan_requests SET status='approved' WHERE id=$1 AND owner=$2 AND plan=$3 AND months=$4 AND status='pending'", in.ID, in.Owner, in.Plan, in.Months)
+		if e != nil {
+			return "", e
+		}
+		if n, _ := r.RowsAffected(); n != 1 {
+			return "", stale()
+		}
+	} else {
+		var pending bool
+		if err = tx.QueryRow("SELECT EXISTS(SELECT FROM plan_requests WHERE owner=$1 AND status='pending')", in.Owner).Scan(&pending); err != nil {
+			return "", err
+		}
+		if pending {
+			return "", bad("Review the pending request first")
+		}
 	}
 	var until time.Time
 	err = tx.QueryRow("UPDATE studios SET plan=$2,paid_until=greatest(now(),trial_end,paid_until)+make_interval(months=>$3) WHERE owner=$1 RETURNING paid_until", in.Owner, in.Plan, in.Months).Scan(&until)
