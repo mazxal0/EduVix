@@ -168,3 +168,9 @@ ALTER TABLE lessons ADD COLUMN IF NOT EXISTS pack bigint REFERENCES packs(id);
 ALTER TABLE media ADD COLUMN IF NOT EXISTS size_bytes bigint NOT NULL DEFAULT 5242880;
 CREATE INDEX IF NOT EXISTS media_owner ON media(teacher_id);
 CREATE INDEX IF NOT EXISTS sessions_user ON sessions(user_id);
+
+ALTER TABLE users ADD COLUMN IF NOT EXISTS terms_version text;
+ALTER TABLE trials ADD COLUMN IF NOT EXISTS consent_version text;
+ALTER TABLE tutor_pages ADD COLUMN IF NOT EXISTS publication_version text;
+ALTER TABLE tutor_pages ADD COLUMN IF NOT EXISTS publication_at timestamptz;
+ALTER TABLE tutor_pages ADD COLUMN IF NOT EXISTS withdrawn_at timestamptz;

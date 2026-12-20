@@ -50,9 +50,12 @@ func (s server) addTrial(c *fiber.Ctx) error {
 	return c.SendStatus(204)
 }
 func (s server) bookTrial(c *fiber.Ctx) error {
-	var in struct{ Name, Email, Source string }
+	var in struct{ Name, Email, Source, Consent string }
 	if err := decode(c, &in); err != nil {
 		return err
+	}
+	if in.Consent != legalEdition {
+		return legalError()
 	}
 	in.Name = strings.TrimSpace(in.Name)
 	in.Email = strings.TrimSpace(in.Email)
@@ -60,7 +63,7 @@ func (s server) bookTrial(c *fiber.Ctx) error {
 	if !validText(in.Name, 80) || err != nil || a.Address != in.Email || len(in.Email) > 254 {
 		return fiber.NewError(400, "Check your name and email.")
 	}
-	res, err := s.db.ExecContext(c.UserContext(), `WITH reserved AS (UPDATE trials t SET guest=$3,email=$4,booked=now() FROM tutor_pages p JOIN users u ON u.id=p.owner WHERE t.owner=p.owner AND p.slug=$1 AND p.published AND u.active AND u.role='teacher' AND t.id=$2 AND t.starts>now() AND t.guest IS NULL RETURNING t.owner) INSERT INTO traffic(owner,source,booked) SELECT owner,$5,true FROM reserved`, c.Params("slug"), c.Params("id"), in.Name, in.Email, source(in.Source))
+	res, err := s.db.ExecContext(c.UserContext(), `WITH reserved AS (UPDATE trials t SET guest=$3,email=$4,booked=now(),consent_version=$6 FROM tutor_pages p JOIN users u ON u.id=p.owner WHERE t.owner=p.owner AND p.slug=$1 AND p.published AND u.active AND u.role='teacher' AND t.id=$2 AND t.starts>now() AND t.guest IS NULL RETURNING t.owner) INSERT INTO traffic(owner,source,booked) SELECT owner,$5,true FROM reserved`, c.Params("slug"), c.Params("id"), in.Name, in.Email, source(in.Source), in.Consent)
 	if err != nil {
 		return err
 	}

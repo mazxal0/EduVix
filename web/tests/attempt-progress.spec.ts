@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 test("mobile progress, draft recovery, review blanks and retry isolation", async ({page}) => {
   await page.setViewportSize({width:375,height:812});
   const api = page.request;
-  const teacher = {role:"teacher",name:"Test Teacher",email:crypto.randomUUID()+"@example.test",password:"test-password-2026"};
+  const teacher = {terms:"draft-1",role:"teacher",name:"Test Teacher",email:crypto.randomUUID()+"@example.test",password:"test-password-2026"};
   const student = {...teacher,role:"student",name:"Test Student",email:crypto.randomUUID()+"@example.test"};
   const post = async (path:string, data:object) => {
     const response = await api.post("/api/"+path,{data});

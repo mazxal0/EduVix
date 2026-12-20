@@ -6,7 +6,7 @@ test("layouts EduVix and navigation", async ({ page }) => {
   page.on("pageerror", (err) => errors.push(err.message));
   const id = crypto.randomUUID();
   const response = await page.request.post("/api/register", {
-    data: {
+    data: {terms:"draft-1",
       name: "Anna Smirnova",
       password: "layout-check-123",
       role: "teacher",

@@ -2,6 +2,14 @@
 
 Planning document. Unchecked items require verification, even when code already exists. Record the responsible person, date and evidence in a private release log. Never attach credentials, customer records or unredacted payment payloads. Treat this as a technical and business review, not a legal opinion.
 
+## Legal draft review
+
+The Russian documents at /legal are drafts, not operative terms. Use synthetic data only. Fill LEGAL_NAME, LEGAL_INN, LEGAL_REGISTRATION, LEGAL_ADDRESS, LEGAL_SUPPORT and LEGAL_PRIVACY on the web service. Only public information belongs in these fields. Confirm publisher identity, minors, tax and receipt status, support channels, processing roles, actual vendors and countries, retention and deletion timelines, publication restrictions and refund processing with qualified reviewers.
+
+Before enabling a final edition, archive the approved texts and update both api/legal.go and web/app/legal/version.ts, the draft notices and tests. Existing accounts have no retroactive acceptance. Collect fresh acceptance for material changes. Current records store the version beside account creation, booking and publication timestamps. Removing a booking also removes its consent record. Define evidence retention and a withdrawal workflow before release. Do not rely on a checkbox alone to establish the right to publish personal data.
+
+References — [processing grounds](https://www.consultant.ru/document/cons_doc_LAW_61801/315f051396c88f1e4f827ba3f2ae313d999a1873/), [separate consent](https://www.consultant.ru/document/cons_doc_LAW_61801/6c94959bc017ac80140621762d2ac59f6006b08c/), [publication consent](https://www.consultant.ru/document/cons_doc_LAW_61801/591acc70f577873c1ee54765eda110b7a0271eaf/), [consumer cancellation](https://www.consultant.ru/document/cons_doc_LAW_305/758e2cfdf136a621c8f66dcb3372b772c7b5e6e8/).
+
 ## Before collecting real data
 
 ### Founder and privacy lead

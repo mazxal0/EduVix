@@ -41,12 +41,16 @@ func (s server) tutorPage(c *fiber.Ctx) error {
 
 func (s server) saveTutor(c *fiber.Ctx) error {
 	var in struct {
-		Slug      string
-		Published bool
-		Profile   tutorProfile
+		Slug        string
+		Published   bool
+		Publication string
+		Profile     tutorProfile
 	}
 	if err := decode(c, &in); err != nil {
 		return err
+	}
+	if in.Published && in.Publication != legalEdition {
+		return legalError()
 	}
 	in.Slug = strings.ToLower(strings.TrimSpace(in.Slug))
 	if !tutorSlug.MatchString(in.Slug) || strings.Contains(" www admin api mail app cdn smtp support static auth ", " "+in.Slug+" ") {
@@ -76,9 +80,9 @@ func (s server) saveTutor(c *fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	res, err := s.db.ExecContext(c.UserContext(), `INSERT INTO tutor_pages(owner,slug,profile,published)
- VALUES($1,$2,$3::jsonb,$4) ON CONFLICT(owner) DO UPDATE SET profile=excluded.profile,published=excluded.published
- WHERE tutor_pages.slug=excluded.slug`, current(c).ID, in.Slug, string(body), in.Published)
+	res, err := s.db.ExecContext(c.UserContext(), `INSERT INTO tutor_pages(owner,slug,profile,published,publication_version,publication_at)
+ VALUES($1,$2,$3::jsonb,$4,CASE WHEN $4 THEN $5 END,CASE WHEN $4 THEN now() END) ON CONFLICT(owner) DO UPDATE SET profile=excluded.profile,published=excluded.published,publication_version=excluded.publication_version,publication_at=excluded.publication_at,withdrawn_at=CASE WHEN excluded.published THEN NULL ELSE now() END
+ WHERE tutor_pages.slug=excluded.slug`, current(c).ID, in.Slug, string(body), in.Published, in.Publication)
 	var pg *pgconn.PgError
 	if errors.As(err, &pg) && pg.Code == "23505" {
 		return fiber.NewError(409, "That address is taken. Choose another.")
@@ -96,7 +100,7 @@ func (s server) saveTutor(c *fiber.Ctx) error {
 
 // A teacher must be able to withdraw public details even after a trial ends.
 func (s server) hideTutor(c *fiber.Ctx) error {
-	_, err := s.db.ExecContext(c.UserContext(), "UPDATE tutor_pages SET published=false WHERE owner=$1", current(c).ID)
+	_, err := s.db.ExecContext(c.UserContext(), "UPDATE tutor_pages SET published=false,withdrawn_at=now() WHERE owner=$1", current(c).ID)
 	if err != nil {
 		return err
 	}

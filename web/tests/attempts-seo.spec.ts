@@ -6,7 +6,7 @@ test('separate attempts and concurrent limits',async({browser,page})=>{
  const secret='attempt-test-password';
  try{
   const signup=async(context:typeof teacher,role:string)=>{
-   const response=await context.request.post('/api/register',{data:{name:role==='teacher'?'Attempt teacher':'Attempt student',email:role+stamp+Math.random().toString(36).slice(2)+'@example.test',password:secret,role}});
+   const response=await context.request.post('/api/register',{data:{terms:"draft-1",name:role==='teacher'?'Attempt teacher':'Attempt student',email:role+stamp+Math.random().toString(36).slice(2)+'@example.test',password:secret,role}});
    expect(response.status(),await response.text()).toBe(201);
    return response.json();
   };
@@ -96,7 +96,7 @@ test('home, SEO, profile and responsive public pages',async({page,request})=>{
  expect(await robot.text()).toContain('Disallow:');
  const image=await request.get('/social-card.png');
  expect(image.headers()['content-type']).toContain('image/png');
- const signup=await page.request.post('/api/register',{data:{name:'Teacher Profile',email:'profile-'+Date.now()+'@example.test',role:'teacher',password:'profile-test-password'}});
+ const signup=await page.request.post('/api/register',{data:{terms:"draft-1",name:'Teacher Profile',email:'profile-'+Date.now()+'@example.test',role:'teacher',password:'profile-test-password'}});
  expect(signup.status(),await signup.text()).toBe(201);
  await page.setViewportSize({width:1440,height:900});
  await page.goto('/teacher');

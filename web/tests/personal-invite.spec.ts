@@ -1,7 +1,7 @@
 import { test, expect, type APIRequestContext } from "@playwright/test";
 import type { Studio } from "../app/studio-model";
 const password = "private-teacher-test";
-const account = (role = "student") => ({
+const account = (role = "student") => ({terms:"draft-1",
   role,
   name: role === "teacher" ? "Anna Ivanova" : "Masha",
   password,
@@ -70,7 +70,7 @@ test("personal link concurrency, permissions, revocation, archiving and conflict
     const contexts = [a, b];
     const results = await Promise.all(
       contexts.map((c, i) =>
-        c.post("/api/register", { data: { ...users[i], invite: token } }),
+        c.post("/api/register", { data: {...users[i], invite: token } }),
       ),
     );
     expect(results.map((r) => r.status()).sort()).toEqual([201, 410]);

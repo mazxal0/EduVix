@@ -4,7 +4,7 @@ async function tutor(r: APIRequestContext) {
   expect(
     (
       await r.post("/api/register", {
-        data: {
+        data: {terms:"draft-1",
           role: "teacher",
           email: slug + "@example.test",
           name: "Alex Morgan",
@@ -23,7 +23,7 @@ async function tutor(r: APIRequestContext) {
   expect(
     (
       await r.put("/api/teacher/page", {
-        data: { slug, profile, published: true },
+        data: {publication:"draft-1", slug, profile, published: true },
       })
     ).ok(),
   ).toBeTruthy();
@@ -89,6 +89,7 @@ test("edit, reorder and publish a teacher site on mobile", async ({ page }) => {
     await page.getByLabel("Section text " + n).fill("Body " + n);
   }
   await page.getByRole("button", { name: "Move up" }).last().click();
+  await page.locator('input[name=publication]').check();
   await page.getByRole("button", { name: "Update public page" }).click();
   await expect(page.getByText("Page published")).toBeVisible();
   await page.goto("/t/" + slug);
@@ -102,7 +103,7 @@ test("edit, reorder and publish a teacher site on mobile", async ({ page }) => {
   expect(
     (
       await page.request.put("/api/teacher/page", {
-        data: {
+        data: {publication:"draft-1",
           slug,
           published: true,
           profile: { ...profile, accent: "invalid" },
@@ -150,7 +151,7 @@ test("trial booking is exclusive and private", async ({ page, request }) => {
     ["Ana", "Ben"].map(async (name) =>
       (
         await request.post(path + "/" + s.id, {
-          data: { name, source: "vk", email: "guest@example.test" },
+          data: { consent:"draft-1", name, source: "vk", email: "guest@example.test" },
         })
       ).status(),
     ),
@@ -183,6 +184,7 @@ test("mobile booking and schedule conflict", async ({ page }) => {
   await page.locator("button[aria-pressed]").filter({ hasText: "45" }).click();
   await page.getByLabel("Your name").fill("Alice Teacher");
   await page.getByLabel("Email", { exact: true }).fill("visitor@example.test");
+  await page.locator("input[name=consent]").check();
   await page.getByRole("button", { name: "Confirm booking" }).click();
   await expect(page.getByText(/Trial booked/)).toBeVisible();
   const studio = "/api/teacher/studio";

@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-const account = () => ({
+const account = () => ({terms:'draft-1',
   email: crypto.randomUUID() + "@example.test",
   name: "Test",
   role: "teacher",

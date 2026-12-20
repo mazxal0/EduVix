@@ -3,7 +3,7 @@ import {test,expect} from '@playwright/test';
 test('demo bank, builder, draft and feedback',async({browser,page})=>{
  const stamp=Date.now();
  const password='demo-builder-password';
- const signup=await page.request.post('/api/register',{data:{name:'Builder test',email:'builder-'+stamp+'@example.test',password,role:'teacher'}});
+ const signup=await page.request.post('/api/register',{data:{terms:"draft-1",name:'Builder test',email:'builder-'+stamp+'@example.test',password,role:'teacher'}});
  expect(signup.status(),await signup.text()).toBe(201);
  const response=await page.request.get('/api/teacher/tasks');
  const bank=await response.json();
@@ -49,7 +49,7 @@ test('demo bank, builder, draft and feedback',async({browser,page})=>{
  const published=list.find((s:{title:string})=>s.title==='My demo set');
  const student=await browser.newContext();
  try{
-  const register=await student.request.post('/api/register',{data:{name:'Demo student',email:'demo-student-'+stamp+'@example.test',password,role:'student'}});
+  const register=await student.request.post('/api/register',{data:{terms:"draft-1",name:'Demo student',email:'demo-student-'+stamp+'@example.test',password,role:'student'}});
   expect(register.status(),await register.text()).toBe(201);
   const claim=await student.request.post('/api/share/'+published.token+'/claim',{data:{}});
   expect(claim.ok(),await claim.text()).toBeTruthy();

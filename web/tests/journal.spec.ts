@@ -12,7 +12,7 @@ test("personal link retains history, notes and balance", async ({
   const password = "secret-qa-example";
   const email = () => crypto.randomUUID() + "@example.test";
   const teacher = await page.request.post("/api/register", {
-    data: { name: "Alexander", email: email(), password, role: "teacher" },
+    data: {terms:"draft-1", name: "Alexander", email: email(), password, role: "teacher" },
   });
   expect(teacher.ok()).toBe(true);
   let revision = 0;
@@ -73,6 +73,7 @@ test("personal link retains history, notes and balance", async ({
   await student.getByLabel("Name").fill("Masha");
   await student.getByLabel("Email").fill(email());
   await student.getByLabel("Password").fill(password);
+  await student.locator('input[name=terms]').check();
   await student.getByRole("button", { name: "Register", exact: true }).click();
   await expect(
     student.getByText("You are connected to your teacher."),
@@ -103,7 +104,7 @@ test("search and keyboard selection, Escape inside dialog and mouse selection", 
   page,
 }) => {
   await page.request.post("/api/register", {
-    data: {
+    data: {terms:"draft-1",
       role: "teacher",
       name: "Irina",
       email: crypto.randomUUID() + "@example.test",
@@ -173,7 +174,7 @@ test("existing student joins after sign-in", async ({
   const password = "secret-qa-example";
   const email = crypto.randomUUID() + "@example.test";
   const teacher = await page.request.post("/api/register", {
-    data: {
+    data: {terms:"draft-1",
       name: "Alexander",
       email: "teacher-" + email,
       password,
@@ -183,7 +184,7 @@ test("existing student joins after sign-in", async ({
   expect(teacher.ok()).toBe(true);
   const u = await (
     await student.request.post("/api/register", {
-      data: { name: "Student", email, password, role: "student" },
+      data: {terms:"draft-1", name: "Student", email, password, role: "student" },
     })
   ).json();
   await student.request.post("/api/logout", { data: {} });

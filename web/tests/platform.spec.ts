@@ -31,15 +31,15 @@ test.beforeAll(async ({ request }) => {
   teacherEmail = 'teacher-' + stamp + '@example.test';
   studentEmail = 'student-' + stamp + '@example.test';
   strangerEmail = 'other-' + stamp + '@example.test';
-  const registeredTeacher = await request.post('/api/register',{data:{name:'Irina Teacher',email:teacherEmail,role:'teacher',password}});
+  const registeredTeacher = await request.post('/api/register',{data:{terms:"draft-1",name:'Irina Teacher',email:teacherEmail,role:'teacher',password}});
   expect(registeredTeacher.status(),await registeredTeacher.text()).toBe(201);
   const invite = await request.post('/api/teacher/invite',{data:{}});
   expect(invite.ok(),await invite.text()).toBeTruthy();
   const {token}=await invite.json();
-  const registeredStudent=await request.post('/api/register',{data:{name:'Sasha Student',email:studentEmail,role:'student',password,invite:token}});
+  const registeredStudent=await request.post('/api/register',{data:{terms:"draft-1",name:'Sasha Student',email:studentEmail,role:'student',password,invite:token}});
   expect(registeredStudent.status(),await registeredStudent.text()).toBe(201);
   const {id:student}=await registeredStudent.json();
-  const stranger=await request.post('/api/register',{data:{name:'Other Student',email:strangerEmail,role:'student',password}});
+  const stranger=await request.post('/api/register',{data:{terms:"draft-1",name:'Other Student',email:strangerEmail,role:'student',password}});
   expect(stranger.status(),await stranger.text()).toBe(201);
 
   await loginAPI(request, teacherEmail, password);
@@ -101,7 +101,7 @@ test('admin permissions and session revocation',async({page,browser})=>{
   const context=await browser.newContext();
   const email='check-'+Date.now()+'@example.test';
   try{
-    const created=await context.request.post('/api/register',{data:{name:'Access check',email,password,role:'student'}});
+    const created=await context.request.post('/api/register',{data:{terms:"draft-1",name:'Access check',email,password,role:'student'}});
     expect(created.status(),await created.text()).toBe(201);
     await loginUI(page,adminEmail,adminPassword!);
     await expect(page.getByRole('heading',{name:'Platform activity'})).toBeVisible();

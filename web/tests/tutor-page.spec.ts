@@ -9,7 +9,7 @@ test("private tutor page, publication, ownership and withdrawal", async ({
     baseURL,
     viewport: { width: 390, height: 844 },
   });
-  const user = () => ({
+  const user = () => ({terms:'draft-1',
     role: "teacher",
     email: crypto.randomUUID() + "@example.test",
     name: "Private teacher",
@@ -42,7 +42,8 @@ test("private tutor page, publication, ownership and withdrawal", async ({
     await expect(page.getByText("Draft saved")).toBeVisible();
     expect((await visitor.request.get(path)).status()).toBe(404);
     page.once("dialog", (d) => d.accept());
-    await page.getByText("Publish page", { exact: true }).click();
+    await page.locator('input[name=publication]').check();
+  await page.getByText("Publish page", { exact: true }).click();
     await expect(page.getByText("Page published")).toBeVisible();
     expect(await (await visitor.request.get(path)).json()).toEqual(profile);
     await visitor.goto("/t/" + slug);
@@ -60,7 +61,7 @@ test("private tutor page, publication, ownership and withdrawal", async ({
     await visitor.request.post("/api/register", { data: user() });
     const save = (telegram: string) =>
       visitor.request.put("/api/teacher/page", {
-        data: { slug, published: true, profile: { ...profile, telegram } },
+        data: {publication:"draft-1", slug, published: true, profile: { ...profile, telegram } },
       });
     expect((await save("javascript:alert(1)")).status()).toBe(400);
     expect((await save("anothername")).status()).toBe(409);

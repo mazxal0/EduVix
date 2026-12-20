@@ -70,6 +70,12 @@ services:
         SITE_URL: ${SITE_URL:-}
     environment:
       API_URL: http://api:8080
+      LEGAL_NAME: ${LEGAL_NAME:-}
+      LEGAL_INN: ${LEGAL_INN:-}
+      LEGAL_REGISTRATION: ${LEGAL_REGISTRATION:-}
+      LEGAL_ADDRESS: ${LEGAL_ADDRESS:-}
+      LEGAL_SUPPORT: ${LEGAL_SUPPORT:-}
+      LEGAL_PRIVACY: ${LEGAL_PRIVACY:-}
       WEB_PORT: ${WEB_PORT:-3001}
       SITE_URL: ${SITE_URL:-}
     ports:

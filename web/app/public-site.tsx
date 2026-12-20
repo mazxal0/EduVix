@@ -68,6 +68,7 @@ export async function PublicShell({ children }: { children: React.ReactNode }) {
         <Link href="/">EduVix</Link>
         <p>{tr("A workspace for teachers and students.")}</p>
         <nav aria-label={tr("Information")}>
+<Link href="/legal">{tr("Legal documents (RU)")}</Link>
           <Link href="/features">{tr("Features")}</Link>
           <Link href="/about">{tr("About")}</Link>
           <Link href="/faq">{tr("FAQ")}</Link>

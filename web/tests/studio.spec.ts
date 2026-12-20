@@ -11,7 +11,7 @@ async function state(page: Page): Promise<Studio> {
 }
 async function register(page: Page) {
   const r = await page.request.post("/api/register", {
-    data: { email: email(), name: "Anna Smirnova", password, role: "teacher" },
+    data: {terms:"draft-1", email: email(), name: "Anna Smirnova", password, role: "teacher" },
   });
   expect(r.status(), await r.text()).toBe(201);
   return (await r.json()).id;
@@ -28,6 +28,7 @@ test("registration, series, rescheduling, payment, credit and debt", async ({
   await page.getByLabel("Name").fill("Anna Smirnova");
   await page.getByLabel("Email").fill(email());
   await page.getByLabel("Password").fill(password);
+  await page.locator('input[name=terms]').check();
   await page.getByRole("button", { name: "Register", exact: true }).click();
   const sheet = page.locator("dialog[open]");
   const click = async (name: string) =>

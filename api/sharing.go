@@ -20,9 +20,13 @@ func (s server) register(c *fiber.Ctx) error {
 	var in struct {
 		accountInput
 		Invite string
+		Terms  string
 	}
 	if err := decode(c, &in); err != nil {
 		return err
+	}
+	if in.Terms != legalEdition {
+		return legalError()
 	}
 	in.Name = strings.TrimSpace(in.Name)
 	in.Email = strings.ToLower(strings.TrimSpace(in.Email))
@@ -43,7 +47,7 @@ func (s server) register(c *fiber.Ctx) error {
 	}
 	defer tx.Rollback()
 	u := user{Name: in.Name, Email: in.Email, Role: in.Role, Theme: "system"}
-	if err = tx.QueryRowContext(ctx, "INSERT INTO users(name,email,role,password_hash) VALUES($1,$2,$3,$4) RETURNING id", u.Name, u.Email, u.Role, string(hash)).Scan(&u.ID); err != nil {
+	if err = tx.QueryRowContext(ctx, "INSERT INTO users(name,email,role,password_hash,terms_version) VALUES($1,$2,$3,$4,$5) RETURNING id", u.Name, u.Email, u.Role, string(hash), in.Terms).Scan(&u.ID); err != nil {
 		return accountError(err)
 	}
 	if u.Role == "teacher" {

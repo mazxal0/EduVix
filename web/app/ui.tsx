@@ -193,6 +193,7 @@ export function Metrics({ items }: { items: [string, string | number][] }) {
     </div>
   );
 }
+import {LegalCheck} from "./legal/check";
 function Brand() {
   const tr = useText();
   return (
@@ -317,6 +318,7 @@ export function Login({
                 required
               />
             </label>
+            {register&&<LegalCheck kind="terms"/>}
             <ErrorLine message={action.error} />
             <button className="button primary" disabled={action.busy}>
               {register ? tr("Register") : tr("Sign in")}{" "}
@@ -695,7 +697,8 @@ function Profile() {
           {tr("Save")}
         </button>
       </form>
-      <OtherSessions />
+      <Link href="/legal">{tr("Legal documents (RU)")}</Link>
+<OtherSessions />
     </>
   );
 }

@@ -8,7 +8,7 @@ test("single-use links, verification email and session revocation", async ({
   const email = crypto.randomUUID() + "@example.test",
     password = "mail-test-12345";
   await page.request.post("/api/register", {
-    data: { email, password, name: "Irina", role: "teacher" },
+    data: {terms:"draft-1", email, password, name: "Irina", role: "teacher" },
   });
   async function link(kind: string) {
     let hash = "";

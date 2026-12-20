@@ -1,4 +1,5 @@
 "use client";
+import { LegalCheck } from "./legal/check";
 import { useState, useEffect } from "react";
 import { api } from "./model";
 import { useText } from "./language";
@@ -161,6 +162,7 @@ export function Trials({ slug }: { slug?: string }) {
             Email
             <input type="email" required name="email" maxLength={254} />
           </label>
+          <LegalCheck kind="consent" />
           <small>
             {t("Your name and email will be shared with this tutor.")}
           </small>

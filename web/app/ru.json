@@ -749,5 +749,11 @@
   "Remove section": "Удалить блок",
   "Add section": "Добавить блок",
   "Sign out on other devices": "Завершить другие сеансы",
-  "Other sessions closed": "Другие сеансы завершены"
+  "Other sessions closed": "Другие сеансы завершены",
+  "I accept the user agreement": "Принимаю пользовательское соглашение",
+  "I consent to sharing my booking details with this tutor": "Соглашаюсь на обработку заявки и передачу данных выбранному преподавателю",
+  "I agree to publish the profile shown in preview": "Разрешаю распространение сведений из предпросмотра страницы",
+  "Read draft (RU)": "Прочитать проект",
+  "Privacy policy (RU)": "Политика обработки данных",
+  "Legal documents (RU)": "Правовые документы"
 }

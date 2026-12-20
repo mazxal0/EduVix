@@ -26,7 +26,7 @@ test("language persists across routes, forms, task lists and snapshots", async (
   await expect(page.getByLabel("Имя",{exact:true})).toHaveValue("Ирина");
   const api=page.request;
   expect((await (await api.post("/api/login",{data:{email:"invalid@example.test",password:"invalid-1234"}})).json()).error).toMatch(/[а-я]/);
-  const register=await api.post("/api/register",{data:{role:"teacher",name:"Ирина",email:crypto.randomUUID()+"@example.test",password:"test-password-2026"}});
+  const register=await api.post("/api/register",{data:{terms:"draft-1",role:"teacher",name:"Ирина",email:crypto.randomUUID()+"@example.test",password:"test-password-2026"}});
   expect(register.ok()).toBeTruthy();
   await page.setViewportSize({width:1440,height:910});
   await page.goto("/teacher/constructor");
@@ -39,7 +39,7 @@ test("language persists across routes, forms, task lists and snapshots", async (
   await expect(page.getByText("Shortest route")).toBeVisible();
   await page.reload();
   await expect(lang).toHaveAttribute("lang","en");
-  await api.post("/api/register",{data:{role:"student",name:"Alex",email:crypto.randomUUID()+"@example.test",password:"test-password-2026"}});
+  await api.post("/api/register",{data:{terms:"draft-1",role:"student",name:"Alex",email:crypto.randomUUID()+"@example.test",password:"test-password-2026"}});
   const claim=await api.post("/api/share/"+token+"/claim",{data:{}});
   const paper=await (await api.get("/api/works/"+(await claim.json()).id)).json();
   expect(paper.tasks[0].title).toBe("Кратчайший маршрут");

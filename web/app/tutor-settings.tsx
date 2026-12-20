@@ -1,4 +1,5 @@
 "use client";
+import { LegalCheck } from "./legal/check";
 import { Select } from "./select";
 import { Trials } from "./trials";
 import { useText } from "./language";
@@ -183,6 +184,8 @@ function Editor({ initial }: { initial: PageData }) {
           className="form"
           onSubmit={(e) => {
             e.preventDefault();
+            const publication =
+              new FormData(e.currentTarget).get("publication") ?? "";
             const publish =
               (e.nativeEvent as SubmitEvent).submitter?.getAttribute(
                 "value",
@@ -198,6 +201,7 @@ function Editor({ initial }: { initial: PageData }) {
               const result = await api<PageData>("/teacher/page", "PUT", {
                 slug,
                 profile,
+                publication,
                 published: publish,
               });
               save(result);
@@ -354,6 +358,7 @@ function Editor({ initial }: { initial: PageData }) {
             <summary>{tr("Preview page")}</summary>
             <TutorCard profile={profile} />
           </details>
+          <LegalCheck kind="publication" />
           <div className="actions">
             {!saved.published && (
               <button className="button" disabled={action.busy} value="draft">
