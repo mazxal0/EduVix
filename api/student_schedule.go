@@ -7,7 +7,7 @@ func (s server) studentSchedule(c *fiber.Ctx) error {
  SELECT u.name teacher, p.subject,
  (SELECT coalesce(sum(left_count),0) FROM packs WHERE owner=p.owner AND pupil=p.id) remaining,
  (SELECT coalesce(json_agg(a ORDER BY a.starts),'[]') FROM (
- SELECT starts,duration,subject,CASE WHEN info->>'link' LIKE 'https://%' THEN info->>'link' END link
+ SELECT id,starts,duration,subject,CASE WHEN info->>'link' LIKE 'https://%' THEN info->>'link' END link
  FROM lessons WHERE owner=p.owner AND pupil=p.id AND state IN ('planned','moved')
  AND starts + duration * interval '1 minute' > now() ORDER BY starts LIMIT 10
  ) a) lessons

@@ -1,4 +1,6 @@
 "use client";
+import {calendarEvent} from "./lesson-calendar";
+import {download} from "./studio-model";
 import { noun } from "./messages";
 import { useText } from "./language";
 
@@ -128,7 +130,7 @@ function StudentSchedule() {
   const tr = useText();
   const {data,error} = useData<{
     teacher:string; subject:string; remaining:number;
-    lessons:{starts:string; subject:string; duration:number; link:string|null}[];
+    lessons:{id:number; starts:string; subject:string; duration:number; link:string|null}[];
   }[]>("/student/schedule");
   if(error) return <ErrorLine message={error}/>;
   if(!data?.length) return null;
@@ -141,6 +143,7 @@ function StudentSchedule() {
       {group.lessons.map(l => <p key={l.starts}>
         <time dateTime={l.starts}>{new Date(l.starts).toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"})}</time>
         {" · "}{l.subject} · {l.duration} {tr("min")}{" "}
+        <button className="button" type="button" onClick={()=>download(calendarEvent(l,group.teacher),"lesson-"+l.id+".ics","text/calendar;charset=utf-8")}>{tr("Add to calendar")}</button>{" "}
         {l.link && <a className="button" href={l.link} target="_blank" rel="noopener noreferrer">{tr("Join class")}</a>}
       </p>)}
     </article>)}

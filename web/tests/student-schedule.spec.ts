@@ -1,4 +1,13 @@
+import {calendarEvent} from "../app/lesson-calendar";
 import {test, expect} from "@playwright/test";
+test("calendar uses UTC, folds UTF-8 and escapes line breaks",()=>{
+ const content=calendarEvent({id:42,starts:"2030-01-02T10:00:00+03:00",duration:45,subject:"Алгебра".repeat(12),link:"https://example.test/meet"},"Anna\r\nEND:VEVENT");
+ expect(content).toContain("DTSTART:20300102T070000Z");
+ expect(content).toContain("DTEND:20300102T074500Z");
+ expect(content).toContain("TRIGGER:-PT15M");
+ expect(content.split("\r\n").filter(x=>x==="END:VEVENT")).toHaveLength(1);
+ expect(content.split("\r\n").every(x=>Buffer.byteLength(x)<=75)).toBeTruthy();
+});
 test("student sees own package and class without private data",async({page,request})=>{
  const account=(role:string)=>({terms:"draft-1",email:crypto.randomUUID()+"@example.test",name:"Anna",password:"sample-password",role});
  await request.post("/api/register",{data:account("teacher")});
@@ -20,6 +29,9 @@ test("student sees own package and class without private data",async({page,reque
  const card=page.getByTestId("student-schedule");
  await expect(card).toContainText("· 4");
  await expect(card.getByRole("link")).toHaveAttribute("href","https://example.test/meet");
+ const file=page.waitForEvent("download");
+ await card.getByText("Add to calendar").click();
+ expect((await file).suggestedFilename()).toMatch(/lesson-\d+\.ics/);
  await request.post("/api/register",{data:account("student")});
  expect(await (await request.get(url)).json()).toEqual([]);
 });
