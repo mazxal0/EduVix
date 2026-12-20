@@ -140,12 +140,12 @@ function StudentSchedule() {
       <strong>{group.teacher} · {group.subject}</strong>
       <p>{tr("Prepaid lessons left")} · {group.remaining}</p>
       {!group.lessons.length && <small>{tr("No classes scheduled")}</small>}
-      {group.lessons.map(l => <p key={l.starts}>
+      {group.lessons.map(l => <div className="class-slot" key={l.id}><div>
         <time dateTime={l.starts}>{new Date(l.starts).toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"})}</time>
-        {" · "}{l.subject} · {l.duration} {tr("min")}{" "}
+        <small>{l.subject} · {l.duration} {tr("min")}</small></div><div className="actions">
         <button className="button" type="button" onClick={()=>download(calendarEvent(l,group.teacher),"lesson-"+l.id+".ics","text/calendar;charset=utf-8")}>{tr("Add to calendar")}</button>{" "}
         {l.link && <a className="button" href={l.link} target="_blank" rel="noopener noreferrer">{tr("Join class")}</a>}
-      </p>)}
+      </div></div>)}
     </article>)}
   </section>;
 }
@@ -211,13 +211,14 @@ function TaskBank() {
   const tr = useText();
   const [filter, setFilter] = useState("");
   const [editing, edit] = useState<Task | null>(null);
+  const [personal,mine]=useState(false);
   const [search, setSearch] = useState("");
   const [version, refresh] = useState(0);
   const { data, error } = useData<Task[]>("/teacher/tasks", version);
   const action = useAction();
   const list = data?.filter(
     (t) =>
-      (!filter || t.subject === filter) &&
+      (!personal||!t.demo_key) && (!filter || t.subject === filter) &&
       (!search ||
         (t.title + " " + (t.topic ?? "") + " " + t.prompt)
           .toLocaleLowerCase(tr("en-GB"))
@@ -242,7 +243,7 @@ function TaskBank() {
         }
       />
       <SubjectFilter value={filter} set={setFilter} />
-      <label className="bank-search">
+      <div className="bank-options"><label className="bank-search">
         {tr("Search")}
         <input
           type="search"
@@ -250,7 +251,7 @@ function TaskBank() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
-      </label>
+      </label><button className="button" aria-pressed={personal} onClick={()=>mine(!personal)}>{tr("My tasks")}</button></div>
       <ErrorLine message={error} />
       <ErrorLine message={action.error} />
       {editing && (
@@ -274,7 +275,7 @@ function TaskBank() {
       ) : !list.length ? (
         <Empty>{tr("Add your first task for this subject.")}</Empty>
       ) : (
-        <div className="stack">
+        <div className="stack library">
           {list.map((t) => (
             <article key={t.id} className="card">
               <div className="row">
@@ -354,16 +355,18 @@ function Students() {
 }
 function Assignments() {
   const tr = useText();
+  const [mode,changeMode]=useState("all");
   const [filter, setFilter] = useState("");
   const { data, error } = useData<Work[]>("/works");
   return (
     <>
-      <Heading tag={tr("My studies")} title={tr("My assignments")} />
+      <Heading title={tr("My assignments")} />
       <SubjectFilter value={filter} set={setFilter} />
       <ErrorLine message={error} />
+      {data&&<div className="atelier-row">{[["all",tr("All")],["todo",tr("To do")],["done",tr("Submitted")]].map(([key,title])=><button key={key} aria-pressed={mode===key} onClick={()=>changeMode(key)}>{title}</button>)}</div>}
       {data ? (
         <WorkList
-          rows={data.filter((w) => !filter || w.subject === filter)}
+          rows={data.filter((w) => (!filter || w.subject === filter)&&(mode==="all"||(mode==="todo")===(w.score===null)))}
           role="student"
         />
       ) : (

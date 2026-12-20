@@ -572,7 +572,7 @@ export function Workspace({
             {links(() => setOpen(false))}
           </div>
         </dialog>
-        <main className="content" key={role + section + (workId ?? "")}>
+        <main className="content" data-page={section} key={role + section + (workId ?? "")}>
           {role === "teacher" &&
           [
             "overview",

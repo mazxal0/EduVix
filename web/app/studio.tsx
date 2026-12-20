@@ -340,7 +340,7 @@ export function StudioPage({ section }: { section: string }) {
       )}
       {section === "settings" && (
         <>
-          <Heading title={tr("Settings")} />
+          <Heading title={tr("Settings")} action={<Link className="button" href="/teacher/profile">{tr("Account settings")}</Link>}/>
           <div className="dash-grid">
             <section className="card">
               <SettingsForm {...tools} />
@@ -380,7 +380,7 @@ export function StudioPage({ section }: { section: string }) {
               </section>
               <section className="card stack">
                 <h2>{tr("Profile and data")}</h2>
-                <Link href="/teacher/profile">{tr("Name and theme")}</Link>
+
                 <button
                   className="button"
                   onClick={() =>

@@ -127,6 +127,8 @@ test('teacher creates and assigns task', async ({ page }) => {
   await page.getByLabel('Question').fill('Convert binary 101 to decimal.');
   await page.getByLabel('Expected answer').fill('5');
   await page.getByRole('button', { name: 'Save task' }).click();
+  await page.locator(".bank-options button").click();
+  await expect(page.locator(".library article")).toHaveCount(1);
   await expect(page.getByRole('heading', { name: new RegExp(title) })).toBeVisible();
   await page.getByRole('link', { name: 'Builder', exact: true }).click();
   await page.getByText('My tasks',{exact:true}).click();

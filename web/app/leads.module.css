@@ -7,8 +7,10 @@
 .summary {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  border-block: 1px solid var(--line);
-  padding-block: 18px;
+  padding:16px;
+  background:var(--surface);
+  border-radius:18px;
+  border:1px solid var(--line);
   gap: 12px;
 }
 .summary strong {
@@ -33,7 +35,7 @@
   color: inherit;
   cursor: pointer;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 14px;
   padding: 10px;
   font: inherit;
   font-size: 14px;
@@ -80,6 +82,9 @@
 .list button span {
   grid-column: 1/-1;
 }
+.detail {padding:18px;background:var(--surface);border:1px solid var(--line);border-radius:18px}
+.tabs button {border-radius:30px}
+.list button:hover{background:var(--soft)}
 .detail h2 {
   margin-block: 8px;
   font: normal 32px var(--display);

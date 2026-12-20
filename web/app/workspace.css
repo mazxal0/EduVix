@@ -18,7 +18,7 @@
 .week-strip button[aria-pressed=true] b{color:inherit}
 .week-strip i{width:5px;height:5px;border-radius:50%}
 .week-strip [data-busy=true]{background:currentColor}
-.workspace .day-home .stats strong{font:600 clamp(20px,2vw,28px)/1.3 inherit;letter-spacing:-.03em}
+.workspace .day-home .stats strong{font-size:clamp(20px,2vw,28px);font-weight:600;line-height:1.3;letter-spacing:-.03em}
 @media(max-width:680px){.day-home{gap:14px}.day-home .card{padding:15px}.day-home .week-strip{gap:1px}.week-strip b{font-size:16px}}
 .pupil-detail.stack{gap:16px;overflow-wrap:anywhere}
 .pupil-detail .pupil-title{padding:16px;background:var(--bg);border-radius:18px}
@@ -37,3 +37,49 @@
 .pupil-facts p{display:flex;gap:14px;justify-content:space-between;border-bottom:1px solid var(--line);padding:10px 0}
 .pupil-facts b{text-align:right;font-weight:550}
 .pupil-notes{white-space:pre-wrap;line-height:1.6}
+.workspace .content .card:not(.catalog-task):not(.narrow),.workspace .cal-scroll,.workspace .month,.workspace .roster.table,.workspace .roster.cards .roster-item{border-radius:18px}
+.workspace :is(.button,.icon-btn,.toolbar input,.select-trigger,.form input:not([type=checkbox]),.form textarea){border-radius:11px}
+.workspace :is(a,button,input,textarea,summary):focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.workspace .content :is(.work-row,.admin-row,.roster-item){transition:background .12s}
+.workspace .content :is(.work-row,.admin-row,.roster-item):hover{background:var(--soft)}
+.workspace .content .work-card{display:flex;flex-direction:column;align-items:flex-start;gap:12px;position:relative}
+.workspace .work-card>svg{position:absolute;top:18px;right:18px;color:var(--muted)}
+.workspace .content .work-card:hover,.workspace .library article:hover{border-color:var(--accent)}
+.workspace .work-card h3{margin:12px 0 6px}
+.workspace .class-slot,.workspace .bank-options{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.class-slot{border-top:1px solid var(--line);padding:16px 0 6px;margin-top:12px}
+.class-slot time{font-weight:650}
+.class-slot small{display:block;color:var(--muted);margin-top:5px}
+.workspace .bank-options{align-items:flex-end;margin-bottom:18px}
+.workspace .bank-options .bank-search{margin:0;flex:1 1 210px}
+.workspace .bank-options [aria-pressed=true]{color:var(--accent);background:var(--soft)}
+.workspace .library{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr));align-items:start;gap:14px}
+.workspace .library article{min-width:0;overflow-wrap:anywhere}
+.library h3{margin:10px 0 0}
+.library summary,.workspace details.card>summary{cursor:pointer;color:var(--accent);font-weight:550}
+.workspace .content .question{max-width:860px;width:100%;margin-inline:auto;line-height:1.55}
+.workspace .question .question-number{background:var(--soft);color:var(--accent);border-radius:11px}
+.workspace .content .metric{background:var(--surface);box-shadow:none}
+.workspace .content .metric .tile{border-radius:14px}
+.workspace .content .toolbar{gap:10px;flex-wrap:wrap}
+.workspace .content .cal-scroll{border:1px solid var(--line)}
+.workspace .cal-title.today{background:var(--soft);color:var(--accent)}
+.workspace .calendar .block{border-radius:9px}
+.workspace .content[data-page=finance] .stats{border-radius:18px;overflow:hidden}
+.workspace .content[data-page=finance] .stats article{padding:16px}
+.workspace .content[data-page=settings] progress{accent-color:var(--accent)}
+.workspace .content[data-page=settings] .card>h2,.workspace .admin-row h3{font-size:20px;letter-spacing:-.03em}
+.workspace .content .subject-summary .track{border-radius:10px;overflow:hidden}
+.workspace .content .roster-search{border-radius:12px}
+.workspace .content .roster .monogram{border-radius:14px}
+.workspace .content .admin-row{flex-wrap:wrap;overflow-wrap:anywhere}
+.workspace .content .admin-row>div{min-width:0}
+.workspace .content .subtabs:not(.pupil-detail .subtabs){overflow-x:auto;scrollbar-width:thin}
+.workspace .content .subtabs button{flex-shrink:0}
+@media(max-width:680px){
+.workspace .content .library .card,.workspace .content .question{padding:15px}
+.workspace .content .class-slot .actions{gap:6px}
+.workspace .class-slot .button{padding-inline:10px}
+.workspace .content .question .row{flex-wrap:wrap}
+.workspace .content .question .row h2{flex:1 1 150px;overflow-wrap:anywhere}
+}
