@@ -122,15 +122,19 @@ test('teacher creates and assigns task', async ({ page }) => {
   await page.getByRole('button', { name: 'Add task' }).click();
   const title='Binary notation '+Date.now()
   await page.getByLabel('Title', { exact: true }).fill(title);
+  await page.getByRole('button',{name:'√x'}).click();
+  await expect(page.getByLabel('Question')).toHaveValue('$\\sqrt{x}$');
   await page.getByLabel('Question').fill('Convert binary 101 to decimal.');
   await page.getByLabel('Expected answer').fill('5');
   await page.getByRole('button', { name: 'Save task' }).click();
   await expect(page.getByRole('heading', { name: new RegExp(title) })).toBeVisible();
   await page.getByRole('link', { name: 'Builder', exact: true }).click();
+  await page.getByText('My tasks',{exact:true}).click();
+  await page.getByRole('checkbox', { name: new RegExp(title) }).check();
+  await page.getByRole('button',{name:'Continue to publish'}).click();
   await page.getByLabel('Assignment title').fill('Computer science · binary notation');
   await page.getByLabel('Assignment type').selectOption('direct');
   await page.locator('select[name="student"]').selectOption({ label: 'Sasha Student' });
-  await page.getByRole('checkbox', { name: new RegExp(title) }).check();
   await page.getByRole('button', { name: 'Assign' }).click();
   await expect(page.getByRole('status')).toContainText('Assignment created');
 });

@@ -3,7 +3,7 @@ import type {Translator} from "./messages";
 import {useText} from "./language";
 import {Select} from "./select";
 import katex from 'katex';
-import {useState} from 'react';
+import {useState,useRef} from 'react';
 import {api,subjects} from './model';
 import type {Format,Subject,Task} from './model';
 import {ErrorLine,useAction} from './ui';
@@ -26,6 +26,7 @@ export function RichText({text,media=[]}:{text:string;media?:string[]}){
 
 export function TaskEditor({task,onSave,onCancel,onDelete}:{task:Task;onSave:(task:Task)=>void;onCancel:()=>void;onDelete:()=>void}){
  const tr=useText();
+ const question=useRef<HTMLTextAreaElement>(null);
  const [draft,set]=useState<Task>(task);
  const [topic,setTopic]=useState('');
  const [generated,markGenerated]=useState(false);
@@ -47,8 +48,14 @@ export function TaskEditor({task,onSave,onCancel,onDelete}:{task:Task;onSave:(ta
   void action.run(async()=>{const t=await api<Task>('/teacher/generate','POST',{topic,subject:draft.subject,number:draft.number,format});update({title:t.title,prompt:t.prompt,answer:t.answer,solution:t.solution});markGenerated(true)});
  }}>{tr("Generate draft")}</button>{generated&&<p className="muted">{tr("Review the question, solution and points before saving.")}</p>}</div></details>
  <label>{tr("Title")}<input required maxLength={100} value={draft.title} onChange={e=>update({title:e.target.value})} /></label>
- <label>{tr("Question · LaTeX")}<textarea required maxLength={5000} value={draft.prompt} onChange={e=>update({prompt:e.target.value})} /></label>
- <p className="muted"><code>$x^2$</code> {tr("inline,")} <code>$$x^2$$</code> {tr("as a block. Insert")} <code>[[photo:1]]</code> {tr("where needed or leave the photo below the question.")}</p>
+ <label>{tr("Question · LaTeX")}<textarea ref={question} rows={6} required maxLength={5000} value={draft.prompt} onChange={e=>update({prompt:e.target.value})} /></label>
+ <div className="formula-strip">{[["x²","$","^2$"],["√x","$\\sqrt{","}$"],["a/b","$\\frac{","}{b}$"],["∑","$\\sum_{i=1}^{n} ","$"],["π","$\\pi","$"]].map(([label,left,right])=><button type="button" key={label} onClick={()=>{
+ const el=question.current!; const a=el.selectionStart,b=el.selectionEnd;
+ const middle=label==="π"?"":el.value.slice(a,b)||"x";
+ const prompt=el.value.slice(0,a)+left+middle+right+el.value.slice(b);
+ if(prompt.length>5000)return;
+ update({prompt}); requestAnimationFrame(()=>{el.focus();el.setSelectionRange(a+left.length,a+left.length+middle.length)});
+ }}>{label}</button>)}</div>
  <label>{tr("Add photo")}<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" disabled={action.busy||(draft.media?.length??0)>=12} onChange={e=>{
   const file=e.currentTarget.files?.[0];e.currentTarget.value='';if(!file)return;
   const body=new FormData();body.set('image',file);
