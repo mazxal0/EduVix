@@ -847,5 +847,9 @@
   "First student": "Первый ученик",
   "First lesson": "Первое занятие",
   "Set up trial booking": "Настроить запись на пробное",
-  "Review trial requests": "Разобрать заявки"
+  "Review trial requests": "Разобрать заявки",
+  "Upcoming classes": "Ближайшие занятия",
+  "Prepaid lessons left": "Осталось оплаченных занятий",
+  "No classes scheduled": "Пока нет запланированных занятий",
+  "Join class": "Подключиться"
 }

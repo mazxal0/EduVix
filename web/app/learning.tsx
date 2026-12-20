@@ -124,6 +124,29 @@ export function WorkList({ rows, role }: { rows: Work[]; role: LearningRole }) {
     </div>
   );
 }
+function StudentSchedule() {
+  const tr = useText();
+  const {data,error} = useData<{
+    teacher:string; subject:string; remaining:number;
+    lessons:{starts:string; subject:string; duration:number; link:string|null}[];
+  }[]>("/student/schedule");
+  if(error) return <ErrorLine message={error}/>;
+  if(!data?.length) return null;
+  return <section className="section" data-testid="student-schedule">
+    <h2>{tr("Upcoming classes")} · {Intl.DateTimeFormat().resolvedOptions().timeZone}</h2>
+    {data.map((group,i) => <article className="card" key={i}>
+      <strong>{group.teacher} · {group.subject}</strong>
+      <p>{tr("Prepaid lessons left")} · {group.remaining}</p>
+      {!group.lessons.length && <small>{tr("No classes scheduled")}</small>}
+      {group.lessons.map(l => <p key={l.starts}>
+        <time dateTime={l.starts}>{new Date(l.starts).toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"})}</time>
+        {" · "}{l.subject} · {l.duration} {tr("min")}{" "}
+        {l.link && <a className="button" href={l.link} target="_blank" rel="noopener noreferrer">{tr("Join class")}</a>}
+      </p>)}
+    </article>)}
+  </section>;
+}
+
 function Overview({ role }: { role: LearningRole }) {
   const tr = useText();
   const { user } = useSession();
@@ -162,6 +185,7 @@ function Overview({ role }: { role: LearningRole }) {
               [tr("Average score"), mean(rows)],
             ]}
           />
+          {student && <StudentSchedule/>}
           <section className={student ? "section" : "card section"}>
             <h2>{student ? tr("Recent assignments") : tr("Recent work")}</h2>
             <WorkList rows={rows.slice(0, 4)} role={role} />

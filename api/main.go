@@ -213,6 +213,7 @@ func (s server) app() *fiber.App {
 	auth.Delete("/sessions/:id", s.revokeSession)
 	auth.Get("/mfa", s.mfaStatus)
 	auth.Post("/mfa/:action", limiter.New(limiter.Config{Max: 10, Expiration: time.Minute, KeyGenerator: func(c *fiber.Ctx) string { return strconv.FormatInt(current(c).ID, 10) }}), s.mfaManage)
+	auth.Get("/student/schedule", allow("student"), s.studentSchedule)
 	auth.Get("/works", allow("teacher", "student"), s.works)
 	auth.Get("/works/:id", allow("teacher", "student"), s.work)
 	auth.Post("/works/:id/submit", allow("student"), s.submit)
