@@ -15,6 +15,16 @@ test('demo bank, builder, draft and feedback',async({browser,page})=>{
  expect(await (await page.request.get('/api/teacher/tasks')).json()).toHaveLength(60);
 
  await page.goto('/teacher/constructor');
+ const fill=page.getByTestId("fill-paper");
+ await fill.click();
+ await expect(page.locator(".selected-tasks li")).toHaveCount(new Set(bank.filter((t:any)=>t.subject==="cs").map((t:any)=>t.number)).size);
+ await expect(fill).toBeDisabled();
+ await page.getByTestId("estimate").click();
+ await expect(page.locator('input[max="600"]')).not.toHaveValue("");
+ page.once("dialog", d=>d.accept());
+ await page.locator(".variant-order button").last().click();
+ await expect(page.locator(".selected-tasks li")).toHaveCount(0);
+ await page.locator('input[max="600"]').fill("");
  await page.getByRole('searchbox',{name:'Search tasks'}).fill('subnets');
  await expect(page.getByRole('checkbox')).toHaveCount(1);
  await page.getByRole('checkbox').check();
