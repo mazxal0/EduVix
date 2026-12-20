@@ -89,6 +89,9 @@ test("mobile lead to pupil to paid package and first debit", async ({
   expect(d.ledger).toHaveLength(1);
   const [lead] = await (await r.get("/api/teacher/leads")).json();
   expect(lead.sale).toBe(600000);
+  await page.getByText("Conversion by source").click();
+  await expect(page.getByTestId("source-summary")).toContainText("1/1 · 100%");
+  await expect(page.getByTestId("source-summary")).toContainText("0/1");
   const command = async (data: object) =>
     r.post(studio, {
       data: {

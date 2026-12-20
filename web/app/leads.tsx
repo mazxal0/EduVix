@@ -30,6 +30,7 @@ type Lead = {
   total?: number;
   left_count?: number;
   sold_at?: string;
+  attended_count: number;
 };
 export function Leads({
   version,
@@ -74,6 +75,17 @@ export function Leads({
         .toLowerCase()
         .includes(q.trim().toLowerCase()),
   );
+  const sources = new Map<string,{requests:number; sold:number; returned:number}>();
+  for (const lead of rows ?? []) {
+    const key = lead.source || t("Untagged");
+    const stats = sources.get(key) ?? {requests:0,sold:0,returned:0};
+    stats.requests++;
+    if (lead.stage === "won") {
+      stats.sold++;
+      if (lead.attended_count >= 2) stats.returned++;
+    }
+    sources.set(key,stats);
+  }
   const sales = rows?.filter((r) => r.stage === "won") ?? [];
   const current = list?.find((r) => r.id === focus) ?? list?.[0];
   const p = data.pupils.find((p) => p.id === current?.pupil);
@@ -141,6 +153,14 @@ export function Leads({
               </strong>
             </div>
           </div>
+          {sources.size>0 && <details>
+            <summary>{t("Conversion by source")}</summary>
+            {Array.from(sources,([source,s])=><div key={source} data-testid="source-summary" className={css.summary}>
+              <b>{source}</b>
+              <span>{s.sold}/{s.requests} · {Math.round(s.sold*100/s.requests)}%<br/><small>{t("Sales / requests")}</small></span>
+              <span>{s.sold ? s.returned+"/"+s.sold : "—"}<br/><small>{t("Attended 2+ classes after purchase")}</small></span>
+            </div>)}
+          </details>}
           <div className={css.tabs}>
             {(["all", ...stages] as const).map((s) => (
               <button

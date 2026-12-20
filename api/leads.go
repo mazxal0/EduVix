@@ -8,7 +8,9 @@ import (
 
 func (s server) leads(c *fiber.Ctx) error {
 	return s.jsonQuery(c, `SELECT coalesce(json_agg(t ORDER BY t.starts DESC),'[]') FROM (
- SELECT l.lead AS id,l.guest AS name,l.email,l.starts,l.duration,l.booked,l.stage,l.source,l.memo,l.pupil,l.sale,l.sold_at,p.total,p.left_count
+ SELECT l.lead AS id,l.guest AS name,l.email,l.starts,l.duration,l.booked,l.stage,l.source,l.memo,l.pupil,l.sale,l.sold_at,p.total,p.left_count,
+ (SELECT count(*) FROM lessons a WHERE a.owner=l.owner AND a.pupil=l.pupil AND a.state='done'
+ AND a.starts>=l.sold_at AND a.starts<=now()) AS attended_count
  FROM trials l LEFT JOIN packs p ON p.owner=l.owner AND l.pack=p.id WHERE l.owner=$1 AND l.guest IS NOT NULL)t`, current(c).ID)
 }
 func changeLead(tx *sql.Tx, in commandInput, out fiber.Map) error {

@@ -853,5 +853,8 @@
   "No classes scheduled": "Пока нет запланированных занятий",
   "Join class": "Подключиться",
   "Fill missing numbers": "Дополнить по номерам",
-  "Use estimated time": "Поставить расчётное время"
+  "Use estimated time": "Поставить расчётное время",
+  "Conversion by source": "Конверсия по источникам",
+  "Sales / requests": "Продажи / заявки",
+  "Attended 2+ classes after purchase": "Посетили от двух занятий после покупки"
 }
