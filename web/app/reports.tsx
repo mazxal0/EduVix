@@ -279,12 +279,28 @@ export function Dashboard(
           </button>
         }
       />
-      {!data.settings.onboarded && (
-        <button className="welcome" onClick={() => open({ type: "onboard" })}>
-          {tr("Set a subject and rate to schedule lessons faster")}{" "}
-          <ChevronRight size={18} />
-        </button>
-      )}
+      {(() => {
+        const steps = [
+          { label: tr("Subject and rate"), type: "onboard", done: data.settings.onboarded },
+          { label: tr("First student"), type: "pupil", done: data.pupils.some(p => !p.archived) },
+          { label: tr("First lesson"), type: "lesson", done: data.lessons.some(l => !l.state.endsWith("cancelled")) },
+        ];
+        const completed = steps.filter(s => s.done).length;
+        return completed < steps.length && (
+          <section className="card" data-testid="setup">
+            <strong>{tr("Getting started")} · {completed}/3</strong>
+            <div style={{display:"flex", gap:8,flexWrap:"wrap",marginBlock:12}}>
+              {steps.map(({label,type,done}, i) =>
+                <button key={type} className="button" disabled={done || (type === "lesson" && !steps[1].done)}
+                  onClick={() => open({type})}>
+                  {done ? <Check size={16}/> : i+1} {label}
+                </button>)}
+            </div>
+            <Link href="/teacher/settings">{tr("Set up trial booking")}</Link> ·{" "}
+            <Link href="/teacher/crm">{tr("Review trial requests")}</Link>
+          </section>
+        );
+      })()}
       <div className="stats">
         {values.map(([label, n, prior, money, Icon]) => (
           <article key={label}>

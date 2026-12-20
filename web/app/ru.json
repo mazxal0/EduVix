@@ -841,5 +841,11 @@
   "Create student record": "Создать карточку ученика",
   "Link record": "Привязать карточку",
   "Private note": "Заметка преподавателя",
-  "Save note": "Сохранить заметку"
+  "Save note": "Сохранить заметку",
+  "Getting started": "Первые шаги",
+  "Subject and rate": "Предмет и ставка",
+  "First student": "Первый ученик",
+  "First lesson": "Первое занятие",
+  "Set up trial booking": "Настроить запись на пробное",
+  "Review trial requests": "Разобрать заявки"
 }
