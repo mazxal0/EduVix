@@ -15,6 +15,19 @@ test("Russian legal drafts remain readable in both locales", async ({
   await page.goto("/login?register=1");
   await expect(page.locator("input[name=terms]")).not.toBeChecked();
 });
+test("all document numbers stay on one baseline",async({page})=>{
+ await page.goto("/legal/terms")
+ await page.evaluate(()=>document.fonts.ready)
+ for(const width of [320,390,768,1024,1440]){
+ await page.setViewportSize({width,height:900})
+ const result=await page.locator("aside nav small").evaluateAll(nodes=>nodes.map(el=>{
+ const range=document.createRange();range.selectNodeContents(el)
+ return {lines:range.getClientRects().length,left:el.getBoundingClientRect().left}
+ }))
+ expect(result).toHaveLength(9)
+ expect(result.every(n=>n.lines===1&&n.left===result[0].left)).toBeTruthy()
+ }
+})
 test("document versions checked by API", async ({ request }) => {
   const data = {
     name: "Anna",
