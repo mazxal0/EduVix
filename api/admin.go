@@ -10,7 +10,7 @@ import (
 )
 
 func (s server) users(c *fiber.Ctx) error {
-	return s.list(c, "SELECT id,name,email,role,active,created_at FROM users ORDER BY id")
+	return s.list(c, "SELECT id,name,email,role,active,created_at FROM users WHERE closed_at IS NULL ORDER BY id")
 }
 func (s server) saveUser(c *fiber.Ctx) error {
 	var in accountInput
@@ -40,7 +40,7 @@ func (s server) saveUser(c *fiber.Ctx) error {
 	}
 	defer tx.Rollback()
 	var previous string
-	if err = tx.QueryRowContext(ctx, "SELECT email FROM users WHERE id=$1 FOR UPDATE", target).Scan(&previous); err != nil {
+	if err = tx.QueryRowContext(ctx, "SELECT email FROM users WHERE id=$1 AND closed_at IS NULL FOR UPDATE", target).Scan(&previous); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return fiber.ErrNotFound
 		}
@@ -84,5 +84,5 @@ func accountError(err error) error {
 	return err
 }
 func (s server) stats(c *fiber.Ctx) error {
-	return s.jsonQuery(c, "SELECT json_build_object('users',(SELECT COUNT(*) FROM users),'active',(SELECT COUNT(*) FROM users WHERE active),'teachers',(SELECT COUNT(*) FROM users WHERE active AND role='teacher'),'students',(SELECT COUNT(*) FROM users WHERE active AND role='student'),'works',(SELECT COUNT(*) FROM works),'attempts',(SELECT COUNT(*) FROM attempts),'recent',(SELECT COUNT(*) FROM attempts WHERE submitted_at >= now()-interval '7 days'))")
+	return s.jsonQuery(c, "SELECT json_build_object('users',(SELECT COUNT(*) FROM users WHERE closed_at IS NULL),'active',(SELECT COUNT(*) FROM users WHERE active),'teachers',(SELECT COUNT(*) FROM users WHERE active AND role='teacher'),'students',(SELECT COUNT(*) FROM users WHERE active AND role='student'),'works',(SELECT COUNT(*) FROM works),'attempts',(SELECT COUNT(*) FROM attempts),'recent',(SELECT COUNT(*) FROM attempts WHERE submitted_at >= now()-interval '7 days'))")
 }

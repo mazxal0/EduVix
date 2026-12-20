@@ -799,5 +799,14 @@
   "Recovery codes replaced": "Резервные коды заменены",
   "Recovery code used": "Вход по резервному коду",
   "Session closed": "Сеанс завершён",
-  "Account updated by administrator": "Администратор обновил аккаунт"
+  "Account updated by administrator": "Администратор обновил аккаунт",
+  "Data and permissions": "Данные и разрешения",
+  "User agreement version": "Редакция соглашения",
+  "Withdraw publication consent": "Отозвать согласие на публикацию",
+  "Export profile and submissions": "Скачать профиль и отправленные ответы",
+  "Close account": "Закрыть аккаунт",
+  "Permanently close this account?": "Закрыть аккаунт без возможности восстановления?",
+  "Access, profile, invitations and tutor bookings will be removed. Lesson records, files, submissions and financial history may remain. Export your data first.": "Доступ, профиль, приглашения и заявки к преподавателю будут удалены. Журнал занятий, файлы, ответы и история расчётов могут сохраниться. Сначала скачайте свои данные.",
+  "Confirm password": "Подтвердите пароль",
+  "Close my account permanently": "Закрыть аккаунт навсегда"
 }

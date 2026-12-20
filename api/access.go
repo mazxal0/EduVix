@@ -66,7 +66,7 @@ func (s server) visit(c *fiber.Ctx) error {
 }
 func (s server) product(c *fiber.Ctx) error {
 	return s.jsonQuery(c, `SELECT json_build_object(
- 'teachers',(select coalesce(json_agg(t),'[]') from (select name,email,id,revision,trial_end,paid_until,plan from studios join users on owner=id order by id desc)t),
+ 'teachers',(select coalesce(json_agg(t),'[]') from (select name,email,id,revision,trial_end,paid_until,plan from studios join users on owner=id where closed_at is null order by id desc)t),
  'audit',(select coalesce(json_agg(t),'[]') from (select owner,actor,event,created_at,result from changes where event like 'subscription_%' order by created_at desc limit 100)t),
  'metrics',(select json_build_object('DAU',count(distinct actor) filter(where created_at>now()-interval '1 day'),'WAU',count(distinct actor) filter(where created_at>now()-interval '7 days'),'MAU',count(distinct actor)) from product_events where event='active' and created_at>now()-interval '30 days'),
  'events',(select coalesce(json_object_agg(event,n),'{}') from (select event,count(*) n from product_events where event<>'active' group by event)t))`)

@@ -206,6 +206,9 @@ func (s server) app() *fiber.App {
 	auth.Post("/logout", s.logout)
 	auth.Delete("/sessions/others", s.revokeOthers)
 	auth.Get("/security", s.activity)
+	auth.Get("/privacy", s.privacy)
+	auth.Delete("/account", allow("teacher", "student"), limiter.New(limiter.Config{Max: 6, Expiration: time.Minute, KeyGenerator: func(c *fiber.Ctx) string { return strconv.FormatInt(current(c).ID, 10) }}), s.closeAccount)
+	auth.Delete("/teacher/telegram", allow("teacher"), s.botSettings)
 	auth.Delete("/sessions/:id", s.revokeSession)
 	auth.Get("/mfa", s.mfaStatus)
 	auth.Post("/mfa/:action", limiter.New(limiter.Config{Max: 10, Expiration: time.Minute, KeyGenerator: func(c *fiber.Ctx) string { return strconv.FormatInt(current(c).ID, 10) }}), s.mfaManage)
@@ -219,7 +222,7 @@ func (s server) app() *fiber.App {
 	teacher.Get("/page", s.tutorPage)
 	teacher.Get("/telegram", s.botSettings)
 	teacher.Post("/telegram", s.botSettings)
-	teacher.Delete("/telegram", s.botSettings)
+
 	teacher.Get("/traffic", s.traffic)
 	teacher.Get("/trials", s.trials)
 	teacher.Post("/trials", s.addTrial)
@@ -400,7 +403,7 @@ func (s server) profile(c *fiber.Ctx) error {
 		return fiber.NewError(400, "Check your name and theme")
 	}
 	u := current(c)
-	if _, err := s.db.ExecContext(c.UserContext(), "UPDATE users SET name=$1,theme=$2 WHERE id=$3", in.Name, in.Theme, u.ID); err != nil {
+	if _, err := s.db.ExecContext(c.UserContext(), "UPDATE users SET name=$1,theme=$2 WHERE id=$3 AND closed_at IS NULL", in.Name, in.Theme, u.ID); err != nil {
 		return err
 	}
 	u.Name, u.Theme = in.Name, in.Theme

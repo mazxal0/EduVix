@@ -193,6 +193,7 @@ export function Metrics({ items }: { items: [string, string | number][] }) {
     </div>
   );
 }
+import { Privacy } from "./privacy";
 import { Factor } from "./factor";
 
 import { LegalCheck } from "./legal/check";
@@ -799,6 +800,7 @@ function Profile() {
       <Link href="/legal">{tr("Legal documents (RU)")}</Link>
       <Factor />
       <OtherSessions />
+      <Privacy />
     </>
   );
 }

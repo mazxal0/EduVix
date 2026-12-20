@@ -194,3 +194,5 @@ ALTER TABLE sessions ADD COLUMN IF NOT EXISTS device text NOT NULL DEFAULT '—'
 CREATE UNIQUE INDEX IF NOT EXISTS session_public_id ON sessions(session_id);
 CREATE TABLE IF NOT EXISTS security_log(id bigserial PRIMARY KEY,account bigint NOT NULL REFERENCES users(id) ON DELETE CASCADE,event text NOT NULL,device text NOT NULL,created_at timestamptz NOT NULL DEFAULT now());
 CREATE INDEX IF NOT EXISTS security_by_user ON security_log(account,id DESC);
+
+ALTER TABLE users ADD COLUMN IF NOT EXISTS closed_at timestamptz;
