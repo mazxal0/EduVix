@@ -19,7 +19,7 @@ test("language persists across routes, forms, task lists and snapshots", async (
   await page.goto("/features");
   await page.getByRole("button",{name:"EN",exact:true}).click();
   await expect(lang).toHaveAttribute("lang","en");
-  await expect(page.getByText("Teaching tools.")).toBeVisible();
+  await expect(page.getByRole("heading",{name:"Teaching tools."})).toBeVisible();
   await page.goto("/login?register=1");
   await page.getByLabel("Name",{exact:true}).fill("Ирина");
   await page.getByRole("button",{name:"RU",exact:true}).click();

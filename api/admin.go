@@ -1,6 +1,7 @@
 package main
 
 import (
+	"database/sql"
 	"errors"
 	"strings"
 
@@ -38,6 +39,13 @@ func (s server) saveUser(c *fiber.Ctx) error {
 		return err
 	}
 	defer tx.Rollback()
+	var previous string
+	if err = tx.QueryRowContext(ctx, "SELECT email FROM users WHERE id=$1 FOR UPDATE", target).Scan(&previous); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return fiber.ErrNotFound
+		}
+		return err
+	}
 	r, err := tx.ExecContext(ctx, "UPDATE users SET name=$2,verified=verified AND email=$3,email=$3,password_hash=COALESCE(NULLIF($4,''),password_hash),active=COALESCE($5,active) WHERE id=$1", target, in.Name, in.Email, hash, in.Active)
 	if err != nil {
 		return accountError(err)
@@ -49,7 +57,10 @@ func (s server) saveUser(c *fiber.Ctx) error {
 	if n == 0 {
 		return fiber.NewError(404, "Account not found")
 	}
-	if hash != "" || (in.Active != nil && !*in.Active) {
+	if previous != in.Email || hash != "" || (in.Active != nil && !*in.Active) {
+		if _, err = tx.Exec("DELETE FROM bot_links WHERE owner=$1", target); err != nil {
+			return err
+		}
 		if _, err = tx.Exec("DELETE FROM account_links WHERE actor=$1", target); err != nil {
 			return err
 		}

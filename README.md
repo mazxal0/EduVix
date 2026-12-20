@@ -2,6 +2,8 @@
 
 EduVix is a Russian and English workspace for tutors and students. Schedule lessons, track payments, build EGE practice papers and review individual attempts.
 
+See the [launch checklist and payment design](LAUNCH.md) before processing real data or taking payments.
+
 ## Run locally
 
 Install Docker Compose. Copy .env.example to .env only on first setup. Replace the database, storage and administrator credentials. Keep .env private.

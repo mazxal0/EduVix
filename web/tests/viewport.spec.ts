@@ -101,6 +101,7 @@ test("layouts EduVix and navigation", async ({ page }) => {
   await page.keyboard.press("Control+k");
   await expect(page.locator(".palette")).toBeVisible();
   await page.getByLabel("Quick search").fill("Kira");
+  await expect(page.getByRole("link",{name:"Kira Orlova"})).toBeVisible();
   await page.getByLabel("Quick search").press("Enter");
   await expect(
     page.getByRole("dialog", { name: "Student record" }),

@@ -127,6 +127,9 @@ func (s server) redeem(c *fiber.Ctx) error {
 		if _, err = tx.Exec("UPDATE users SET password_hash=$2 WHERE id=$1", id, string(hash)); err != nil {
 			return err
 		}
+		if _, err = tx.Exec("DELETE FROM bot_links WHERE owner=$1", id); err != nil {
+			return err
+		}
 		_, err = tx.Exec("DELETE FROM sessions WHERE user_id=$1", id)
 	} else {
 		_, err = tx.Exec("UPDATE users SET verified=true WHERE id=$1", id)

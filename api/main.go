@@ -18,6 +18,7 @@ import (
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/limiter"
+	"github.com/gofiber/fiber/v2/middleware/recover"
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/minio/minio-go/v7"
 )
@@ -71,6 +72,14 @@ type workInput struct {
 }
 
 func main() {
+	if os.Getenv("COOKIE_SECURE") == "true" {
+		for _, key := range []string{"ADMIN_PASSWORD", "PGPASSWORD", "S3_SECRET_KEY"} {
+			value := os.Getenv(key)
+			if strings.HasPrefix(value, "replace-this-") || len(value) < 16 {
+				log.Fatalf("Set a unique production secret for %s (minimum 16 bytes)", key)
+			}
+		}
+	}
 	dsn := os.Getenv("DATABASE_URL")
 	if dsn == "" {
 		dsn = "user=vektor dbname=vektor sslmode=disable"
@@ -139,7 +148,7 @@ func main() {
 }
 
 func (s server) app() *fiber.App {
-	app := fiber.New(fiber.Config{BodyLimit: 6 << 20, ErrorHandler: func(c *fiber.Ctx, err error) error {
+	app := fiber.New(fiber.Config{ProxyHeader: "X-EduVix-Client", EnableIPValidation: true, ReadTimeout: 20 * time.Second, IdleTimeout: 60 * time.Second, BodyLimit: 6 << 20, ErrorHandler: func(c *fiber.Ctx, err error) error {
 		var problem *fiber.Error
 		if errors.As(err, &problem) {
 			return c.Status(problem.Code).JSON(fiber.Map{"error": localMessage(russian(c), problem.Message)})
@@ -147,6 +156,7 @@ func (s server) app() *fiber.App {
 		log.Printf("API error: %T", err)
 		return c.Status(500).JSON(fiber.Map{"error": localMessage(russian(c), "Request failed")})
 	}})
+	app.Use(recover.New())
 	api := app.Group("/api", func(c *fiber.Ctx) error {
 		c.Set("Cache-Control", "no-store")
 		kind := strings.ToLower(c.Get("Content-Type"))
@@ -165,7 +175,7 @@ func (s server) app() *fiber.App {
 	})
 	api.Post("/forgot", limiter.New(limiter.Config{Max: 20, Expiration: time.Minute}), s.mailLink)
 	api.Post("/redeem", limiter.New(limiter.Config{Max: 30, Expiration: time.Minute}), s.redeem)
-	api.Post("/login", limiter.New(limiter.Config{Max: 60, Expiration: time.Minute}), s.login)
+	api.Post("/login", limiter.New(limiter.Config{Max: 60, Expiration: time.Minute}), limiter.New(limiter.Config{Max: 12, Expiration: time.Minute, SkipSuccessfulRequests: true, KeyGenerator: loginKey}), s.login)
 	api.Post("/register", limiter.New(limiter.Config{Max: 60, Expiration: time.Minute}), s.register)
 	api.Get("/share/:token", s.setInfo)
 	api.Get("/join/:token", s.inviteInfo)
@@ -186,6 +196,7 @@ func (s server) app() *fiber.App {
 	auth.Put("/me", s.profile)
 	auth.Post("/verify-email", limiter.New(limiter.Config{Max: 20, Expiration: time.Minute}), s.mailLink)
 	auth.Post("/logout", s.logout)
+	auth.Delete("/sessions/others", s.revokeOthers)
 	auth.Get("/works", allow("teacher", "student"), s.works)
 	auth.Get("/works/:id", allow("teacher", "student"), s.work)
 	auth.Post("/works/:id/submit", allow("student"), s.submit)
@@ -219,7 +230,7 @@ func (s server) app() *fiber.App {
 	teacher.Post("/invite", s.invite)
 	teacher.Post("/pupils/:id/invite", s.pupilInvite)
 	teacher.Delete("/pupils/:id/invite", s.pupilInvite)
-	teacher.Post("/media", s.uploadImage)
+	teacher.Post("/media", limiter.New(limiter.Config{Max: 30, Expiration: time.Minute, KeyGenerator: func(c *fiber.Ctx) string { return strconv.FormatInt(current(c).ID, 10) }}), s.uploadImage)
 	teacher.Put("/works/:id/review", s.reviewWork)
 	teacher.Post("/generate", limiter.New(limiter.Config{Max: 10, Expiration: time.Minute, KeyGenerator: func(c *fiber.Ctx) string { return strconv.FormatInt(current(c).ID, 10) }}), s.generateTask)
 	admin := auth.Group("/admin", allow("admin"))
@@ -248,7 +259,7 @@ func sessionToken() (string, error) {
 }
 func digest(raw string) string { h := sha256.Sum256([]byte(raw)); return hex.EncodeToString(h[:]) }
 func (s server) authenticate(c *fiber.Ctx) error {
-	token := c.Cookies("vektor_session")
+	token := c.Cookies(s.cookieName())
 	if len(token) != 64 {
 		return fiber.NewError(401, "Sign in")
 	}
@@ -281,7 +292,7 @@ func validText(v string, max int) bool { return v != "" && len([]rune(v)) <= max
 func subject(v string) bool            { return v == "cs" || v == "math" }
 func parseID(v string) int64           { n, _ := strconv.ParseInt(v, 10, 64); return n }
 func (s server) cookie(c *fiber.Ctx, value string, maxAge int) {
-	c.Cookie(&fiber.Cookie{Name: "vektor_session", Value: value, Path: "/", HTTPOnly: true, Secure: s.secure, SameSite: "Lax", MaxAge: maxAge})
+	c.Cookie(&fiber.Cookie{Name: s.cookieName(), Value: value, Path: "/", HTTPOnly: true, Secure: s.secure, SameSite: "Lax", MaxAge: maxAge})
 }
 func (s server) login(c *fiber.Ctx) error {
 	var in accountInput
@@ -291,11 +302,18 @@ func (s server) login(c *fiber.Ctx) error {
 	var u user
 	var hash string
 	ctx := c.UserContext()
-	err := s.db.QueryRowContext(ctx, "SELECT id,name,email,role,theme,password_hash FROM users WHERE email=$1 AND active", strings.ToLower(strings.TrimSpace(in.Email))).Scan(&u.ID, &u.Name, &u.Email, &u.Role, &u.Theme, &hash)
+	err := s.db.QueryRowContext(ctx, "SELECT id,name,email,role,theme,verified,password_hash FROM users WHERE email=$1 AND active", strings.ToLower(strings.TrimSpace(in.Email))).Scan(&u.ID, &u.Name, &u.Email, &u.Role, &u.Theme, &u.Verified, &hash)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return err
 	}
-	if err != nil || !passwordOK(hash, in.Password) {
+	if !validPassword(in.Password) {
+		return fiber.NewError(401, "Incorrect email or password")
+	}
+	if err != nil {
+		derive(in.Password, make([]byte, 16))
+		return fiber.NewError(401, "Incorrect email or password")
+	}
+	if !passwordOK(hash, in.Password) {
 		return fiber.NewError(401, "Incorrect email or password")
 	}
 	b := make([]byte, 32)
@@ -303,11 +321,15 @@ func (s server) login(c *fiber.Ctx) error {
 		return err
 	}
 	token := hex.EncodeToString(b)
-	if _, err = s.db.ExecContext(ctx, "DELETE FROM sessions WHERE expires_at<=now() OR token=$1", digest(c.Cookies("vektor_session"))); err != nil {
+	if _, err = s.db.ExecContext(ctx, "DELETE FROM sessions WHERE expires_at<=now() OR token=$1", digest(c.Cookies(s.cookieName()))); err != nil {
 		return err
 	}
-	if _, err = s.db.ExecContext(ctx, "INSERT INTO sessions VALUES($1,$2,now()+interval '7 days')", digest(token), u.ID); err != nil {
+	res, err := s.db.ExecContext(ctx, `INSERT INTO sessions(token,user_id,expires_at) SELECT $1,id,now()+interval '7 days' FROM users WHERE id=$2 AND active AND password_hash=$3 AND email=$4 FOR UPDATE`, digest(token), u.ID, hash, u.Email)
+	if err != nil {
 		return err
+	}
+	if n, _ := res.RowsAffected(); n != 1 {
+		return fiber.ErrUnauthorized
 	}
 	if strings.HasPrefix(hash, "$2") {
 		if next, e := passwordHash(in.Password); e == nil {
@@ -318,7 +340,7 @@ func (s server) login(c *fiber.Ctx) error {
 	return c.JSON(u)
 }
 func (s server) logout(c *fiber.Ctx) error {
-	if _, err := s.db.ExecContext(c.UserContext(), "DELETE FROM sessions WHERE token=$1", digest(c.Cookies("vektor_session"))); err != nil {
+	if _, err := s.db.ExecContext(c.UserContext(), "DELETE FROM sessions WHERE token=$1", digest(c.Cookies(s.cookieName()))); err != nil {
 		return err
 	}
 	s.cookie(c, "", -1)

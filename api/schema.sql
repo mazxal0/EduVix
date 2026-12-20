@@ -164,3 +164,7 @@ CREATE INDEX IF NOT EXISTS traffic_day ON traffic(owner,at_time);
 
 CREATE TABLE IF NOT EXISTS packs(id bigserial PRIMARY KEY,owner bigint NOT NULL,pupil bigint NOT NULL,total int NOT NULL,left_count int NOT NULL CHECK(left_count BETWEEN 0 AND total),balance bigint NOT NULL CHECK(balance>=0),FOREIGN KEY(owner,pupil) REFERENCES pupils(owner,id));
 ALTER TABLE lessons ADD COLUMN IF NOT EXISTS pack bigint REFERENCES packs(id);
+
+ALTER TABLE media ADD COLUMN IF NOT EXISTS size_bytes bigint NOT NULL DEFAULT 5242880;
+CREATE INDEX IF NOT EXISTS media_owner ON media(teacher_id);
+CREATE INDEX IF NOT EXISTS sessions_user ON sessions(user_id);

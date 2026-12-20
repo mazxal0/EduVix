@@ -5,6 +5,11 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	_ "golang.org/x/image/webp"
+	"image"
+	_ "image/gif"
+	_ "image/jpeg"
+	_ "image/png"
 	"io"
 	"net/http"
 	"os"
@@ -40,16 +45,38 @@ func (s server) uploadImage(c *fiber.Ctx) error {
 	if kind != "image/jpeg" && kind != "image/png" && kind != "image/webp" && kind != "image/gif" {
 		return fiber.NewError(400, "Supported formats include JPEG, PNG, WebP and GIF")
 	}
+	cfg, _, err := image.DecodeConfig(bytes.NewReader(data))
+	if err != nil || cfg.Width <= 0 || cfg.Height <= 0 || cfg.Width > 8192 || cfg.Height > 8192 || int64(cfg.Width)*int64(cfg.Height) > 16000000 {
+		return bad("Invalid image or resolution too high")
+	}
 	key, err := publicToken()
 	if err != nil {
 		return err
 	}
 	ctx := c.UserContext()
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if _, err = tx.Exec("SELECT owner FROM studios WHERE owner=$1 FOR UPDATE", current(c).ID); err != nil {
+		return err
+	}
+	var used int64
+	if err = tx.QueryRow("SELECT coalesce(sum(size_bytes),0) FROM media WHERE teacher_id=$1", current(c).ID).Scan(&used); err != nil {
+		return err
+	}
+	if used+int64(len(data)) > 512<<20 {
+		return fiber.NewError(413, "Image quota reached")
+	}
 	if _, err = s.storage.PutObject(ctx, s.bucket, key, bytes.NewReader(data), int64(len(data)), minio.PutObjectOptions{ContentType: kind}); err != nil {
 		return err
 	}
-	if _, err = s.db.ExecContext(ctx, "INSERT INTO media(id,teacher_id) VALUES($1,$2)", key, current(c).ID); err != nil {
+	if _, err = tx.ExecContext(ctx, "INSERT INTO media(id,teacher_id,size_bytes) VALUES($1,$2,$3)", key, current(c).ID, len(data)); err != nil {
 		_ = s.storage.RemoveObject(ctx, s.bucket, key, minio.RemoveObjectOptions{})
+		return err
+	}
+	if err = tx.Commit(); err != nil {
 		return err
 	}
 	return c.Status(201).JSON(fiber.Map{"id": key})

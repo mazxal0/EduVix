@@ -1,3 +1,4 @@
+import {headers} from "next/headers";
 import {serverText} from "./server-language";
 import {redirect} from 'next/navigation';
 import {Landing} from './public-site';
@@ -9,6 +10,6 @@ export default async function Page({searchParams}:{searchParams:Promise<{next?:s
  const {next,register}=await searchParams;
  if(next||register)redirect('/login?'+new URLSearchParams({...typeof next==='string'?{next}:{},...register==='1'?{register:'1'}:{}}).toString());
  const description={'@context':'https://schema.org','@type':'WebSite',name:'EduVix',url:siteURL().href,inLanguage:tr("en-GB"),description:tr("Tutor workspace for scheduling, assignments and payments.")};
- return <><Landing/><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(description).replace(/</g,'\\u003c')}}/></>;
+ return <><Landing/><script nonce={(await headers()).get("x-nonce")??undefined} type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(description).replace(/</g,'\\u003c')}}/></>;
 }
 

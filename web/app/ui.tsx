@@ -1,6 +1,6 @@
 "use client";
-import type {Translator} from "./messages";
-import {useText,LanguageSwitch} from "./language";
+import type { Translator } from "./messages";
+import { useText, LanguageSwitch } from "./language";
 
 import { Select } from "./select";
 import { AccountLink, Verify } from "./mail";
@@ -40,29 +40,30 @@ import type { Role, User } from "./model";
 import { AdminPage } from "./admin";
 import { LearningPage } from "./learning";
 
-const navigation = (tr: Translator) => ({
-  teacher: [
-    ["overview", tr("Home"), LayoutGrid],
-    ["schedule", tr("Schedule"), CalendarDays],
-    ["students", tr("Students"), UsersRound],
-    ["lessons", tr("Lessons"), Clock3],
-    ["homework", tr("Homework"), ClipboardList],
-    ["constructor", tr("Builder"), Workflow],
-    ["tasks", tr("Task bank"), BookOpen],
-    ["finance", tr("Finances"), Wallet],
-    ["analytics", tr("Analytics"), ChartNoAxesColumn],
-    ["settings", tr("Settings"), Settings],
-  ],
-  student: [
-    ["overview", tr("My overview"), LayoutGrid],
-    ["assignments", tr("My assignments"), ClipboardList],
-    ["progress", tr("My progress"), Activity],
-  ],
-  admin: [
-    ["overview", tr("Activity"), ChartNoAxesColumn],
-    ["users", tr("Users"), UsersRound],
-  ],
-} as const);
+const navigation = (tr: Translator) =>
+  ({
+    teacher: [
+      ["overview", tr("Home"), LayoutGrid],
+      ["schedule", tr("Schedule"), CalendarDays],
+      ["students", tr("Students"), UsersRound],
+      ["lessons", tr("Lessons"), Clock3],
+      ["homework", tr("Homework"), ClipboardList],
+      ["constructor", tr("Builder"), Workflow],
+      ["tasks", tr("Task bank"), BookOpen],
+      ["finance", tr("Finances"), Wallet],
+      ["analytics", tr("Analytics"), ChartNoAxesColumn],
+      ["settings", tr("Settings"), Settings],
+    ],
+    student: [
+      ["overview", tr("My overview"), LayoutGrid],
+      ["assignments", tr("My assignments"), ClipboardList],
+      ["progress", tr("My progress"), Activity],
+    ],
+    admin: [
+      ["overview", tr("Activity"), ChartNoAxesColumn],
+      ["users", tr("Users"), UsersRound],
+    ],
+  }) as const;
 
 const Session = createContext<{
   user: User;
@@ -76,7 +77,7 @@ export function useData<T>(
   path: string | null,
   version = 0,
 ): { data?: T; error?: string; status?: number } {
-  const locale=useText()("en-GB");
+  const locale = useText()("en-GB");
   const [state, setState] = useState<{
     path: string | null;
     version: number;
@@ -106,7 +107,7 @@ export function useData<T>(
 }
 
 export function useAction() {
- const tr=useText();
+  const tr = useText();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const lock = useRef(false);
@@ -118,9 +119,7 @@ export function useAction() {
     try {
       await action();
     } catch (error) {
-      setError(
-        error instanceof Error ? error.message : tr("Action failed"),
-      );
+      setError(error instanceof Error ? error.message : tr("Action failed"));
     } finally {
       lock.current = false;
       setBusy(false);
@@ -137,7 +136,7 @@ export function ErrorLine({ message }: { message?: string }) {
   ) : null;
 }
 export function Loading() {
- const tr=useText();
+  const tr = useText();
   return (
     <p className="notice skeleton" role="status">
       {tr("Loading…")}
@@ -195,7 +194,7 @@ export function Metrics({ items }: { items: [string, string | number][] }) {
   );
 }
 function Brand() {
- const tr=useText();
+  const tr = useText();
   return (
     <Link href="/" className="brand" aria-label={tr("EduVix — home")}>
       <img src="/icon.svg" width="36" height="36" alt="" />
@@ -213,7 +212,7 @@ export function Login({
   next?: string;
   initialRegistration?: boolean;
 }) {
- const tr=useText();
+  const tr = useText();
   const [mode, change] = useState("");
   useEffect(() => {
     const type = location.hash.slice(1).split("=")[0];
@@ -254,7 +253,8 @@ export function Login({
           <h1>
             {tr("Time for")}
             <br />
-            {tr("students")}<span>.</span>
+            {tr("students")}
+            <span>.</span>
           </h1>
           <p>{tr("Manage lessons, grading and payments together.")}</p>
         </div>
@@ -262,7 +262,8 @@ export function Login({
           {tr("Help ↗")}
         </Link>
       </div>
-      <div className="login-body"><LanguageSwitch/>
+      <div className="login-body">
+        <LanguageSwitch />
         {mode ? (
           <AccountLink
             mode={mode}
@@ -275,7 +276,9 @@ export function Login({
           <form className="form" onSubmit={submit}>
             <div>
               <div className="eyebrow">{tr("Dashboard")}</div>
-              <h2>{register ? tr("Create account") : tr("Sign in to EduVix")}</h2>
+              <h2>
+                {register ? tr("Create account") : tr("Sign in to EduVix")}
+              </h2>
             </div>
             {register && (
               <>
@@ -354,7 +357,7 @@ export function Workspace({
   section: string;
   workId?: string;
 }) {
- const tr=useText();
+  const tr = useText();
   const router = useRouter();
   const session = useData<User>("/me");
   const [saved, setSaved] = useState<User>();
@@ -450,7 +453,8 @@ export function Workspace({
           </Link>
         ))}
       </nav>
-      <div className="side-foot"><LanguageSwitch/>
+      <div className="side-foot">
+        <LanguageSwitch />
         {role === "teacher" && (
           <>
             <Link href="/faq" title={tr("Help")}>
@@ -463,7 +467,9 @@ export function Workspace({
         <Link
           className="identity"
           href={"/" + role + "/profile"}
-          aria-label={(tr("Profile:") + " ") + user.name + ", " + labels(tr)[role]}
+          aria-label={
+            tr("Profile:") + " " + user.name + ", " + labels(tr)[role]
+          }
           aria-current={section === "profile" ? "page" : undefined}
           onClick={onNavigate}
         >
@@ -481,6 +487,15 @@ export function Workspace({
           onClick={() =>
             void logout.run(async () => {
               await api("/logout", "POST");
+              try {
+                for (const key of Object.keys(localStorage))
+                  if (
+                    key === "vektor-builder:" + user.id ||
+                    key.startsWith("vektor-work:" + user.id + ":")
+                  )
+                    localStorage.removeItem(key);
+              } catch {}
+
               router.replace("/login");
             })
           }
@@ -591,7 +606,10 @@ export function Workspace({
             {palette && (
               <Palette
                 close={() => show(false)}
-                pages={navigation(tr).teacher.map(([slug, label]) => [slug, label])}
+                pages={navigation(tr).teacher.map(([slug, label]) => [
+                  slug,
+                  label,
+                ])}
               />
             )}
           </>
@@ -601,8 +619,31 @@ export function Workspace({
   );
 }
 
+function OtherSessions() {
+  const tr = useText(),
+    a = useAction();
+  const [done, setDone] = useState(false);
+  return (
+    <section className="card narrow">
+      <button
+        className="button"
+        disabled={a.busy}
+        onClick={() =>
+          void a.run(async () => {
+            await api("/sessions/others", "DELETE");
+            setDone(true);
+          })
+        }
+      >
+        {tr("Sign out on other devices")}
+      </button>
+      {done && <p role="status">{tr("Other sessions closed")}</p>}
+      <ErrorLine message={a.error} />
+    </section>
+  );
+}
 function Profile() {
- const tr=useText();
+  const tr = useText();
   const { user, update } = useSession();
   const action = useAction();
   const [success, setSuccess] = useState(false);
@@ -654,23 +695,28 @@ function Profile() {
           {tr("Save")}
         </button>
       </form>
+      <OtherSessions />
     </>
   );
 }
 
 export function Hero({ student, href }: { student: boolean; href: string }) {
- const tr=useText();
+  const tr = useText();
   return (
     <section className="hero">
       <div>
         <div className="eyebrow">
           {student ? tr("Learning path") : tr("Group work")}
         </div>
-        <h2>{student ? tr("Exam preparation") : tr("Build your next assignment")}</h2>
+        <h2>
+          {student ? tr("Exam preparation") : tr("Build your next assignment")}
+        </h2>
         <p>
           {student
             ? tr("Open assignments and track your grades.")
-            : tr("Select tasks, assign them to a student and review their submission.")}
+            : tr(
+                "Select tasks, assign them to a student and review their submission.",
+              )}
         </p>
         <Link href={href} className="button hero-button">
           {student ? tr("My assignments") : tr("Open builder")}

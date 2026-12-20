@@ -23,6 +23,8 @@ func localMessage(ru bool, message string) string {
 }
 
 var russianMessages = map[string]string{
+	"Invalid image or resolution too high":                         "Повреждённое изображение или слишком большое разрешение",
+	"Image quota reached":                                          "Достигнут лимит хранения изображений",
 	"Check page design":                                            "Проверьте шаблон и цвет страницы",
 	"Check page sections":                                          "Проверьте заголовки и текст блоков",
 	"Check package size and price":                                 "Проверьте количество занятий и стоимость",
