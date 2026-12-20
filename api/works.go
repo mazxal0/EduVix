@@ -75,6 +75,34 @@ func grade(tasks []task, answers []string) (int, int, []bool) {
 	}
 	return score, total, marks
 }
+
+// Preview uses the teacher's draft only and never creates an attempt.
+func previewGrade(c *fiber.Ctx) error {
+	var in struct {
+		Tasks   []task
+		Answers []string
+	}
+	if err := decode(c, &in); err != nil {
+		return err
+	}
+	if len(in.Tasks) == 0 || len(in.Tasks) > 50 || len(in.Tasks) != len(in.Answers) {
+		return fiber.ErrBadRequest
+	}
+	total, manual := 0, 0
+	for _, t := range in.Tasks {
+		if t.Points < 1 || t.Points > 10000 || len(t.Answer) > 10000 {
+			return fiber.ErrBadRequest
+		}
+		if t.Format == "extended" {
+			manual += t.Points
+		} else {
+			total += t.Points
+		}
+	}
+	score, _, marks := grade(in.Tasks, in.Answers)
+	return c.JSON(fiber.Map{"score": score, "total": total, "manual": manual, "marks": marks})
+}
+
 func (s server) tasks(c *fiber.Ctx) error {
 	return s.list(c, "SELECT id,subject,number,title,prompt,answer,points,format,solution,media,topic,difficulty,estimate,comparison,demo_key FROM ("+localizedTasks+"$2"+demoJoin+") localized WHERE teacher_id=$1 ORDER BY subject,number,id", current(c).ID, demoOverlay(c))
 }

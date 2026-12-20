@@ -856,5 +856,9 @@
   "Use estimated time": "Поставить расчётное время",
   "Conversion by source": "Конверсия по источникам",
   "Sales / requests": "Продажи / заявки",
-  "Attended 2+ classes after purchase": "Посетили от двух занятий после покупки"
+  "Attended 2+ classes after purchase": "Посетили от двух занятий после покупки",
+  "Test grading": "Проверить вариант",
+  "Auto score": "Автобаллы",
+  "Manual review": "Ручная проверка",
+  "Check answer": "Проверьте ответ"
 }

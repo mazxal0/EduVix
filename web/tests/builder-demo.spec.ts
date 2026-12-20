@@ -40,6 +40,12 @@ test('demo bank, builder, draft and feedback',async({browser,page})=>{
  const preview=page.getByRole('dialog',{name:'Preview paper'});
  await expect(preview.locator('.preview-question')).toHaveCount(6);
  await expect(preview.getByText('Expected answer:')).toHaveCount(0);
+ await preview.locator("input").first().fill("test");
+ await preview.getByText("Test grading").click();
+ await expect(preview.locator(".proof-mark")).toHaveCount(6);
+ await expect(preview.locator("output")).toContainText("Auto score");
+ await preview.locator("input").first().clear();
+ await expect(preview.locator(".proof-mark")).toHaveCount(0);
  await preview.getByRole('button',{name:'Close'}).click();
 
  await page.setViewportSize({width:390,height:844});

@@ -236,6 +236,7 @@ func (s server) app() *fiber.App {
 	})
 	teacher.Post("/studio", s.command)
 	teacher.Get("/tasks", s.tasks)
+	teacher.Post("/preview-grade", previewGrade)
 	teacher.Post("/demo-bank", s.importDemoBank)
 	teacher.Put("/works/:id/comment", s.commentAttempt)
 	teacher.Post("/tasks", s.saveTask)
