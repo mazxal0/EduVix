@@ -376,6 +376,8 @@ th,td{padding:8px;border-bottom:1px solid var(--line)}
 .atelier .mobile-next{display:flex;width:100%;margin-top:16px;border-radius:12px}
 .atelier .variant-preview{border-radius:20px}
 .task-editor .preview-paper{background:var(--bg)}
+.review-search{display:block;width:100%;margin-bottom:14px;padding:14px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:14px}
+.answer-note{margin:12px 0;padding:16px;border-radius:14px;background:var(--soft);white-space:pre-wrap;overflow-wrap:anywhere}
 .formula-strip button{min-width:42px;font:italic 18px Georgia}
 @media(min-width:721px){
 .atelier .builder-side{position:sticky;top:16px;max-height:calc(100dvh - 40px);overflow:auto}

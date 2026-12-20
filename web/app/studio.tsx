@@ -153,6 +153,20 @@ const titles = (tr: Translator): Record<string, string> => ({
   onboard: tr("Set up your workspace"),
   view: tr("Student record"),
 });
+function ReviewQueue({rows}:{rows:Work[]}){
+ const tr=useText();
+ const [filter,select]=useState("all");
+ const [query,search]=useState("");
+ const status=(w:Work)=>w.pending?"review":w.score===null?"open":"done";
+ const found=rows.filter(w=>(w.student+" "+w.title).toLowerCase().includes(query.trim().toLowerCase()));
+ return <>
+ <input className="review-search" type="search" aria-label={tr("Student or assignment")} placeholder={tr("Student or assignment")} value={query} onChange={e=>search(e.target.value)}/>
+ <div className="atelier-row">{[["all",tr("All")],["review",tr("Awaiting review")],["done",tr("Checked")],["open",tr("Not submitted")]].map(([key,title])=>
+ <button key={key} aria-pressed={filter===key} onClick={()=>select(key)}>{title} · {found.filter(w=>key==="all"||status(w)===key).length}</button>)}</div>
+ <WorkList role="teacher" rows={found.filter(w=>filter==="all"||status(w)===filter)}/>
+ </>;
+}
+
 export function StudioPage({ section }: { section: string }) {
   const tr = useText();
   const [version, refresh] = useState(0);
@@ -167,7 +181,7 @@ export function StudioPage({ section }: { section: string }) {
   const query = useSearchParams();
   const { user } = useSession();
   const work = useData<Work[]>(
-    ["overview", "homework", "students"].includes(section) ? "/works" : null,
+    section==="homework"?"/teacher/reviews":["overview","students"].includes(section)?"/works":null,
   );
   const [now, tick] = useState(Date.now);
   useEffect(() => {
@@ -303,7 +317,7 @@ export function StudioPage({ section }: { section: string }) {
       {section === "homework" && (
         <>
           <Heading
-            title={tr("Homework")}
+            title={tr("Review center")}
             action={
               <Link className="button primary" href="/teacher/constructor">
                 <Plus size={18} />
@@ -313,7 +327,7 @@ export function StudioPage({ section }: { section: string }) {
           />
           {work.data ? (
             <section className="card">
-              <WorkList role="teacher" rows={work.data} />
+              <ReviewQueue rows={work.data}/>
             </section>
           ) : (
             !work.error && <Loading />

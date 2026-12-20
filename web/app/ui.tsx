@@ -49,7 +49,7 @@ const navigation = (tr: Translator) =>
       ["schedule", tr("Schedule"), CalendarDays],
       ["students", tr("Students"), UsersRound],
       ["lessons", tr("Lessons"), Clock3],
-      ["homework", tr("Homework"), ClipboardList],
+      ["homework", tr("Review center"), ClipboardList],
       ["constructor", tr("Builder"), Workflow],
       ["tasks", tr("Task bank"), BookOpen],
       ["finance", tr("Finances"), Wallet],

@@ -588,7 +588,7 @@ function WorkContent({
   const [now, setNow] = useState(Date.now);
   const student = role === "student";
   const review = data.score !== null;
-  const hasManual = data.tasks.some((t) => t.format === "extended");
+  const [graded,showSaved]=useState(false);
   const waiting = student && !review && data.minutes > 0 && !data.started_at;
   const remaining = data.ends_at
     ? Math.max(0, Math.ceil((Date.parse(data.ends_at) - now) / 1000))
@@ -746,7 +746,7 @@ function WorkContent({
                 answers: data.tasks.map((_, i) => draft[i] ?? ""),
               });
               clear();
-            } else if (!student && review && hasManual) {
+            } else if (!student && review) {
               await api(
                 "/teacher/works/" +
                   data.id +
@@ -755,8 +755,10 @@ function WorkContent({
                 "PUT",
                 {
                   points: data.tasks.map((_, i) => Number(f.get("points" + i))),
+                  comments:data.tasks.map((_,i)=>String(f.get("feedback"+i)??"").trim()),
                 },
               );
+              showSaved(true);
             } else return;
             onUpdate();
           });
@@ -832,12 +834,16 @@ function WorkContent({
                 <RichText text={t.solution} />
               </details>
             )}
+            {student && review && data.task_comments?.[i] && <blockquote className="answer-note"><b>{tr("Teacher feedback")}</b><p>{data.task_comments[i]}</p></blockquote>}
+            {!student && review && <label>{tr("Feedback on answer")} {i+1}
+              <textarea name={"feedback"+i} maxLength={1500} rows={2} defaultValue={data.task_comments?.[i]??""} onChange={()=>showSaved(false)}/>
+            </label>}
             {!student && review && t.format === "extended" && (
               <label>
                 {tr("Task score")} {i + 1}
                 <input
                   type="number"
-                  name={"points" + i}
+                  name={"points" + i} onChange={()=>showSaved(false)}
                   min="0"
                   max={t.points}
                   defaultValue={data.manual_points?.[i]}
@@ -853,9 +859,9 @@ function WorkContent({
             {tr("Submit assignment")}
           </button>
         )}
-        {!student && review && hasManual && (
+        {!student && review && (
           <button className="button primary" disabled={action.busy}>
-            {tr("Save scores")}
+            {graded?tr("Saved"):tr("Save review")}
           </button>
         )}
       </form>

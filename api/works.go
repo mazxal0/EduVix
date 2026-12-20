@@ -219,6 +219,9 @@ func scope(u user) string {
 const workColumns = "w.id,w.title,w.subject,w.due_date AS due,w.created_at,u.name AS student,jsonb_array_length(w.tasks) AS count,a.score,a.total,a.submitted_at,a.pending,w.minutes,w.started_at,CASE WHEN w.minutes>0 THEN w.started_at + w.minutes*interval '1 minute' END AS ends_at,w.max_attempts,w.current_attempt,w.feedback,a.attempt_no,w.instructions,a.teacher_comment"
 const workJoin = " FROM works w JOIN users u ON u.id=w.student_id LEFT JOIN attempts a ON a.work_id=w.id AND a.attempt_no=w.current_attempt WHERE "
 
+func (s server) reviews(c *fiber.Ctx) error {
+	return s.list(c, "SELECT "+workColumns+" FROM works w JOIN users u ON u.id=w.student_id LEFT JOIN attempts a ON a.work_id=w.id WHERE w.teacher_id=$1 ORDER BY a.pending DESC NULLS LAST,a.submitted_at DESC,w.id DESC", current(c).ID)
+}
 func (s server) works(c *fiber.Ctx) error {
 	u := current(c)
 	return s.list(c, "SELECT "+workColumns+workJoin+scope(u)+" ORDER BY w.id DESC", u.ID)
@@ -227,7 +230,7 @@ func (s server) work(c *fiber.Ctx) error {
 	u := current(c)
 	join := " FROM works w JOIN users u ON u.id=w.student_id LEFT JOIN attempts a ON a.work_id=w.id AND a.attempt_no=COALESCE(NULLIF($4,0),w.current_attempt) WHERE "
 	reveal := "($3='teacher' OR (a.work_id IS NOT NULL AND (w.feedback='each' OR (w.feedback='last' AND w.current_attempt>=w.max_attempts AND EXISTS(SELECT 1 FROM attempts last WHERE last.work_id=w.id AND last.attempt_no=w.current_attempt)))))"
-	query := "SELECT row_to_json(q) FROM (SELECT " + workColumns + ", CASE WHEN " + reveal + " THEN w.tasks WHEN $3='student' AND w.minutes>0 AND w.started_at IS NULL AND a.work_id IS NULL THEN '[]'::jsonb ELSE (SELECT jsonb_agg(value-'answer'-'solution' ORDER BY ord) FROM jsonb_array_elements(w.tasks) WITH ORDINALITY AS t(value,ord)) END AS tasks,a.answers,a.marks,a.manual_points" + join + scope(u) + " AND w.id=$2 AND ($4=0 OR a.work_id IS NOT NULL)) q"
+	query := "SELECT row_to_json(q) FROM (SELECT " + workColumns + ", CASE WHEN " + reveal + " THEN w.tasks WHEN $3='student' AND w.minutes>0 AND w.started_at IS NULL AND a.work_id IS NULL THEN '[]'::jsonb ELSE (SELECT jsonb_agg(value-'answer'-'solution' ORDER BY ord) FROM jsonb_array_elements(w.tasks) WITH ORDINALITY AS t(value,ord)) END AS tasks,a.answers,a.marks,a.manual_points,a.task_comments" + join + scope(u) + " AND w.id=$2 AND ($4=0 OR a.work_id IS NOT NULL)) q"
 	return s.jsonQuery(c, query, u.ID, parseID(c.Params("id")), u.Role, parseID(c.Query("attempt")))
 }
 func (s server) submit(c *fiber.Ctx) error {

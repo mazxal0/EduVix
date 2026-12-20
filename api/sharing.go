@@ -143,7 +143,10 @@ func (s server) startWork(c *fiber.Ctx) error {
 }
 
 func (s server) reviewWork(c *fiber.Ctx) error {
-	var in struct{ Points []int }
+	var in struct {
+		Points   []int
+		Comments []string
+	}
 	if err := decode(c, &in); err != nil {
 		return err
 	}
@@ -169,6 +172,19 @@ func (s server) reviewWork(c *fiber.Ctx) error {
 	if len(in.Points) != len(tasks) {
 		return fiber.NewError(400, "Check scores")
 	}
+	if in.Comments != nil && len(in.Comments) != len(tasks) {
+		return bad("Check scores")
+	}
+	for _, comment := range in.Comments {
+		if len([]rune(comment)) > 1500 {
+			return bad("Invalid data")
+		}
+	}
+	var notes any
+	if in.Comments != nil {
+		buf, _ := json.Marshal(in.Comments)
+		notes = string(buf)
+	}
 	score, manual := 0, false
 	for i, t := range tasks {
 		if t.Format == "extended" {
@@ -179,14 +195,17 @@ func (s server) reviewWork(c *fiber.Ctx) error {
 			score += in.Points[i]
 			marks[i] = in.Points[i] == t.Points
 		} else if marks[i] {
+			in.Points[i] = t.Points
 			score += t.Points
+		} else {
+			in.Points[i] = 0
 		}
 	}
-	if !manual {
+	if !manual && notes == nil {
 		return fiber.NewError(400, "No tasks require manual grading")
 	}
 	rawMarks, _ := json.Marshal(marks)
 	rawPoints, _ := json.Marshal(in.Points)
-	r, err := s.db.ExecContext(ctx, "UPDATE attempts SET score=$2,marks=$3::jsonb,manual_points=$4::jsonb,pending=false WHERE work_id=$1 AND attempt_no=$5", id, score, string(rawMarks), string(rawPoints), attemptNumber)
+	r, err := s.db.ExecContext(ctx, "UPDATE attempts SET score=$2,marks=$3::jsonb,manual_points=$4::jsonb,task_comments=coalesce($6::jsonb,task_comments),pending=false WHERE work_id=$1 AND attempt_no=$5", id, score, string(rawMarks), string(rawPoints), attemptNumber, notes)
 	return affected(c, r, err)
 }

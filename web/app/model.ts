@@ -9,7 +9,7 @@ export type Student = Pick<User, 'id' | 'name' | 'email'> & { assigned: number; 
 export type Format = 'short' | 'sequence' | 'extended';
 export type Task = { id: number; subject: Subject; number: number; title: string; prompt: string; answer?: string; points: number; format?: Format; media?: string[]; solution?: string; topic?: string; difficulty?: 'basic'|'medium'|'hard'; estimate?: number; comparison?: 'auto'|'exact'; demo_key?: string };
 export type Work = { id: number; title: string; subject: Subject; count: number; student: string; due: string | null; score: number | null; total: number | null; submitted_at: string | null; minutes: number; ends_at: string | null; started_at: string | null; pending: boolean | null; current_attempt: number; max_attempts: number; feedback: 'each'|'last'|'never'; attempt_no: number | null; instructions: string; teacher_comment: string | null };
-export type WorkDetail = Work & { tasks: Task[]; answers: string[] | null; marks: boolean[] | null; manual_points: number[] | null };
+export type WorkDetail = Work & { tasks: Task[]; answers: string[] | null; marks: boolean[] | null; task_comments?:string[]|null; manual_points: number[] | null };
 export type Roster = { teacher_id: number; student_id: number; teacher: string; student: string };
 export type Stats = { users: number; active: number; teachers: number; students: number; works: number; attempts: number; recent: number };
 

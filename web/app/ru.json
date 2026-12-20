@@ -875,5 +875,11 @@
   "All tasks": "Все задания",
   "My tasks": "Мои задания",
   "Filters": "Фильтры",
-  "Quick selection": "Быстрый подбор"
+  "Quick selection": "Быстрый подбор",
+  "Review center": "Проверка работ",
+  "Student or assignment": "Ученик или работа",
+  "Checked": "Проверено",
+  "Not submitted": "Не сдано",
+  "Feedback on answer": "Комментарий к ответу",
+  "Save review": "Сохранить проверку"
 }

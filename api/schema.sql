@@ -69,6 +69,7 @@ ALTER TABLE works ADD COLUMN IF NOT EXISTS started_at timestamptz;
 CREATE UNIQUE INDEX IF NOT EXISTS works_set_student ON works(set_id,student_id);
 ALTER TABLE attempts ADD COLUMN IF NOT EXISTS pending boolean NOT NULL DEFAULT false;
 ALTER TABLE attempts ADD COLUMN IF NOT EXISTS manual_points jsonb;
+ALTER TABLE attempts ADD COLUMN IF NOT EXISTS task_comments jsonb;
 ALTER TABLE sets ADD COLUMN IF NOT EXISTS max_attempts int NOT NULL DEFAULT 1 CHECK(max_attempts BETWEEN 1 AND 10);
 ALTER TABLE sets ADD COLUMN IF NOT EXISTS feedback text NOT NULL DEFAULT 'each' CHECK(feedback IN ('each','last','never'));
 ALTER TABLE works ADD COLUMN IF NOT EXISTS max_attempts int NOT NULL DEFAULT 1 CHECK(max_attempts BETWEEN 1 AND 10);

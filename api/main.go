@@ -254,6 +254,7 @@ func (s server) app() *fiber.App {
 	teacher.Post("/pupils/:id/invite", s.pupilInvite)
 	teacher.Delete("/pupils/:id/invite", s.pupilInvite)
 	teacher.Post("/media", limiter.New(limiter.Config{Max: 30, Expiration: time.Minute, KeyGenerator: func(c *fiber.Ctx) string { return strconv.FormatInt(current(c).ID, 10) }}), s.uploadImage)
+	teacher.Get("/reviews", s.reviews)
 	teacher.Put("/works/:id/review", s.reviewWork)
 	teacher.Post("/generate", limiter.New(limiter.Config{Max: 10, Expiration: time.Minute, KeyGenerator: func(c *fiber.Ctx) string { return strconv.FormatInt(current(c).ID, 10) }}), s.generateTask)
 	admin := auth.Group("/admin", allow("admin"))
