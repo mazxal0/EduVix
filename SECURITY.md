@@ -9,7 +9,7 @@ Scope — local application source, dependency advisories, Compose and Nginx con
 - Nginx overwrites the dedicated client IP header. Only enable this configuration when Nginx directly receives traffic, Next binds to loopback and Fiber is private. For a CDN configure explicit trusted proxy addresses first. Keep SITE_URL=https://eduvix.ru and COOKIE_SECURE=true together.
 - Login limits apply by source and normalized email. Counters live in a single API process. Use a shared limiter before horizontal scaling.
 - Next sets a per-request production script nonce, frame restrictions and no-referrer. The proxy limits request bytes while reading, forwards only the session cookie and refuses redirects. Do not cache HTML between requests.
-- Image admission validates format metadata and dimensions. Limit 5 MiB per file, 16 million pixels and 512 MiB per teacher. Historical objects count as 5 MiB each pending inventory. Metadata validation does not scan files for malware.
+- Image admission validates format metadata and dimensions. Limit 5 MiB per file, 16 million pixels and 512 MiB for trial and Early Adopter, 1024 MiB for Standard and 2048 MiB for Pro. Historical objects count as 5 MiB each pending inventory. Metadata validation does not scan files for malware.
 - Release secrets belong outside Git and build contexts. Use at least 16 bytes for production bootstrap secrets. Rotate previously shared Telegram credentials before enabling the worker.
 
 ## Release gates still requiring an operator

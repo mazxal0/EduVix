@@ -18,7 +18,7 @@ func stale() error {
 }
 func (s server) studio(c *fiber.Ctx) error {
 	id := current(c).ID
-	return s.jsonQuery(c, `SELECT json_build_object('settings',to_jsonb(s),'active',greatest(s.trial_end,s.paid_until)>now(),
+	return s.jsonQuery(c, `SELECT json_build_object('settings',to_jsonb(s),'media_bytes',(select coalesce(sum(size_bytes),0) from media where teacher_id=$1),'active',greatest(s.trial_end,s.paid_until)>now(),
  'pupils',(select coalesce(json_agg(to_jsonb(p)||jsonb_build_object('remaining',(SELECT coalesce(sum(left_count),0) FROM packs WHERE pupil=p.id),'invite_until',i.expires_at,'account_name',u.name) order by p.name,p.id),'[]') from pupils p left join pupil_invitations i on p.id=i.pupil and i.used_at is null and i.expires_at>now() left join users u on u.id=p.account where p.owner=$1),
  'lessons',(select coalesce(json_agg(l order by l.starts),'[]') from lessons l where owner=$1),
  'ledger',(select coalesce(json_agg(e order by e.id desc),'[]') from ledger e where owner=$1))

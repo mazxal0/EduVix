@@ -59,14 +59,19 @@ func (s server) uploadImage(c *fiber.Ctx) error {
 		return err
 	}
 	defer tx.Rollback()
-	if _, err = tx.Exec("SELECT owner FROM studios WHERE owner=$1 FOR UPDATE", current(c).ID); err != nil {
+	var plan string
+	if err = tx.QueryRow("SELECT coalesce(plan,'') FROM studios WHERE owner=$1 FOR UPDATE", current(c).ID).Scan(&plan); err != nil {
 		return err
 	}
 	var used int64
 	if err = tx.QueryRow("SELECT coalesce(sum(size_bytes),0) FROM media WHERE teacher_id=$1", current(c).ID).Scan(&used); err != nil {
 		return err
 	}
-	if used+int64(len(data)) > 512<<20 {
+	limit, err := storageLimit(plan)
+	if err != nil {
+		return err
+	}
+	if used+int64(len(data)) > limit {
 		return fiber.NewError(413, "Image quota reached")
 	}
 	if _, err = s.storage.PutObject(ctx, s.bucket, key, bytes.NewReader(data), int64(len(data)), minio.PutObjectOptions{ContentType: kind}); err != nil {

@@ -1,1 +1,5 @@
-[{"name":"Early Adopter","month":249,"year":2988},{"name":"Standard","month":399,"year":4788},{"name":"Pro","month":699,"year":8388}]
+[
+ {"name":"Early Adopter","month":249,"year":2988,"storageMiB":512},
+ {"name":"Standard","month":399,"year":4788,"storageMiB":1024},
+ {"name":"Pro","month":699,"year":8388,"storageMiB":2048}
+]

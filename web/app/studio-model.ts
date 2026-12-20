@@ -38,6 +38,7 @@ export type Entry = {
   created_at: string;
 };
 export type Studio = {
+ media_bytes?:number;
   active: boolean;
   settings: {
     zone: string;

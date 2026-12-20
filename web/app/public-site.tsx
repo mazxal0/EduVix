@@ -2,7 +2,7 @@ import {LanguageSwitch} from "./language";
 import type {Translator} from "./messages";
 import {serverText} from "./server-language";
 import { Preview } from "./preview";
-import plans from "../plans.json";
+import {Pricing} from "./pricing";
 import Link from "next/link";
 import { PublicAccount } from "./public-account";
 
@@ -128,18 +128,7 @@ export async function Landing() {
       </section>
       <section className="public-section" id="plans">
         <h2>{tr("Pricing")}</h2>
-        <div className="features-grid">
-          {plans.map((p) => (
-            <article className="card" key={p.name}>
-              <h3>{p.name}</h3>
-              <strong>{p.month} {tr("₽ / month")}</strong>
-              <p>{p.year} {tr("₽ per year")}</p>
-            </article>
-          ))}
-        </div>
-        <p>
-          {tr("All plans include the same features during testing. Renewals are manual, with no automatic charges.")}
-        </p>
+<Pricing/>
       </section>
       <section className="public-section">
         <h2>{tr("Common questions")}</h2>

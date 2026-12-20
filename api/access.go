@@ -5,11 +5,11 @@ import (
 	"crypto/subtle"
 	"database/sql"
 	"encoding/base64"
-	"encoding/json"
+
 	"github.com/gofiber/fiber/v2"
 	"golang.org/x/crypto/argon2"
 	"golang.org/x/crypto/bcrypt"
-	"os"
+
 	"strings"
 	"time"
 )
@@ -72,21 +72,11 @@ func (s server) product(c *fiber.Ctx) error {
  'events',(select coalesce(json_object_agg(event,n),'{}') from (select event,count(*) n from product_events where event<>'active' group by event)t))`)
 }
 func activate(tx *sql.Tx, in commandInput) (string, error) {
-	var plans []struct{ Name string }
-	raw, err := os.ReadFile("/plans.json")
+	list, err := plans()
 	if err != nil {
-		raw, err = os.ReadFile("../web/plans.json")
+		return "", err
 	}
-	if err != nil || json.Unmarshal(raw, &plans) != nil {
-		return "", fiber.NewError(503, "Could not load plans")
-	}
-	valid := false
-	for _, p := range plans {
-		if p.Name == in.Plan {
-			valid = true
-		}
-	}
-	if !valid || (in.Months != 1 && in.Months != 12) || !validText(strings.TrimSpace(in.Note), 200) {
+	if _, err = quote(list, in.Plan, in.Months); err != nil || !validText(strings.TrimSpace(in.Note), 200) {
 		return "", bad("Choose a plan, duration and reason")
 	}
 	var until time.Time

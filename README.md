@@ -65,6 +65,10 @@ Set E2E_URL to the test origin, E2E_MAIL to its Mailpit URL, E2E_ADMIN_PASSWORD 
 
 Publish a tutor page in teacher settings. In development use /t/alex-maths. In production set SITE_URL=https://eduvix.ru and COOKIE_SECURE=true. Point the apex and wildcard DNS records at the reverse proxy only after staging. Install a certificate for eduvix.ru and *.eduvix.ru using DNS validation. Forward Host unchanged to 127.0.0.1:3001, disable shared HTML caching and keep the API private. Verify a published and an unpublished slug before switching traffic.
 
+## Pilot pricing
+
+Keep pricing and image quotas in web/plans.json. Rebuild web and recreate api together after changes. Prices are provisional whole ruble totals for one or twelve months. Go calculates kopecks from this catalog. The trial includes 512 MiB. Lowering a quota does not remove existing files. New uploads must fit the current quota.
+
 ## Production rollout
 
 Use a fresh server-side .env with restrictive permissions, unique database, storage and administrator secrets, and a real STARTTLS mail account. Never upload local test data. Set WEB_PORT=3001. Run the following in a dedicated project directory.
